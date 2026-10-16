@@ -919,12 +919,20 @@ function isCurrentWeek(dateStr, fechaISO) {
   return matchDate >= monday && matchDate <= sunday;
 }
 
-function isUpcoming(dateStr, fechaISO) {
+// "Próximos" = partidos de las semanas SIGUIENTES a la actual (desde el lunes que viene). Lo de esta
+// semana —lo ya jugado y lo que queda— vive en "Esta semana", así que las dos pestañas no se
+// solapan. Un partido sin fecha legible cuenta como de esta semana (igual que en isCurrentWeek).
+function isAfterCurrentWeek(dateStr, fechaISO) {
   const matchDate = parseMatchDateObject(dateStr, fechaISO);
-  if (!matchDate) return true;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  return matchDate >= startOfToday;
+  if (!matchDate) return false;
+
+  const now = new Date();
+  const distanceToMonday = (now.getDay() + 6) % 7;
+  const nextMonday = new Date(now);
+  nextMonday.setDate(now.getDate() - distanceToMonday + 7);
+  nextMonday.setHours(0, 0, 0, 0);
+
+  return matchDate >= nextMonday;
 }
 
 // NUEVO (tema visual): icono de "2 palas de padel" cruzadas (amarillas) para sustituir el emoji
@@ -1280,6 +1288,7 @@ function CriteriosModal({ isOpen, onClose }) {
             <li><strong>🍻 Cena &amp; Club:</strong> confirma si te quedas a cenar. En los torneos puedes ver, por nombre, quién cena, quién está pendiente de confirmar y quién se raja.</li>
             <li><strong>🏆 Rankings:</strong> toca el perfil de cualquier jugador para ver sus estadísticas: partidos jugados, % de victorias, cenas, rajadas, historial de puntos y desglose del bote.</li>
             <li><strong>💶 Bote:</strong> lo que cada uno debe aportar, según las reglas de abajo.</li>
+            <li><strong>🏷️ Etiquetas y rachas:</strong> cada jugador lleva una etiqueta según sus partidos, cenas y bote. Si encadenas una racha en partidos oficiales, la racha sustituye a tu etiqueta mientras dure: 3 victorias seguidas 🔥, 3 derrotas seguidas 🥶, 2 rajadas seguidas 🏃‍♂️💨, «ME TOMO UNA» en 4 partidos seguidos 🍺 (Tomo birra para evitar bote), 4 cenas seguidas 🍻 o 3 semanas sin jugar 🕵️. Si cumples varias a la vez se muestra la primera de esa lista, y al cortarse vuelve tu etiqueta de siempre.</li>
             <li><strong className="inline-flex items-center gap-1"><PadelRacketsIcon /> Torneos:</strong> 4 formatos distintos para organizar — ver detalle más abajo.</li>
             <li><strong>🔔 Avisos:</strong> desde el icono de la campana configuras qué avisos quieres recibir — el recordatorio de los lunes (si para esa semana no hay partido subido) y los avisos de apertura de reserva en Playtomic, por día y hora (puedes tener varios).</li>
             <li><strong>🔔 Notificaciones en el móvil:</strong> en iPhone solo funcionan si añades la app a la pantalla de inicio desde Safari (compartir → "Añadir a pantalla de inicio") y la abres desde ahí; en Android/ordenador puedes activarlas directamente desde "Avisos".</li>
@@ -1972,6 +1981,8 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
   const [detalleOcr, setDetalleOcr] = useState({ motivo: '', texto: '' });
   // TOTAL que pone el propio ticket (si el servidor lo ha localizado) para comprobar que las líneas cuadran.
   const [totalTicketLeido, setTotalTicketLeido] = useState(undefined); // undefined = no viene de una lectura automática; null = leído pero sin total localizado
+  // Nº de artículos que pone el ticket ("76 Artículos"), para comprobar que no falta ninguna línea.
+  const [articulosTicketLeido, setArticulosTicketLeido] = useState(null);
   const fileInputRef = useRef(null);
 
   const totales = (() => {
@@ -1987,7 +1998,8 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
     // Unidades de alcohol = suma del campo cantidad de las líneas de alcohol.
     const unidadesAlcohol = de('alcohol').reduce((acc, it) => acc + cantidad(it), 0);
     const personas = Math.max(1, Number(numPersonasActuales) || 1);
-    return { total, comida, bebida, alcohol, sinAlcohol: comida + bebida, unidadesAlcohol, porPersona: total / personas };
+    const unidadesTotales = itemsRevision.reduce((acc, it) => acc + cantidad(it), 0);
+    return { total, comida, bebida, alcohol, sinAlcohol: comida + bebida, unidadesAlcohol, unidadesTotales, porPersona: total / personas };
   })();
 
   const handleFileSelected = async (e) => {
@@ -2008,6 +2020,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
       setFotoUrlPendiente(data.fotoUrl || '');
       setItemsRevision((data.items && data.items.length > 0) ? data.items.map(normalizarLineaTicket) : [LINEA_TICKET_VACIA()]);
       setTotalTicketLeido(typeof data.totalTicket === 'number' ? data.totalTicket : null);
+      setArticulosTicketLeido(typeof data.numArticulosTicket === 'number' ? data.numArticulosTicket : null);
       setAvisoSinOcr(!data.items || data.items.length === 0);
       setDetalleOcr({ motivo: data.errorOcr || '', texto: data.textoDetectado || '' });
       setModo('revisando');
@@ -2017,6 +2030,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
       setErrorMsg('No se ha podido leer el ticket. Puedes añadir las líneas a mano, o inténtalo de nuevo.');
       setItemsRevision([LINEA_TICKET_VACIA()]);
       setTotalTicketLeido(undefined);
+      setArticulosTicketLeido(null);
       setFotoUrlPendiente('');
       setAvisoSinOcr(true);
       setModo('revisando');
@@ -2031,6 +2045,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
       : [LINEA_TICKET_VACIA()]);
     setFotoUrlPendiente(ticketExistente?.fotoUrl || '');
     setTotalTicketLeido(undefined);
+    setArticulosTicketLeido(null);
     setAvisoSinOcr(false);
     setDetalleOcr({ motivo: '', texto: '' });
     setErrorMsg('');
@@ -2123,11 +2138,24 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
         {typeof totalTicketLeido === 'number' && !avisoSinOcr && (
           Math.abs(totales.total - totalTicketLeido) <= 0.02 ? (
             <p data-testid="chip-total-ok" className="text-[10px] font-bold text-[#2f5d50] bg-[#e8f1ee] border border-[#bfd8cf] rounded-xl p-2">
-              ✓ Las líneas suman {totales.total.toFixed(2)}€, igual que el total del ticket.
+              ✓ Importes: las líneas suman {totales.total.toFixed(2)}€, igual que el total del ticket.
             </p>
           ) : (
             <p data-testid="chip-total-mal" className="text-[10px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2">
-              ⚠️ Las líneas suman {totales.total.toFixed(2)}€ pero el ticket dice {totalTicketLeido.toFixed(2)}€. Compara con la foto y corrige lo que falte o sobre.
+              ⚠️ Importes: las líneas suman {totales.total.toFixed(2)}€ pero el ticket dice {totalTicketLeido.toFixed(2)}€
+              {' '}({totalTicketLeido > totales.total ? 'faltan' : 'sobran'} {Math.abs(totalTicketLeido - totales.total).toFixed(2)}€). Compara con la foto y corrige lo que falte o sobre.
+            </p>
+          )
+        )}
+        {typeof articulosTicketLeido === 'number' && !avisoSinOcr && (
+          (Math.abs(totales.unidadesTotales - articulosTicketLeido) <= 0.05 || itemsRevision.length === articulosTicketLeido) ? (
+            <p data-testid="chip-art-ok" className="text-[10px] font-bold text-[#2f5d50] bg-[#e8f1ee] border border-[#bfd8cf] rounded-xl p-2">
+              ✓ Artículos: {fmtUds(totales.unidadesTotales)} leídos, igual que los {articulosTicketLeido} del ticket.
+            </p>
+          ) : (
+            <p data-testid="chip-art-mal" className="text-[10px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2">
+              ⚠️ Artículos: {fmtUds(totales.unidadesTotales)} leídos pero el ticket dice {articulosTicketLeido}
+              {' '}({articulosTicketLeido > totales.unidadesTotales ? 'faltan' : 'sobran'} {fmtUds(Math.abs(articulosTicketLeido - totales.unidadesTotales))}). Revisa que no falte ninguna línea suelta (las de 1 unidad no llevan detalle de cantidad).
             </p>
           )
         )}
@@ -7940,7 +7968,11 @@ function AppPrincipal() {
 
       if (filterTime === 'todos') return true;
       if (filterTime === 'semana') return isCurrentWeek(m.date, m.fechaISO);
-      if (filterTime === 'proximos') return isUpcoming(m.date, m.fechaISO);
+      if (filterTime === 'proximos') {
+        // Solo lo que aún se va a jugar: ni finalizados ni cancelados.
+        const estado = computeMatchStatus(m);
+        return estado !== 'FINALIZADO' && estado !== 'CANCELADO' && isAfterCurrentWeek(m.date, m.fechaISO);
+      }
       return true;
     });
   }, [matches, myGroup, filterTime, searchPlayer, searchStatus, searchDate, hayBusquedaPartidos]);
@@ -9241,7 +9273,9 @@ function AppPrincipal() {
                         ? 'Ningún partido coincide con esa búsqueda'
                         : filterTime === 'semana'
                           ? 'Todavía no hay ningún partido subido para esta semana'
-                          : `No hay partidos de ${currentUser.group} en esta vista`}
+                          : filterTime === 'proximos'
+                            ? 'No hay partidos programados para las próximas semanas'
+                            : `No hay partidos de ${currentUser.group} en esta vista`}
                     </p>
                   </div>
                 ) : (
