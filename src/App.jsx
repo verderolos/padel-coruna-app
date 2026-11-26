@@ -97,6 +97,9 @@ const ETIQUETAS_ACCION = {
   CAMBIAR_PAREJA_JUGADOR: ['Guardando el cambio de pareja', 'el cambio de pareja'],
   GUARDAR_RESULTADO: ['Guardando el resultado', 'el resultado'],
   GUARDAR_TORNEO: ['Guardando el torneo', 'el torneo'],
+  REGISTRAR_RESULTADO_TORNEO: ['Guardando el resultado', 'el resultado'],
+  RESPONDER_RESULTADO_TORNEO: ['Enviando tu respuesta', 'tu respuesta'],
+  AVANZAR_TORNEO: ['Actualizando el cuadro', 'el cuadro'],
   ELIMINAR_TORNEO: ['Eliminando el torneo', 'la eliminación del torneo'],
   ACTUALIZAR_CENA_TORNEO: ['Guardando la cena del torneo', 'la cena del torneo'],
   SOLICITAR_UNION_CLUB: ['Enviando la solicitud', 'la solicitud'],
@@ -129,7 +132,7 @@ const ETIQUETAS_ACCION = {
 };
 // Acciones de fondo que no merecen ningún aviso.
 const ACCIONES_SILENCIOSAS = {
-  VERIFICAR_PIN: 1, OBTENER_SUSCRIPCIONES_PUSH: 1, GUARDAR_SUSCRIPCION_PUSH: 1, MARCAR_VISTO_TORNEO: 1, INFO_EVENTO: 1
+  VERIFICAR_PIN: 1, OBTENER_SUSCRIPCIONES_PUSH: 1, GUARDAR_SUSCRIPCION_PUSH: 1, MARCAR_VISTO_TORNEO: 1, INFO_EVENTO: 1, AVANZAR_TORNEO: 1
 };
 // Acciones cuyo código ya enseña su propio error (y deshace el cambio): aquí solo se muestra el progreso.
 const ACCIONES_CON_AVISO_PROPIO = {
@@ -140,6 +143,7 @@ const ACCIONES_CON_AVISO_PROPIO = {
   GUARDAR_DISPONIBILIDAD: 1,
   CREAR_EVENTO: 1, RESPONDER_EVENTO: 1, CERRAR_EVENTO: 1, REABRIR_EVENTO: 1, CANCELAR_EVENTO: 1, RECORDAR_EVENTO: 1, CONVERTIR_EVENTO: 1,
   CREAR_COMPETICION: 1, EDITAR_COMPETICION: 1, ANADIR_PARTICIPANTE_COMP: 1, QUITAR_PARTICIPANTE_COMP: 1,
+  REGISTRAR_RESULTADO_TORNEO: 1, RESPONDER_RESULTADO_TORNEO: 1,
   REGISTRAR_PARTIDO_COMP: 1, VALIDAR_PARTIDO_COMP: 1, IMPUGNAR_PARTIDO_COMP: 1, RESOLVER_PARTIDO_COMP: 1, ANULAR_PARTIDO_COMP: 1
 };
 // Torneos: si falla el guardado NO se recarga solo (la recarga machacaría lo que el usuario acaba de
@@ -673,6 +677,10 @@ function computeNextPozoRound(t, updatedRounds, nextRoundNum) {
 function computePozoStandings(t) {
   if (!t || t.mode !== 'pozo' || !t.pozoEscalera) return [];
   const startCourts = t.pozoEscalera.startCourts || {};
+  // Última pista del torneo: quien pierde en ella se queda en ella (no existe una pista "siguiente").
+  let ultimaPista = 1;
+  Object.keys(startCourts).forEach(id => { ultimaPista = Math.max(ultimaPista, Number(startCourts[id]) || 1); });
+  (t.rounds || []).forEach(r => (r.matches || []).forEach(m => { ultimaPista = Math.max(ultimaPista, Number(m.courtNum) || 1); }));
   const byId = {};
   (t.participants || []).forEach(p => { byId[p.id] = { ...p, finalCourt: startCourts[p.id] || 999, wins: 0 }; });
 
@@ -685,7 +693,7 @@ function computePozoStandings(t) {
         if (byId[id]) { byId[id].finalCourt = Math.max(1, m.courtNum - 1); byId[id].wins += 1; }
       });
       loserIds.forEach(id => {
-        if (byId[id]) { byId[id].finalCourt = m.courtNum + 1; }
+        if (byId[id]) { byId[id].finalCourt = Math.min(ultimaPista, m.courtNum + 1); }
       });
     });
   });
@@ -693,6 +701,95 @@ function computePozoStandings(t) {
   return Object.values(byId)
     .map(p => ({ ...p, subidos: (startCourts[p.id] || 999) - p.finalCourt }))
     .sort((a, b) => (a.finalCourt - b.finalCourt) || (b.subidos - a.subidos) || (b.wins - a.wins));
+}
+
+// ============================================================================
+// RESULTADOS DE TORNEO POR PAREJA (v30): funciones puras compartidas por la pantalla
+// ============================================================================
+function ladoEnPartidoTorneo(m, id) {
+  const a = String(id == null ? '' : id).trim().toLowerCase();
+  if (!a || !m) return 0;
+  if ((m.team1Ids || []).some(x => String(x).trim().toLowerCase() === a)) return 1;
+  if ((m.team2Ids || []).some(x => String(x).trim().toLowerCase() === a)) return 2;
+  return 0;
+}
+
+function esOrganizadorTorneoCliente(t, id) {
+  return Boolean(t && id && (t.creatorId === id || (t.coOrganizerIds || []).includes(id)));
+}
+
+// Un resultado "cuenta" mientras no esté impugnado: desde que lo anota una pareja.
+function resultadoCuentaTorneo(m) {
+  return Boolean(m && m.status === 'FINALIZADO' && m.winner != null && m.estadoResultado !== 'IMPUGNADO');
+}
+
+// Igual que en el servidor: ¿ya no se puede impugnar este partido porque la ronda está cerrada?
+function partidoCerradoTorneo(t, m) {
+  const rondas = (t && t.rounds) || [];
+  const rondaDe = rondas.find(r => (r.matches || []).some(x => x.id === m.id));
+  if (!rondaDe) return false;
+  const n = Number(rondaDe.round);
+  if (t.mode === 'eliminatorio') {
+    return rondas.some(r => Number(r.round) > n && (r.matches || []).some(x =>
+      x.status && x.status !== 'PENDIENTE' &&
+      (x.team1Source === m.id || x.team2Source === m.id || x.team1LoserFrom === m.id || x.team2LoserFrom === m.id)));
+  }
+  if (t.mode === 'pozo' && t.pozoEscalera) return rondas.some(r => Number(r.round) > n);
+  return rondas.some(r => Number(r.round) > n && (r.matches || []).some(x => x.status && x.status !== 'PENDIENTE'));
+}
+
+// Calcula, a partir del estado actual del torneo, lo que hay que hacer avanzar: rellenar los
+// huecos del cuadro eliminatorio con los ganadores (y perdedores) reales, actualizar el
+// marcador global del Ryder y, en el Pozo, generar la ronda siguiente cuando ya están todos los
+// resultados de la anterior y ninguno está impugnado. Devuelve null si no hay nada que hacer.
+// Es idempotente: se puede volver a calcular tantas veces como haga falta.
+function computeAvanceTorneo(t) {
+  if (!t || t.status !== 'ACTIVO' || !Array.isArray(t.rounds) || !t.rounds.length) return null;
+  const parches = [];
+  const partidos = {};
+  t.rounds.forEach(r => (r.matches || []).forEach(m => { partidos[m.id] = m; }));
+
+  if (t.mode === 'eliminatorio') {
+    t.rounds.forEach(r => (r.matches || []).forEach(m => {
+      if (m.status !== 'PENDIENTE') return;
+      const set = {};
+      [['team1', 'team1Source', true], ['team2', 'team2Source', true], ['team1', 'team1LoserFrom', false], ['team2', 'team2LoserFrom', false]].forEach(([campo, clave, gana]) => {
+        const origen = m[clave] ? partidos[m[clave]] : null;
+        if (!origen || !resultadoCuentaTorneo(origen)) return;
+        const lado = gana ? origen.winner : (origen.winner === 1 ? 2 : 1);
+        const nombre = lado === 1 ? origen.team1 : origen.team2;
+        const ids = (lado === 1 ? origen.team1Ids : origen.team2Ids) || [];
+        if (m[campo] !== nombre || JSON.stringify(m[campo + 'Ids'] || []) !== JSON.stringify(ids)) {
+          set[campo] = nombre;
+          set[campo + 'Ids'] = ids;
+        }
+      });
+      if (Object.keys(set).length) parches.push({ idPartido: m.id, set });
+    }));
+  }
+
+  let teams = null;
+  if (t.mode === 'equipos' && Array.isArray(t.teams) && t.teams.length === 2) {
+    let a = 0, b = 0;
+    t.rounds.forEach(r => (r.matches || []).forEach(m => {
+      if (!resultadoCuentaTorneo(m)) return;
+      if (m.winner === 1) a++;
+      if (m.winner === 2) b++;
+    }));
+    if (a !== Number(t.teams[0].score || 0) || b !== Number(t.teams[1].score || 0)) teams = [{ score: a }, { score: b }];
+  }
+
+  let nuevaRonda = null;
+  if (t.mode === 'pozo' && t.pozoEscalera) {
+    const ultima = t.rounds.reduce((acc, r) => (Number(r.round) > Number(acc.round) ? r : acc), t.rounds[0]);
+    const total = t.pozoEscalera.totalRounds || t.rounds.length;
+    if (ultima && (ultima.matches || []).length > 0 && ultima.matches.every(resultadoCuentaTorneo) && Number(ultima.round) < total) {
+      nuevaRonda = computeNextPozoRound(t, t.rounds, Number(ultima.round) + 1);
+    }
+  }
+
+  if (!parches.length && !teams && !nuevaRonda) return null;
+  return { parches, teams, nuevaRonda };
 }
 
 function isMatchOfficial(m) {
@@ -5834,7 +5931,9 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
           // team1LoserFrom), que handleSaveTournamentScore ya sabe resolver de forma genérica
           // en cuanto se reporta el resultado del partido del que depende cada hueco — no hace
           // falta tocar esa función para que este cuadro se vaya rellenando solo.
-          if (round1MatchIds.length >= 2) {
+          // Con 4 parejas la ronda 1 ya son las semifinales: sus perdedores ya juegan el 3º y 4º puesto arriba.
+          const ronda1SonLasSemis = bracketSize === 4 && round1MatchIds.length === 2;
+          if (round1MatchIds.length >= 2 && !ronda1SonLasSemis) {
             let consolSlots = round1MatchIds.map(mid => ({ name: 'Perdedor Ronda 1', ids: [], pendingLoserFrom: mid }));
             let consolBracketSize = 2;
             while (consolBracketSize < consolSlots.length) consolBracketSize *= 2;
@@ -6233,20 +6332,20 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
           </div>
         )}
 
-        {/* PASO 4: REGLAS DEL ALGORITMO (GEMINI) */}
+        {/* PASO 4: CÓMO SE JUEGA ESTE FORMATO (texto de solo lectura) */}
         {step === 4 && (
           <div className="space-y-3.5 text-xs">
             <div className="bg-[#f2eef2] border border-[#ddc9de] rounded-2xl p-3.5 space-y-2">
-              <h4 className="font-black text-[#4a3350] text-xs flex items-center gap-1"><span>✨</span> Motor de Cruces Inteligente</h4>
-              <p className="text-[11px] text-[#4a3350]">Se procesarán las reglas del formato <strong>{tournamentMode.toUpperCase()}</strong> asegurando que no haya choques de zurdos en la misma pareja y equilibrando el rating.</p>
+              <h4 className="font-black text-[#4a3350] text-xs flex items-center gap-1"><span>📋</span> Cómo se juega este formato</h4>
+              <p className="text-[11px] text-[#4a3350]">Reglas del formato <strong>{tournamentMode.toUpperCase()}</strong>. El cuadro lo calcula la app equilibrando el nivel y evitando, cuando se puede, dos zurdos en la misma pareja.</p>
             </div>
             
-            <textarea rows={6} value={customGeminiRules} onChange={e => setCustomGeminiRules(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-[10px] font-mono leading-tight text-stone-800" />
+            <textarea rows={6} value={customGeminiRules} readOnly className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-[10px] font-mono leading-tight text-stone-800" />
 
             <div className="flex gap-2 pt-1">
               <button onClick={() => setStep(tournamentMode === 'equipos' ? 3 : 2)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl">← Volver</button>
               <button onClick={handleGenerateWithGemini} disabled={isGenerating} className="flex-1 py-2 bg-gradient-to-r from-[#4a3350] to-[#2c4a66] text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5">
-                {isGenerating ? '🔄 Calculando...' : '✨ Generar Cuadro'}
+                {isGenerating ? '🔄 Calculando...' : '🎾 Generar Cuadro'}
               </button>
             </div>
           </div>
@@ -6312,15 +6411,147 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
     </div>
   );
 }
+// Ficha de un partido de torneo: ver el resultado y, según quién seas, anotarlo, confirmarlo,
+// impugnarlo o (organizador) resolverlo. Los cambios los hace el servidor sobre ese partido solo.
+function TournamentMatchResultModal({ torneo, partido, currentUserId, esAdmin = false, onClose, onAnotar, onResponder }) {
+  const [motivo, setMotivo] = useState('');
+  const [impugnando, setImpugnando] = useState(false);
+  const [trabajando, setTrabajando] = useState(false);
+  const [error, setError] = useState('');
+  const idPartido = partido ? partido.id : '';
+  useEffect(() => { setMotivo(''); setImpugnando(false); setError(''); setTrabajando(false); }, [idPartido]);
+  if (!torneo || !partido) return null;
+
+  const m = partido;
+  const miLado = ladoEnPartidoTorneo(m, currentUserId);
+  const esOrg = esAdmin || esOrganizadorTorneoCliente(torneo, currentUserId);
+  const orgEf = esOrg && (!miLado || esAdmin);
+  const hayResultado = m.status === 'FINALIZADO';
+  const estado = hayResultado ? (m.estadoResultado || 'CONFIRMADO') : '';
+  const ladoAnot = ladoEnPartidoTorneo(m, m.anotadoPor);
+  const equiposListos = (m.team1Ids || []).length > 0 && (m.team2Ids || []).length > 0;
+  const todos = [];
+  (torneo.rounds || []).forEach(r => (r.matches || []).forEach(x => todos.push(x)));
+  const origenImpugnado = [m.team1Source, m.team2Source, m.team1LoserFrom, m.team2LoserFrom]
+    .some(idO => idO && todos.some(x => x.id === idO && x.estadoResultado === 'IMPUGNADO'));
+  const cerrado = hayResultado && partidoCerradoTorneo(torneo, m);
+  const puedeAnotar = !hayResultado && equiposListos && !origenImpugnado && (miLado || orgEf);
+  const puedeConfirmar = hayResultado && estado === 'PENDIENTE_CONFIRMAR' && miLado && ladoAnot !== miLado;
+  const puedeImpugnar = hayResultado && estado !== 'IMPUGNADO' && miLado && ladoAnot !== miLado && !cerrado;
+
+  const ejecutar = async (resp, mot) => {
+    setTrabajando(true); setError('');
+    let err = null;
+    try { err = await onResponder(resp, mot); } catch (e) { err = 'No se ha podido guardar. Revisa la conexión.'; }
+    setTrabajando(false);
+    if (err) setError(err); else onClose();
+  };
+
+  const nombreGanador = hayResultado ? (m.winner === 1 ? m.team1 : m.team2) : '';
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 text-left">
+      <div className="bg-white rounded-3xl max-w-sm w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-3.5">
+        <div className="flex justify-between items-center border-b pb-2">
+          <div>
+            <h3 className="text-sm font-black uppercase text-[#4a3350]">Partido de torneo</h3>
+            <p className="text-[10px] text-stone-400 font-bold">{m.court || ''}</p>
+          </div>
+          <button onClick={onClose} className="text-stone-400 hover:text-stone-700 text-xl font-bold">&times;</button>
+        </div>
+
+        <div className="space-y-1.5 text-xs">
+          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 1 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-stone-200 text-stone-700'}`}>
+            {m.team1 || 'Por definir'} {miLado === 1 && <span className="text-[9px] font-black text-[#4a3350]">(tu pareja)</span>}
+          </div>
+          <div className="text-center text-[10px] font-black text-stone-400">VS</div>
+          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 2 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-stone-200 text-stone-700'}`}>
+            {m.team2 || 'Por definir'} {miLado === 2 && <span className="text-[9px] font-black text-[#4a3350]">(tu pareja)</span>}
+          </div>
+        </div>
+
+        {hayResultado && (
+          <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs space-y-0.5">
+            <p className="font-black text-stone-800">{m.score}</p>
+            <p className="text-[10px] text-stone-500">Gana: <strong>{nombreGanador}</strong></p>
+            {m.anotadoPorNombre && <p className="text-[10px] text-stone-500">Anotado por {m.anotadoPorNombre}</p>}
+          </div>
+        )}
+
+        {estado === 'PENDIENTE_CONFIRMAR' && (
+          <p className="text-[11px] bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2.5 font-semibold">
+            ⏳ Cuenta desde que se anotó. La pareja rival puede confirmarlo o impugnarlo{cerrado ? '' : ' hasta que se cierre la ronda'}.
+          </p>
+        )}
+        {estado === 'CONFIRMADO' && <p className="text-[11px] bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 font-semibold">✅ Resultado confirmado.</p>}
+        {estado === 'IMPUGNADO' && (
+          <div className="text-[11px] bg-[#fbf3ec] border border-[#e8c9b0] text-[#6b3f29] rounded-xl p-2.5 space-y-0.5">
+            <p className="font-black">⚠️ Resultado impugnado{m.impugnadoPorNombre ? ` por ${m.impugnadoPorNombre}` : ''}</p>
+            {m.motivoImpugnacion && <p className="italic">«{m.motivoImpugnacion}»</p>}
+            <p>{orgEf ? 'Decide tú: mantenerlo o corregirlo.' : 'Lo decide el organizador. La ronda siguiente espera a que se resuelva.'}</p>
+          </div>
+        )}
+        {cerrado && estado !== 'IMPUGNADO' && hayResultado && <p className="text-[10px] text-stone-500">La ronda ya está cerrada: el resultado es firme. {orgEf ? 'Como organizador puedes corregirlo, pero las rondas siguientes no se recalculan.' : 'Si hay un error, díselo al organizador.'}</p>}
+
+        {!hayResultado && !equiposListos && <p className="text-[11px] text-stone-500">Este partido todavía no tiene las dos parejas definidas.</p>}
+        {!hayResultado && equiposListos && origenImpugnado && <p className="text-[11px] text-[#6b3f29]">Un partido anterior de este cuadro está impugnado. Hay que esperar a que el organizador lo resuelva.</p>}
+        {!hayResultado && equiposListos && !origenImpugnado && !puedeAnotar && <p className="text-[11px] text-stone-500">Solo las parejas de este partido o el organizador pueden anotar el resultado.</p>}
+
+        {error && <p className="text-[11px] bg-red-50 border border-red-200 text-red-700 rounded-xl p-2.5 font-semibold">{error}</p>}
+
+        {impugnando && (
+          <div className="space-y-2">
+            <label className="text-[10px] font-black uppercase text-stone-600 block">¿Qué ha pasado? (opcional)</label>
+            <textarea rows={2} maxLength={200} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ej.: el segundo set fue 6-3" className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2 text-xs" />
+            <div className="flex gap-2">
+              <button type="button" disabled={trabajando} onClick={() => setImpugnando(false)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Atrás</button>
+              <button type="button" disabled={trabajando} onClick={() => ejecutar('IMPUGNAR', motivo)} className="flex-1 py-2 bg-[#d9a582] text-white font-bold rounded-xl text-xs disabled:opacity-60">{trabajando ? 'Enviando…' : 'Enviar impugnación'}</button>
+            </div>
+          </div>
+        )}
+
+        {!impugnando && (
+          <div className="space-y-2">
+            {puedeAnotar && <button type="button" onClick={onAnotar} className="w-full py-2.5 bg-[#4a3350] text-white font-black rounded-xl text-xs">✍️ Anotar resultado</button>}
+            {puedeConfirmar && <button type="button" disabled={trabajando} onClick={() => ejecutar('CONFIRMAR')} className="w-full py-2.5 bg-[#2f5d50] text-white font-black rounded-xl text-xs disabled:opacity-60">{trabajando ? 'Guardando…' : '✅ Confirmar resultado'}</button>}
+            {puedeImpugnar && <button type="button" disabled={trabajando} onClick={() => setImpugnando(true)} className="w-full py-2.5 bg-white border border-[#d9a582] text-[#6b3f29] font-black rounded-xl text-xs">⚠️ No estoy de acuerdo (impugnar)</button>}
+            {hayResultado && orgEf && estado === 'IMPUGNADO' && <button type="button" disabled={trabajando} onClick={() => ejecutar('MANTENER')} className="w-full py-2.5 bg-[#2f5d50] text-white font-black rounded-xl text-xs disabled:opacity-60">{trabajando ? 'Guardando…' : '👍 Mantener el resultado'}</button>}
+            {hayResultado && orgEf && <button type="button" onClick={onAnotar} className="w-full py-2.5 bg-[#4a3350] text-white font-black rounded-xl text-xs">✏️ Corregir resultado</button>}
+          </div>
+        )}
+
+        {(m.historialResultado || []).length > 0 && (
+          <div className="border-t pt-2 space-y-0.5">
+            <p className="text-[9px] font-black uppercase text-stone-400">Resultados anteriores</p>
+            {m.historialResultado.map((h, i) => <p key={i} className="text-[10px] text-stone-500">{h.score}{h.por ? ` · ${h.por}` : ''}</p>)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, team2Name, p1Players = [], p2Players = [], onSaveScore }) {
   const [winnerTeam, setWinnerTeam] = useState(null);
+  const [guardandoMarcador, setGuardandoMarcador] = useState(false);
+  const [errorMarcador, setErrorMarcador] = useState('');
 
   const [sets, setSets] = useState([
     { t1: 0, t2: 0 },
     { t1: 0, t2: 0 },
     { t1: 0, t2: 0 }
   ]);
-  
+
+  // Cada vez que se abre para otro partido, empieza limpio (antes se quedaba el ganador del anterior).
+  useEffect(() => {
+    if (isOpen) {
+      setWinnerTeam(null);
+      setSets([{ t1: 0, t2: 0 }, { t1: 0, t2: 0 }, { t1: 0, t2: 0 }]);
+      setGuardandoMarcador(false);
+      setErrorMarcador('');
+    }
+  }, [isOpen, title, subtitle, team1Name, team2Name]);
+
   if (!isOpen) return null;
 
   const handleScoreChange = (setIndex, teamKey, delta) => {
@@ -6345,8 +6576,9 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (guardandoMarcador) return;
 
     if (!winnerTeam) {
       alert('Por favor, selecciona expresamente cuál es la Pareja Ganadora (Pareja 1 o Pareja 2).');
@@ -6380,7 +6612,17 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
       composedScore = `Ganador Pareja ${winnerTeam}`;
     }
 
-    onSaveScore(winnerTeam, composedScore);
+    // Si quien llama devuelve una promesa (torneos), se espera al servidor: si responde con un
+    // texto de error se enseña aquí y el marcador no se cierra; si va bien, se cierra.
+    const resultado = onSaveScore(winnerTeam, composedScore);
+    if (resultado && typeof resultado.then === 'function') {
+      setGuardandoMarcador(true);
+      setErrorMarcador('');
+      let fallo = null;
+      try { fallo = await resultado; } catch (err) { fallo = 'No se ha podido guardar. Revisa la conexión y repítelo.'; }
+      setGuardandoMarcador(false);
+      if (typeof fallo === 'string' && fallo) { setErrorMarcador(fallo); return; }
+    }
     onClose();
   };
 
@@ -6546,12 +6788,14 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
             </div>
           </div>
 
+          {errorMarcador && <p className="text-[11px] bg-red-50 border border-red-200 text-red-700 rounded-xl p-2.5 font-semibold">{errorMarcador}</p>}
+
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={onClose} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl">
               Cancelar
             </button>
-            <button type="submit" className="flex-1 py-2 bg-[#4a3350] hover:bg-[#4a3350] text-white font-bold rounded-xl shadow-xs">
-              Confirmar Marcador
+            <button type="submit" disabled={guardandoMarcador} className="flex-1 py-2 bg-[#4a3350] hover:bg-[#4a3350] text-white font-bold rounded-xl shadow-xs disabled:opacity-60">
+              {guardandoMarcador ? 'Guardando…' : 'Confirmar Marcador'}
             </button>
           </div>
         </form>
@@ -8539,6 +8783,7 @@ function AppPrincipal() {
   });
 
   const [reportingTournamentMatch, setReportingTournamentMatch] = useState(null);
+  const [resultadoTorneoAbierto, setResultadoTorneoAbierto] = useState(null);
   const [activeTournamentId, setActiveTournamentId] = useState(null);
   const [tournamentSubTab, setTournamentSubTab] = useState({});
 
@@ -8696,6 +8941,7 @@ function AppPrincipal() {
     if (showConvModal) { setShowConvModal(false); return true; }
     if (showAddModal) { setShowAddModal(false); return true; }
     if (reportingTournamentMatch) { setReportingTournamentMatch(null); return true; }
+    if (resultadoTorneoAbierto) { setResultadoTorneoAbierto(null); return true; }
     if (showTournamentWizard) { setShowTournamentWizard(false); return true; }
     if (showRulesModal) { setShowRulesModal(false); return true; }
     if (inspectedUser) { setInspectedUser(null); return true; }
@@ -10029,122 +10275,94 @@ function AppPrincipal() {
     }
   };
 
-  const handleSaveTournamentScore = async (winningTeamNum, composedScoreText) => {
-    if (!activeTournamentId || !reportingTournamentMatch) return;
-    const matchId = reportingTournamentMatch.id;
+  // ---- Resultados de torneo por pareja ---------------------------------------------------------
+  // Cada anotación/respuesta se manda al servidor como acción propia sobre UN partido (nunca se
+  // reenvía el torneo entero), y el servidor devuelve el torneo tal y como queda. A partir de ese
+  // estado fresco se calcula el avance (huecos del cuadro, marcador del Ryder, ronda siguiente del
+  // Pozo) y se envía también como acción idempotente.
+  const llamarTorneo = async (payload) => {
+    try {
+      const resp = await syncTorneoToCloud(payload);
+      if (!resp) return { ok: false, error: 'Sin conexión con el servidor. Inténtalo de nuevo.' };
+      return await resp.json();
+    } catch (e) {
+      return { ok: false, error: 'No se ha podido leer la respuesta del servidor. Inténtalo de nuevo.' };
+    }
+  };
 
-    let tournamentToSync = null;
-
-    const updatedTournaments = activeTournaments.map(t => {
-      if (t.id !== activeTournamentId) return t;
-
-      let winningTeamName = '';
-      let losingTeamName = '';
-      let winningTeamIds = [];
-      let losingTeamIds = [];
-
-      const updatedRounds = (t.rounds || []).map(r => ({
-        ...r,
-        matches: (r.matches || []).map(m => {
-          if (m.id === matchId) {
-            winningTeamName = winningTeamNum === 1 ? m.team1 : m.team2;
-            losingTeamName = winningTeamNum === 1 ? m.team2 : m.team1;
-            winningTeamIds = winningTeamNum === 1 ? (m.team1Ids || []) : (m.team2Ids || []);
-            losingTeamIds = winningTeamNum === 1 ? (m.team2Ids || []) : (m.team1Ids || []);
-            return {
-              ...m,
-              score: composedScoreText,
-              winner: winningTeamNum,
-              status: 'FINALIZADO'
-            };
-          }
-          return m;
-        })
-      }));
-
-      // PROPAGACIÓN GENÉRICA PARA EL CUADRO DE ELIMINACIÓN DIRECTA: cada partido de una ronda
-      // posterior sabe (team1Source/team2Source) de qué partido depende su hueco, así que en
-      // cuanto ese partido de origen se finaliza, rellenamos el nombre real del ganador. Esto
-      // funciona para cualquier tamaño de cuadro, no solo para el caso fijo de 8 jugadores.
-      if (t.mode === 'eliminatorio' && winningTeamName) {
-        updatedRounds.forEach(r => {
-          r.matches.forEach(m => {
-            if (m.team1Source === matchId) {
-              m.team1 = winningTeamName;
-              m.team1Ids = winningTeamIds;
-              delete m.team1Source;
-            }
-            if (m.team2Source === matchId) {
-              m.team2 = winningTeamName;
-              m.team2Ids = winningTeamIds;
-              delete m.team2Source;
-            }
-            if (m.team1LoserFrom === matchId) {
-              m.team1 = losingTeamName;
-              m.team1Ids = losingTeamIds;
-              delete m.team1LoserFrom;
-            }
-            if (m.team2LoserFrom === matchId) {
-              m.team2 = losingTeamName;
-              m.team2Ids = losingTeamIds;
-              delete m.team2LoserFrom;
-            }
-          });
-        });
-      }
-
-      let updatedTeams = t.teams || [];
-      if (t.mode === 'equipos' && updatedTeams.length === 2) {
-        let scoreA = 0;
-        let scoreB = 0;
-        updatedRounds.forEach(r => {
-          r.matches.forEach(m => {
-            if (m.winner === 1) scoreA++;
-            if (m.winner === 2) scoreB++;
-          });
-        });
-        updatedTeams = [
-          { ...updatedTeams[0], score: scoreA },
-          { ...updatedTeams[1], score: scoreB }
-        ];
-      }
-
-      // NUEVO (Pozo Continuo en formato escalera): en cuanto los 4 partidos de una ronda
-      // tienen ya resultado, calculamos y añadimos la ronda siguiente (quién sube, quién
-      // baja de pista), en vez de tenerlas todas generadas desde el principio.
-      let finalRounds = updatedRounds;
-      if (t.mode === 'pozo' && t.pozoEscalera) {
-        const matchRound = updatedRounds.find(r => (r.matches || []).some(m => m.id === matchId));
-        if (matchRound) {
-          const allDone = (matchRound.matches || []).length > 0 && (matchRound.matches || []).every(m => m.status !== 'PENDIENTE');
-          const nextRoundNum = matchRound.round + 1;
-          const yaExisteSiguiente = updatedRounds.some(r => r.round === nextRoundNum);
-          const totalRounds = t.pozoEscalera.totalRounds || updatedRounds.length;
-          if (allDone && !yaExisteSiguiente && matchRound.round < totalRounds) {
-            const nuevaRonda = computeNextPozoRound(t, updatedRounds, nextRoundNum);
-            if (nuevaRonda) {
-              finalRounds = [...updatedRounds, nuevaRonda];
-            }
-          }
-        }
-      }
-
-      tournamentToSync = {
-        ...t,
-        rounds: finalRounds,
-        teams: updatedTeams
-      };
-
-      return tournamentToSync;
+  const aplicarTorneoServidor = (idTorneo, blob) => {
+    if (!blob) return;
+    setActiveTournaments(prev => {
+      const upd = prev.map(t => t.id === idTorneo
+        ? { ...t, ...blob, participants: t.participants, captain1Validated: t.captain1Validated, captain2Validated: t.captain2Validated, seenBy: t.seenBy }
+        : t);
+      guardarCacheLocal('padel_ctc_tournaments', upd);
+      return upd;
     });
+  };
 
-    setActiveTournaments(updatedTournaments);
-    localStorage.setItem('padel_ctc_tournaments', JSON.stringify(updatedTournaments));
+  const avanzarTorneoSiHaceFalta = async (torneoFresco) => {
+    const av = computeAvanceTorneo(torneoFresco);
+    if (!av) return torneoFresco;
+    const r = await llamarTorneo({ action: 'AVANZAR_TORNEO', idTorneo: torneoFresco.id, parches: av.parches, nuevaRonda: av.nuevaRonda, teams: av.teams });
+    if (r && r.ok && r.torneo) {
+      aplicarTorneoServidor(torneoFresco.id, r.torneo);
+      return { ...torneoFresco, ...r.torneo, participants: torneoFresco.participants };
+    }
+    return torneoFresco;
+  };
+
+  const enviarResultadoTorneo = async (idTorneo, idPartido, accion, extra) => {
+    const r = await llamarTorneo({ action: accion, idTorneo, idPartido, ...extra });
+    if (!r || !r.ok) {
+      if (r && (r.rondaCerrada || r.yaAnotado)) fetchData(true);
+      return r || { ok: false, error: 'No se ha podido guardar.' };
+    }
+    aplicarTorneoServidor(idTorneo, r.torneo);
+    const local = activeTournaments.find(x => x.id === idTorneo);
+    if (local && r.torneo) await avanzarTorneoSiHaceFalta({ ...local, ...r.torneo, participants: local.participants });
+    fetchData(true);
+    return r;
+  };
+
+  // Devuelve null si ha ido bien o el texto del error (el marcador lo enseña sin cerrarse).
+  const handleSaveTournamentScore = async (winningTeamNum, composedScoreText) => {
+    if (!activeTournamentId || !reportingTournamentMatch) return 'No se ha podido identificar el partido.';
+    const r = await enviarResultadoTorneo(activeTournamentId, reportingTournamentMatch.id, 'REGISTRAR_RESULTADO_TORNEO', { score: composedScoreText, winner: winningTeamNum });
+    if (!r.ok) return r.error || 'No se ha podido guardar el resultado.';
     setReportingTournamentMatch(null);
+    if (r.avisoRondaCerrada) window.alert('Resultado corregido. Ojo: esa ronda ya estaba cerrada y las rondas siguientes no se recalculan.');
+    return null;
+  };
 
-    if (tournamentToSync) {
-      await syncTorneoToCloud({ action: 'GUARDAR_TORNEO', torneo: tournamentToSync });
-      fetchData(true);
+  const handleRespondTournamentResult = async (idTorneo, idPartido, respuesta, motivo) => {
+    const r = await enviarResultadoTorneo(idTorneo, idPartido, 'RESPONDER_RESULTADO_TORNEO', { respuesta, motivo: motivo || '' });
+    return r.ok ? null : (r.error || 'No se ha podido guardar.');
+  };
+
+  // Red de seguridad: si por cualquier motivo el avance no llegó a aplicarse (se cerró la app justo
+  // entonces, falló la red…), cualquier participante que abra el torneo lo completa. Cada cálculo
+  // distinto se intenta una sola vez por sesión para no insistir si el servidor lo rechaza.
+  const avanceIntentadoRef = useRef({});
+  useEffect(() => {
+    const yo = currentUser && currentUser.id;
+    if (!yo) return;
+    (activeTournaments || []).forEach(t => {
+      if (t.status !== 'ACTIVO') return;
+      if (!((t.participants || []).some(p => p.id === yo) || esOrganizadorTorneoCliente(t, yo))) return;
+      const av = computeAvanceTorneo(t);
+      if (!av) return;
+      const firma = t.id + '|' + JSON.stringify(av.parches) + '|' + (av.nuevaRonda ? av.nuevaRonda.round : '') + '|' + JSON.stringify(av.teams || '');
+      if (avanceIntentadoRef.current[firma]) return;
+      avanceIntentadoRef.current[firma] = true;
+      avanzarTorneoSiHaceFalta(t).then(() => fetchData(true)).catch(() => {});
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTournaments, currentUser && currentUser.id]);
+
+  const pedirBorrarTorneo = (t) => {
+    if (window.confirm(`¿Borrar el torneo «${t.name}»?\n\nSe eliminan el cuadro y todos los resultados, y no se puede deshacer.`)) {
+      handleDeleteTournament(t.id);
     }
   };
 
@@ -12245,7 +12463,7 @@ function AppPrincipal() {
                     onClick={() => { setTournamentPrefill(null); setTournamentWizardKey(k => k + 1); setShowTournamentWizard(true); }}
                     className="w-full mt-3 py-2.5 bg-[#2c4a66] text-white hover:bg-[#244058] font-black rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5"
                   >
-                    <span>✨</span> Crear Nuevo Torneo con Gemini
+                    <span>🏆</span> Crear Nuevo Torneo
                   </button>}
                 </div>
 
@@ -12346,7 +12564,7 @@ function AppPrincipal() {
                               <h3 className="text-base font-black mt-1">{t.name}</h3>
                             </div>
                             {isCreatorOrCoOrg && (
-                              <button onClick={() => handleDeleteTournament(t.id)} className="text-[11px] font-bold text-[#d9a582]">🗑️ Borrar</button>
+                              <button onClick={() => pedirBorrarTorneo(t)} className="text-[11px] font-bold text-[#d9a582]">🗑️ Borrar</button>
                             )}
                           </div>
 
@@ -12547,7 +12765,7 @@ function AppPrincipal() {
                           </div>
                           {isCreatorOrCoOrg && (
                             <button
-                              onClick={() => handleDeleteTournament(t.id)}
+                              onClick={() => pedirBorrarTorneo(t)}
                               className="text-[11px] font-bold text-[#d9a582] hover:text-[#6b3f29] p-1 rounded-lg"
                               title="Eliminar torneo"
                             >
@@ -12599,6 +12817,27 @@ function AppPrincipal() {
                                 </div>
                               );
                             })()}
+                            {(() => {
+                              const todosM = (t.rounds || []).flatMap(rr => rr.matches || []);
+                              const impugnadosM = todosM.filter(mm => mm.estadoResultado === 'IMPUGNADO');
+                              const porConfirmarM = todosM.filter(mm => mm.status === 'FINALIZADO' && mm.estadoResultado === 'PENDIENTE_CONFIRMAR'
+                                && ladoEnPartidoTorneo(mm, currentUser?.id) && ladoEnPartidoTorneo(mm, mm.anotadoPor) !== ladoEnPartidoTorneo(mm, currentUser?.id));
+                              if (!impugnadosM.length && !porConfirmarM.length) return null;
+                              return (
+                                <div className="space-y-1.5">
+                                  {porConfirmarM.length > 0 && (
+                                    <div className="bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2.5 text-[11px] font-bold">
+                                      ⏳ Tienes {porConfirmarM.length} resultado{porConfirmarM.length > 1 ? 's' : ''} por confirmar. Toca el partido para confirmarlo o impugnarlo.
+                                    </div>
+                                  )}
+                                  {impugnadosM.length > 0 && (
+                                    <div className="bg-[#fbf3ec] border border-[#e8c9b0] text-[#6b3f29] rounded-xl p-2.5 text-[11px] font-bold">
+                                      ⚠️ {impugnadosM.length} resultado{impugnadosM.length > 1 ? 's' : ''} impugnado{impugnadosM.length > 1 ? 's' : ''}. {isCreatorOrCoOrg ? 'Toca el partido para resolverlo.' : 'Lo decide el organizador y la ronda siguiente espera.'}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             <button
                               id={`share-btn-${t.id}`}
                               onClick={() => handleShareTournamentImage(t.id, t.name)}
@@ -12623,20 +12862,29 @@ function AppPrincipal() {
                                       {r.timeLabel || `Ronda ${r.round}`}
                                     </span>
                                   </div>
-                                  {(r.matches || []).map((m, mIdx) => (
-                                    <div
-                                      key={m.id || mIdx}
-                                      onClick={() => {
-                                        setActiveTournamentId(t.id);
-                                        setReportingTournamentMatch(m);
-                                      }}
-                                      className="bg-white p-2.5 rounded-xl border border-stone-200 flex items-center justify-between text-xs cursor-pointer hover:border-[#b893ba]"
-                                    >
-                                      <span className="font-bold text-stone-800">{m.court}</span>
-                                      <span className="font-semibold text-stone-600">{m.team1} vs {m.team2}</span>
-                                      <span className="text-[#4a3350] font-black">{m.score || 'Anotar ✍️'}</span>
-                                    </div>
-                                  ))}
+                                  {(r.matches || []).map((m, mIdx) => {
+                                    const miLadoM = ladoEnPartidoTorneo(m, currentUser?.id);
+                                    const estadoM = m.status === 'FINALIZADO' ? (m.estadoResultado || 'CONFIRMADO') : '';
+                                    const porConfirmarMio = estadoM === 'PENDIENTE_CONFIRMAR' && miLadoM && ladoEnPartidoTorneo(m, m.anotadoPor) !== miLadoM;
+                                    return (
+                                      <div
+                                        key={m.id || mIdx}
+                                        onClick={() => setResultadoTorneoAbierto({ tId: t.id, mId: m.id })}
+                                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs cursor-pointer hover:border-[#b893ba] ${
+                                          estadoM === 'IMPUGNADO' ? 'bg-[#fbf3ec] border-[#d9a582]'
+                                            : porConfirmarMio ? 'bg-[#faf3e7] border-[#d9b97c]'
+                                            : miLadoM ? 'bg-white border-[#b893ba]' : 'bg-white border-stone-200'}`}
+                                      >
+                                        <span className="font-bold text-stone-800 shrink-0">{m.court}</span>
+                                        <span className="font-semibold text-stone-600 text-center flex-1 min-w-0">{m.team1} vs {m.team2}</span>
+                                        <span className="text-[#4a3350] font-black shrink-0">
+                                          {m.score || ((miLadoM || isCreatorOrCoOrg) ? 'Anotar ✍️' : '–')}
+                                          {estadoM === 'PENDIENTE_CONFIRMAR' && <span title="Pendiente de confirmar"> ⏳</span>}
+                                          {estadoM === 'IMPUGNADO' && <span title="Impugnado"> ⚠️</span>}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               ))}
                             </div>
@@ -12881,6 +13129,25 @@ function AppPrincipal() {
         p2Players={(currentMatch?.players || []).filter(p => Number(p.team || 1) === 2)}
         onSaveScore={handleSaveRegularMatchScore}
       />
+
+      {/* MODAL: FICHA DEL PARTIDO DE TORNEO (anotar / confirmar / impugnar / resolver) */}
+      {resultadoTorneoAbierto && (() => {
+        const tt = (activeTournaments || []).find(x => x.id === resultadoTorneoAbierto.tId);
+        let pp = null;
+        ((tt && tt.rounds) || []).forEach(rr => (rr.matches || []).forEach(mm => { if (mm.id === resultadoTorneoAbierto.mId) pp = mm; }));
+        if (!tt || !pp) return null;
+        return (
+          <TournamentMatchResultModal
+            torneo={tt}
+            partido={pp}
+            currentUserId={currentUser?.id}
+            esAdmin={isAdmin}
+            onClose={() => setResultadoTorneoAbierto(null)}
+            onAnotar={() => { setActiveTournamentId(tt.id); setReportingTournamentMatch(pp); setResultadoTorneoAbierto(null); }}
+            onResponder={(resp, motivo) => handleRespondTournamentResult(tt.id, pp.id, resp, motivo)}
+          />
+        );
+      })()}
 
       {/* MODAL: MARCADOR TORNEO */}
       <MatchVisualScoreModal
