@@ -2049,10 +2049,10 @@ function CriteriosModal({ isOpen, onClose }) {
         <section className="bg-[#eef4f0] border border-[#c7ddc9] rounded-2xl p-4 space-y-2">
           <h4 className="font-extrabold text-[#2f5d50] text-xs uppercase tracking-wide">🍻 2. Ranking Barandas (3º Tiempo)</h4>
           <ul className="text-xs text-[#2f5d50] space-y-1 list-disc list-inside">
-            <li><strong>Quedarse a la cena:</strong> +5 puntos (computables tras las 09:00 AM del día siguiente).</li>
+            <li><strong>Quedarse a la cena:</strong> +5 puntos (computables tras las 09:00 AM del día siguiente). Cuenta aunque nadie haya anotado el resultado del partido; solo jugar y ganar necesitan resultado.</li>
             <li><strong>Jugar el partido:</strong> +1 punto (por compromiso y asistencia).</li>
             <li><strong>Tomarte una (sin quedarte a cenar):</strong> 0 puntos y sin bote. No resta ni suma, no cuenta para la racha de cenas ni para el reparto del ticket.</li>
-            <li><strong>Rajarse de la cena habiendo jugado:</strong> -1 punto de penalización.</li>
+            <li><strong>Rajarse de la cena:</strong> -1 punto de penalización (también si nadie anotó el resultado del partido).</li>
           </ul>
         </section>
 
@@ -4972,7 +4972,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
 }
 
 // MODAL DE PERFIL DE JUGADOR CON SUBPANEL INTERACTIVO Y DETALLE DE BOTE/PUNTOS
-function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinnerGuests, onPhotoUploaded, onUpdateUserData, isCurrentUser, isThursdayMember, viewerUser, onRequestClubJoin, onValidateClubRequest, datosComp = null }) {
+function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinnerGuests, onPhotoUploaded, onUpdateUserData, isCurrentUser, isThursdayMember, viewerUser, onRequestClubJoin, onValidateClubRequest, datosComp = null, onOpenMatch = null }) {
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -5003,6 +5003,9 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
   if (!isOpen || !user) return null;
 
   const normUserName = normalizeName(user.name);
+
+  // Partidos oficiales ya jugados sin resultado (solo en tu propio perfil): no suman jugar/ganar.
+  const sinResultadoPropios = (isCurrentUser && !EDICION_CLUB) ? partidosOficialesSinResultado({ matches, yo: user }) : [];
 
   // NUEVO (control de acceso del administrador): en qué torneos activos participa este
   // perfil, junto con su propia ficha de participante (que trae "solicitudClub" — ver
@@ -5111,13 +5114,36 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
     };
 
     matches.forEach(m => {
-      if (m.status !== 'FINALIZADO') return;
+      const estadoPartido = String(m.status || '').toUpperCase();
+      // Un partido cancelado no tuvo cena. Un partido sin resultado (nadie anotó el marcador) no
+      // suma jugar ni ganar, pero la CENA a la que te apuntaste sí cuenta (ver más abajo).
+      if (estadoPartido === 'CANCELADO') return;
+      const sinResultado = estadoPartido !== 'FINALIZADO';
 
       const mySlot = (m.players || []).find(p => p.id === user.id || normalizeName(p.name) === normUserName);
       if (!mySlot) return;
 
       const partner = (m.players || []).find(p => p.team === mySlot.team && normalizeName(p.name) !== normUserName)?.name || 'Compañero';
       const rivals = (m.players || []).filter(p => p.team !== mySlot.team).map(p => p.name).join(' & ') || 'Rivales';
+
+      if (sinResultado) {
+        // Mismas reglas de cena que el servidor: solo partidos oficiales y solo a partir de las
+        // 09:00 del día siguiente. "Una" y "Pendiente" no suman ni restan.
+        if (!isMatchOfficial(m) || !esCenaComputable(m.date, m.fechaISO)) return;
+        const detalleSinResultado = {
+          id: m.id, date: m.date, fechaISO: m.fechaISO, location: m.location || 'Club', score: 'Sin resultado',
+          myTeam: mySlot.team, won: false, dinner: mySlot.dinner, partner, rivals, sinResultado: true
+        };
+        if (mySlot.dinner === 'SI') {
+          dinnerYesList.push(detalleSinResultado);
+          puntosDetalle.push({ date: m.date, fechaISO: m.fechaISO, title: `Cena del partido vs ${rivals} (sin resultado)`, pts: 5, desc: 'Cena (+5) | Partido sin resultado: no suma jugar ni ganar' });
+        } else if (mySlot.dinner === 'NO') {
+          dinnerNoList.push(detalleSinResultado);
+          puntosDetalle.push({ date: m.date, fechaISO: m.fechaISO, title: `Cena del partido vs ${rivals} (sin resultado)`, pts: -1, desc: 'Rajada (-1) | Partido sin resultado: no suma jugar ni ganar' });
+          boteDetalle.push({ date: m.date, fechaISO: m.fechaISO, title: `Cena del partido vs ${rivals} (sin resultado)`, bote: 1, desc: 'Rajada (+1€)' });
+        }
+        return;
+      }
 
       if (!isMatchOfficial(m)) {
         // Los amistosos no cuentan para PJ/liga ni puntúan (eso sigue igual: puntosDetalle y
@@ -5803,6 +5829,39 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
           </div>
         )}
 
+        {sinResultadoPropios.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+            <span className="text-[10px] font-black text-amber-800 uppercase tracking-wider block">
+              ✍️ Partidos sin resultado ({sinResultadoPropios.length})
+            </span>
+            <p className="text-[11px] text-amber-900 leading-snug">
+              Estos partidos ya se han jugado pero nadie ha anotado el marcador, así que <strong>no te suman jugar ni ganar</strong> hasta que se añada. La cena sí te cuenta si la tienes en Sí o No (desde las 9:00 del día siguiente). Toca uno para poner el resultado.
+            </p>
+            <div className="space-y-1.5">
+              {sinResultadoPropios.slice(0, 8).map(({ match, caducado, cena }) => (
+                <button
+                  key={match.id}
+                  type="button"
+                  onClick={() => { if (onOpenMatch) onOpenMatch(match.id); }}
+                  className="w-full flex items-center justify-between gap-2 bg-white border border-amber-200 rounded-xl px-3 py-2 text-left hover:bg-amber-100 transition"
+                >
+                  <span className="min-w-0">
+                    <span className="text-xs font-bold text-stone-800 block truncate">{fechaCompleta(match.date, match.fechaISO)}</span>
+                    <span className="text-[10px] text-stone-500 block">
+                      {cena === 'SI' ? '🍻 Cena: Sí' : cena === 'NO' ? '🏃‍♂️ Cena: No' : cena === 'UNA' ? '🍺 Cena: una' : '🟡 Cena pendiente'}
+                      {caducado ? ' · el aviso ya ha caducado' : ''}
+                    </span>
+                  </span>
+                  <span className="text-[10px] font-black text-amber-800 shrink-0">Poner resultado ›</span>
+                </button>
+              ))}
+              {sinResultadoPropios.length > 8 && (
+                <p className="text-[10px] text-stone-500 text-center">y {sinResultadoPropios.length - 8} más antiguos</p>
+              )}
+            </div>
+          </div>
+        )}
+
         {EDICION_CLUB && datosComp && <ResumenCompeticionesPerfil user={user} datosComp={datosComp} />}
 
         {isCurrentUser && URL_OTRA_APP && <EstadisticasOtraAppCard />}
@@ -5987,15 +6046,16 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                       <>
                         <div className="flex justify-between text-[10px] font-bold text-stone-300">
                           <span>📅 {fechaCompleta(item.date, item.fechaISO)}{item.esAmistoso && <span className="text-stone-500 font-semibold"> · 🤝 Amistoso</span>}</span>
-                          {item.partner !== 'Solo Cena' && (
-                            <span className={item.won ? 'text-[#a9c4ad]' : 'text-[#d9a582]'}>{item.won ? 'Victoria 🏆' : 'Derrota ❌'}</span>
+                          {item.partner !== 'Solo Cena' && (item.sinResultado
+                            ? <span className="text-stone-400">Sin resultado</span>
+                            : <span className={item.won ? 'text-[#a9c4ad]' : 'text-[#d9a582]'}>{item.won ? 'Victoria 🏆' : 'Derrota ❌'}</span>
                           )}
                         </div>
                         <p className="text-[11px] text-stone-100 font-semibold truncate">
                           {item.partner === 'Solo Cena' ? 'Sin partido jugado' : <>Pareja con <strong>{item.partner}</strong> vs <span>{item.rivals}</span></>}
                         </p>
                         <p className="text-[9px] text-stone-400">
-                          {item.partner !== 'Solo Cena' && `Marcador: ${item.score} · `} Cena: {item.dinner === 'SI' ? '🍻 Sí' : item.dinner === 'UNA' ? '🍺 Una' : item.dinner === 'NO' ? '🏃‍♂️ No' : '🟡 Pendiente'}
+                          {item.partner !== 'Solo Cena' && !item.sinResultado && `Marcador: ${item.score} · `} Cena: {item.dinner === 'SI' ? '🍻 Sí' : item.dinner === 'UNA' ? '🍺 Una' : item.dinner === 'NO' ? '🏃‍♂️ No' : '🟡 Pendiente'}
                         </p>
                       </>
                     ) : (
@@ -7845,6 +7905,53 @@ function guardarCacheLocal(clave, valor) {
   try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin espacio: no pasa nada */ }
 }
 
+// Valoraciones y filtros de avisos del PROPIO jugador. Antes no se guardaban en el navegador:
+// al abrir la app los partidos salían de la copia local pero las valoraciones ya hechas no, así
+// que aparecían avisos «¿Qué tal el partido?» de partidos que ya habías valorado hasta que
+// llegaba la respuesta del servidor. Se guardan junto al id del jugador para no mezclar usuarios.
+const CLAVE_CACHE_VALORACIONES = 'padel_cached_mis_valoraciones';
+const CLAVE_CACHE_FILTROS = 'padel_cached_mis_filtros';
+function leerCachePropia(clave, idJugador, valido) {
+  try {
+    const g = JSON.parse(localStorage.getItem(clave) || 'null');
+    if (g && idJugador && g.idJugador === idJugador && valido(g.datos)) return g.datos;
+  } catch { /* sin caché */ }
+  return null;
+}
+const valoracionesValidas = d => Boolean(d && Array.isArray(d.personas) && Array.isArray(d.partidos));
+const filtrosValidos = d => Boolean(d && d.org && d.rec);
+
+// Los avisos de «falta el resultado» y «falta confirmar la cena» de un partido ya jugado caducan
+// a la semana: pasado ese plazo dejan de aparecer en Avisos (el partido sigue sin resultado y se
+// ve en el perfil del jugador, con la explicación de que no está sumando).
+const CADUCIDAD_AVISO_PARTIDO_MS = 7 * 24 * 60 * 60 * 1000;
+function avisoDePartidoCaducado(m, ahora = new Date()) {
+  const f = parseMatchDateObject(m.date, m.fechaISO);
+  if (!f) return false;
+  return ahora.getTime() - f.getTime() > CADUCIDAD_AVISO_PARTIDO_MS;
+}
+
+// Partidos oficiales ya jugados, sin resultado, en los que sale el jugador: no suman «jugar» ni
+// «ganar» hasta que alguien anote el marcador (la cena sí suma si está en Sí/No).
+function partidosOficialesSinResultado({ matches, yo, ahora = new Date() }) {
+  if (!yo) return [];
+  const miNombre = normalizeName(yo.name || '');
+  return (matches || [])
+    .filter(m => {
+      if (!isMatchOfficial(m)) return false;
+      const estado = String(m.status || '').toUpperCase();
+      if (estado === 'CANCELADO' || estado === 'FINALIZADO') return false;
+      if (computeMatchStatus(m) !== 'SIN RESULTADO') return false;
+      return (m.players || []).some(p => p.id === yo.id || normalizeName(p.name) === miNombre);
+    })
+    .map(m => {
+      const f = parseMatchDateObject(m.date, m.fechaISO);
+      const slot = (m.players || []).find(p => p.id === yo.id || normalizeName(p.name) === miNombre);
+      return { match: m, fecha: f, caducado: avisoDePartidoCaducado(m, ahora), cena: String((slot && slot.dinner) || '').toUpperCase() };
+    })
+    .sort((a, b) => (b.fecha ? b.fecha.getTime() : 0) - (a.fecha ? a.fecha.getTime() : 0));
+}
+
 const INTERVALO_COMPROBAR_VERSION_MS = 5 * 60 * 1000;
 
 function bundleEnEjecucion() {
@@ -9254,7 +9361,7 @@ function AppPrincipal() {
   // Solicitudes de PIN pendientes (jugadores que han pulsado «¿Olvidaste tu PIN?»).
   const [solicitudesPin, setSolicitudesPin] = useState([]);
   // Filtros de avisos del propio jugador (privados; vienen del servidor solo para él).
-  const [misFiltros, setMisFiltros] = useState(null);
+  const [misFiltros, setMisFiltros] = useState(() => (currentUser && leerCachePropia(CLAVE_CACHE_FILTROS, currentUser.id, filtrosValidos)) || null);
   // Edición club: ligas/rankings con sus participantes y resultados (viene en la sincronización).
   const [datosComp, setDatosComp] = useState(() => {
     try {
@@ -9264,7 +9371,10 @@ function AppPrincipal() {
     return { competiciones: [], participantes: [], partidos: [] };
   });
   // Valoraciones privadas del propio jugador (a personas y de igualdad de partidos) y partidos que ha dejado para más tarde.
-  const [misValoraciones, setMisValoraciones] = useState({ personas: [], partidos: [] });
+  const [misValoraciones, setMisValoraciones] = useState(() => (currentUser && leerCachePropia(CLAVE_CACHE_VALORACIONES, currentUser.id, valoracionesValidas)) || { personas: [], partidos: [] });
+  // «Listas» = ya sabemos qué ha valorado este jugador (por la copia local de SU usuario o porque
+  // el servidor nos lo ha dicho en esta sesión). Hasta entonces no se avisa de partidos sin valorar.
+  const [valoracionesListas, setValoracionesListas] = useState(() => Boolean(currentUser && leerCachePropia(CLAVE_CACHE_VALORACIONES, currentUser.id, valoracionesValidas)));
   const [valorandoId, setValorandoId] = useState(null);
   const [omitidasValoracion, setOmitidasValoracion] = useState(() => {
     try { return JSON.parse(localStorage.getItem('padel_valoracion_omitida') || '[]'); } catch { return []; }
@@ -9562,8 +9672,8 @@ function AppPrincipal() {
           setDatosComp(json.competiciones);
           try { guardarCacheLocal('padel_cached_competiciones', json.competiciones); } catch { /* sin caché */ }
         }
-        if (json.misFiltrosAvisos && json.misFiltrosAvisos.org && json.misFiltrosAvisos.rec) setMisFiltros(json.misFiltrosAvisos);
-        if (json.misValoraciones && Array.isArray(json.misValoraciones.personas) && Array.isArray(json.misValoraciones.partidos)) setMisValoraciones(json.misValoraciones);
+        if (filtrosValidos(json.misFiltrosAvisos)) setMisFiltros(json.misFiltrosAvisos);
+        if (valoracionesValidas(json.misValoraciones)) { setMisValoraciones(json.misValoraciones); setValoracionesListas(true); }
         if (json.ticketsCena) {
           setDinnerTickets(json.ticketsCena);
           guardarCacheLocal('padel_cached_dinner_tickets', json.ticketsCena);
@@ -9658,6 +9768,13 @@ function AppPrincipal() {
     // El token se guarda ANTES de fijar el usuario: al cambiar de usuario se vuelven a pedir los datos.
     if (token) { guardarTokenSesion(token); setSesionToken(token); }
     const limpio = { ...validatedUser, pin: validatedUser && validatedUser.pin ? '*' : '' };
+    if (!currentUser || currentUser.id !== limpio.id) {
+      // Otro jugador en este dispositivo: nada de las valoraciones/filtros del anterior.
+      const v = leerCachePropia(CLAVE_CACHE_VALORACIONES, limpio.id, valoracionesValidas);
+      setMisValoraciones(v || { personas: [], partidos: [] });
+      setValoracionesListas(Boolean(v));
+      setMisFiltros(leerCachePropia(CLAVE_CACHE_FILTROS, limpio.id, filtrosValidos));
+    }
     setCurrentUser(limpio);
     localStorage.setItem('padel_current_user', JSON.stringify(limpio));
   };
@@ -9672,6 +9789,10 @@ function AppPrincipal() {
     setSesionToken('');
     setCurrentUser(null);
     localStorage.removeItem('padel_current_user');
+    try { localStorage.removeItem(CLAVE_CACHE_VALORACIONES); localStorage.removeItem(CLAVE_CACHE_FILTROS); } catch { /* sin almacenamiento */ }
+    setMisValoraciones({ personas: [], partidos: [] });
+    setValoracionesListas(false);
+    setMisFiltros(null);
     setSelectedMatchId(null);
   };
 
@@ -11176,13 +11297,23 @@ function AppPrincipal() {
 
   // NUEVO: Lista unificada de "pendientes" del jugador actual, para la pantalla de Avisos.
   // Recomendaciones de rivales (calculadas en este dispositivo con tus partidos y tus valoraciones privadas).
+  // Copia local de las valoraciones y los filtros del jugador (también tras guardar una valoración).
+  useEffect(() => {
+    if (!idUsuarioActual || !valoracionesListas) return;
+    guardarCacheLocal(CLAVE_CACHE_VALORACIONES, { idJugador: idUsuarioActual, datos: misValoraciones });
+  }, [idUsuarioActual, valoracionesListas, misValoraciones]);
+  useEffect(() => {
+    if (!idUsuarioActual || !misFiltros) return;
+    guardarCacheLocal(CLAVE_CACHE_FILTROS, { idJugador: idUsuarioActual, datos: misFiltros });
+  }, [idUsuarioActual, misFiltros]);
+
   const recomendaciones = useMemo(
     () => calcularRecomendaciones({ yo: currentUser, players, matches, misValoraciones, filtros: misFiltros }),
     [currentUser, players, matches, misValoraciones, misFiltros]
   );
   const partidosSinValorar = useMemo(
-    () => partidosPendientesDeValorar({ matches, yo: currentUser, players, misValoraciones, omitidas: omitidasValoracion }),
-    [matches, currentUser, players, misValoraciones, omitidasValoracion]
+    () => (valoracionesListas ? partidosPendientesDeValorar({ matches, yo: currentUser, players, misValoraciones, omitidas: omitidasValoracion }) : []),
+    [matches, currentUser, players, misValoraciones, omitidasValoracion, valoracionesListas]
   );
 
   const pendingAlerts = useMemo(() => {
@@ -11195,6 +11326,7 @@ function AppPrincipal() {
     // 1. Cena sin confirmar en un partido oficial
     (matches || []).forEach(m => {
       if (!isMatchOfficial(m) || m.status === 'CANCELADO') return;
+      if (avisoDePartidoCaducado(m)) return; // a la semana del partido el aviso caduca
       const mySlot = (m.players || []).find(p => p.id === currentUser.id || normalizeName(p.name) === myNameNorm);
       if (mySlot && String(mySlot.dinner || '').toUpperCase() === 'PENDIENTE') {
         alerts.push({
@@ -11269,6 +11401,7 @@ function AppPrincipal() {
     // 4a. Partido de liga regular ya jugado sin resultado
     (matches || []).forEach(m => {
       if (m.status === 'CANCELADO') return;
+      if (!EDICION_CLUB && avisoDePartidoCaducado(m)) return; // a la semana del partido el aviso caduca (se sigue viendo en el perfil)
       const mySlot = (m.players || []).find(p => p.id === currentUser.id || normalizeName(p.name) === myNameNorm);
       if (mySlot && computeMatchStatus(m) === 'SIN RESULTADO') {
         alerts.push({
@@ -13711,6 +13844,7 @@ function AppPrincipal() {
         onRequestClubJoin={handleRequestClubJoin}
         onValidateClubRequest={handleValidateClubRequest}
         datosComp={datosComp}
+        onOpenMatch={(id) => { setInspectedUser(null); setActiveTab('partidos'); setSelectedMatchId(id); }}
       />
 
       {/* MODAL: REGLAS OFICIALES */}
