@@ -10120,6 +10120,7 @@ function AppPrincipal() {
     const ahoraTxt = new Date().toISOString().slice(0, 19).replace('T', ' ');
     const idsNuevos = new Set(valoraciones.map(v => v.idValorado));
     setMisValoraciones(prev => ({
+      ...prev,
       personas: (prev.personas || []).filter(v => !(v.idPartido === idPartido && idsNuevos.has(v.idValorado)))
         .concat(valoraciones.map(v => ({ idPartido, idValorado: v.idValorado, relacion: '', valoracion: v.valoracion, fecha: ahoraTxt }))),
       partidos: igualdad
@@ -10151,6 +10152,12 @@ function AppPrincipal() {
       try { localStorage.setItem('padel_valoracion_omitida', JSON.stringify(nuevas)); } catch { /* sin almacenamiento */ }
       return nuevas;
     });
+    // También en el servidor, para que «ahora no» valga en todos tus dispositivos (mejor esfuerzo:
+    // si falla, sigue funcionando en este dispositivo con la copia local).
+    if (currentUser) {
+      setMisValoraciones(prev => ({ ...prev, omitidos: Array.from(new Set([...(prev.omitidos || []), idPartido])) }));
+      postConvocatoria({ action: 'GUARDAR_VALORACION_PARTIDO', idPartido, idJugador: currentUser.id, omitir: true }, 30000).catch(() => {});
+    }
     setValorandoId(null);
   };
 
@@ -11312,7 +11319,9 @@ function AppPrincipal() {
     [currentUser, players, matches, misValoraciones, misFiltros]
   );
   const partidosSinValorar = useMemo(
-    () => (valoracionesListas ? partidosPendientesDeValorar({ matches, yo: currentUser, players, misValoraciones, omitidas: omitidasValoracion }) : []),
+    () => (valoracionesListas
+      ? partidosPendientesDeValorar({ matches, yo: currentUser, players, misValoraciones, omitidas: [...(omitidasValoracion || []), ...((misValoraciones && misValoraciones.omitidos) || [])] })
+      : []),
     [matches, currentUser, players, misValoraciones, omitidasValoracion, valoracionesListas]
   );
 
