@@ -67,7 +67,13 @@ const avisarSesionInvalida = () => { try { window.dispatchEvent(new Event('ctc:s
 // Las acciones que ya enseñan su propio error (formularios, modales…) no duplican el aviso rojo.
 // ============================================================================
 const ETIQUETAS_ACCION = {
+  CONFIRMAR_RESULTADO_PARTIDO: ['Confirmando el resultado', 'la confirmación'],
+  RECHAZAR_RESULTADO_PARTIDO: ['Rechazando el resultado', 'el rechazo'],
+  ANOTAR_RESULTADO_EQUIPO: ['Guardando el resultado', 'el resultado'],
+  BORRAR_RESULTADO_EQUIPO: ['Borrando el resultado', 'el resultado'],
   ACTUALIZAR_NIVEL_JUGADOR: ['Guardando el nivel', 'el nivel'],
+  DECLARAR_NIVEL: ['Guardando tu nivel', 'tu nivel'],
+  VALORAR_NIVEL: ['Guardando la valoración', 'la valoración'],
   REGISTRAR_JUGADOR: ['Creando tu cuenta', 'el alta'],
   CREAR_COMPETICION: ['Creando la competición', 'la competición'],
   EDITAR_COMPETICION: ['Guardando la competición', 'la competición'],
@@ -111,6 +117,27 @@ const ETIQUETAS_ACCION = {
   GUARDAR_PREFERENCIA_LUNES: ['Guardando tus avisos', 'tus avisos'],
   GUARDAR_PREFERENCIA_CONVOCATORIAS: ['Guardando tus avisos', 'tus avisos'],
   GUARDAR_ALERTA_RESERVA: ['Guardando el aviso de reserva', 'el aviso de reserva'],
+  GUARDAR_FUNCION: ['Guardando el permiso', 'el permiso'],
+  PROPONER_EQUIPO: ['Enviando el equipo', 'el equipo'],
+  RESOLVER_EQUIPO: ['Guardando la decisión', 'la decisión'],
+  EDITAR_EQUIPO: ['Guardando el equipo', 'el equipo'],
+  INVITAR_A_EQUIPO: ['Enviando la invitación', 'la invitación'],
+  RESPONDER_INVITACION_EQUIPO: ['Enviando tu respuesta', 'tu respuesta'],
+  QUITAR_DE_EQUIPO: ['Guardando el cambio', 'el cambio'],
+  MARCAR_INTERES_EQUIPO: ['Guardando tu interés', 'tu interés'],
+  CREAR_CONVOCATORIA_EQUIPO: ['Enviando la convocatoria', 'la convocatoria'],
+  EDITAR_CONVOCATORIA_EQUIPO: ['Guardando la convocatoria', 'la convocatoria'],
+  ANULAR_CONVOCATORIA_EQUIPO: ['Anulando la convocatoria', 'la anulación'],
+  RESPONDER_CONVOCATORIA_EQUIPO: ['Enviando tu respuesta', 'tu respuesta'],
+  CONVOCAR_A_CONVOCATORIA_EQUIPO: ['Convocando', 'la convocatoria'],
+  QUITAR_CONVOCADO_EQUIPO: ['Guardando el cambio', 'el cambio'],
+  SELECCIONAR_ENTRENAMIENTO_EQUIPO: ['Guardando las plazas', 'las plazas'],
+  GUARDAR_PAREJAS_EQUIPO: ['Guardando las parejas', 'las parejas'],
+  RECORDAR_CONVOCATORIA_EQUIPO: ['Enviando el recordatorio', 'el recordatorio'],
+  GENERAR_ROTACION_EQUIPO: ['Generando el cuadro', 'el cuadro'],
+  GUARDAR_ROTACION_EQUIPO: ['Guardando el cuadro', 'el cuadro'],
+  BORRAR_ROTACION_EQUIPO: ['Quitando el cuadro', 'el cuadro'],
+  GUARDAR_ROL_ADMIN_CLUB: ['Guardando el administrador', 'el administrador'],
   ELIMINAR_ALERTA_RESERVA: ['Quitando el aviso de reserva', 'el borrado del aviso'],
   GUARDAR_TICKET_CENA: ['Guardando el ticket', 'el ticket'],
   OCR_TICKET_CENA: ['Leyendo el ticket', 'la lectura del ticket'],
@@ -128,11 +155,19 @@ const ETIQUETAS_ACCION = {
   CANCELAR_EVENTO: ['Cancelando la convocatoria', 'la cancelación'],
   RECORDAR_EVENTO: ['Enviando el recordatorio', 'el recordatorio'],
   CONVERTIR_EVENTO: ['Enlazando el torneo', 'el enlace con el torneo'],
-  REGISTRAR_INVITADO_EVENTO: ['Creando tu acceso', 'el alta']
+  REGISTRAR_INVITADO_EVENTO: ['Creando tu acceso', 'el alta'],
+  CREAR_PROPUESTA_TORNEO: ['Publicando la propuesta', 'la propuesta'],
+  RESPONDER_PROPUESTA_TORNEO: ['Enviando tu respuesta', 'tu respuesta'],
+  ELEGIR_JUGADORES_TORNEO: ['Guardando la elección', 'la elección de jugadores'],
+  CERRAR_PROPUESTA_TORNEO: ['Cerrando la propuesta', 'el cierre'],
+  REABRIR_PROPUESTA_TORNEO: ['Reabriendo la propuesta', 'la reapertura'],
+  CANCELAR_PROPUESTA_TORNEO: ['Cancelando la propuesta', 'la cancelación'],
+  RECORDAR_PROPUESTA_TORNEO: ['Enviando el recordatorio', 'el recordatorio'],
+  CONVERTIR_PROPUESTA_TORNEO: ['Enlazando el torneo', 'el enlace con el torneo']
 };
 // Acciones de fondo que no merecen ningún aviso.
 const ACCIONES_SILENCIOSAS = {
-  VERIFICAR_PIN: 1, OBTENER_SUSCRIPCIONES_PUSH: 1, GUARDAR_SUSCRIPCION_PUSH: 1, MARCAR_VISTO_TORNEO: 1, INFO_EVENTO: 1, AVANZAR_TORNEO: 1
+  VERIFICAR_PIN: 1, OBTENER_SUSCRIPCIONES_PUSH: 1, GUARDAR_SUSCRIPCION_PUSH: 1, MARCAR_VISTO_TORNEO: 1, INFO_EVENTO: 1, AVANZAR_TORNEO: 1, METRICAS_CLUB: 1, HISTORIAL: 1, HISTORIAL_JUGADOR: 1
 };
 // Acciones cuyo código ya enseña su propio error (y deshace el cambio): aquí solo se muestra el progreso.
 const ACCIONES_CON_AVISO_PROPIO = {
@@ -142,9 +177,11 @@ const ACCIONES_CON_AVISO_PROPIO = {
   ASIGNAR_CONVOCATORIA: 1, CANCELAR_CONVOCATORIA: 1, CONVERTIR_CONVOCATORIA: 1,
   GUARDAR_DISPONIBILIDAD: 1,
   CREAR_EVENTO: 1, RESPONDER_EVENTO: 1, CERRAR_EVENTO: 1, REABRIR_EVENTO: 1, CANCELAR_EVENTO: 1, RECORDAR_EVENTO: 1, CONVERTIR_EVENTO: 1,
+  CREAR_PROPUESTA_TORNEO: 1, RESPONDER_PROPUESTA_TORNEO: 1, ELEGIR_JUGADORES_TORNEO: 1, CERRAR_PROPUESTA_TORNEO: 1, REABRIR_PROPUESTA_TORNEO: 1, CANCELAR_PROPUESTA_TORNEO: 1, RECORDAR_PROPUESTA_TORNEO: 1, CONVERTIR_PROPUESTA_TORNEO: 1,
   CREAR_COMPETICION: 1, EDITAR_COMPETICION: 1, ANADIR_PARTICIPANTE_COMP: 1, QUITAR_PARTICIPANTE_COMP: 1,
   REGISTRAR_RESULTADO_TORNEO: 1, RESPONDER_RESULTADO_TORNEO: 1,
-  REGISTRAR_PARTIDO_COMP: 1, VALIDAR_PARTIDO_COMP: 1, IMPUGNAR_PARTIDO_COMP: 1, RESOLVER_PARTIDO_COMP: 1, ANULAR_PARTIDO_COMP: 1
+  REGISTRAR_PARTIDO_COMP: 1, VALIDAR_PARTIDO_COMP: 1, IMPUGNAR_PARTIDO_COMP: 1, RESOLVER_PARTIDO_COMP: 1, ANULAR_PARTIDO_COMP: 1,
+  DECLARAR_NIVEL: 1, VALORAR_NIVEL: 1
 };
 // Torneos: si falla el guardado NO se recarga solo (la recarga machacaría lo que el usuario acaba de
 // montar en pantalla); se avisa y se deja la pantalla como está para poder repetirlo.
@@ -218,6 +255,47 @@ const actividadRed = (() => {
   };
 })();
 
+// MEDIDOR DE TIEMPOS (solo club, visible en Administración): guarda las últimas operaciones con lo que tardó el
+// móvil (de punta a punta) y lo que tardó el servidor por dentro, para saber DÓNDE se va el tiempo antes de tocar nada más.
+const MAX_MEDIDAS = 40;
+const medidorTiempos = (() => {
+  let lista = [];
+  let n = 0;
+  const oyentes = new Set();
+  return {
+    suscribir(f) { oyentes.add(f); return () => oyentes.delete(f); },
+    leer: () => lista,
+    vaciar() { lista = []; oyentes.forEach(f => { try { f(); } catch { /* un oyente roto no afecta al resto */ } }); },
+    registrar(m) {
+      if (!EDICION_CLUB) return;
+      try {
+        const t = m && m.t && typeof m.t === 'object' ? m.t : null;
+        const f = t && t.fases && typeof t.fases === 'object' ? t.fases : null;
+        const entrada = {
+          id: ++n, hora: new Date(), tipo: m.tipo, accion: m.accion || '', ligero: Boolean(m.ligero), ok: m.ok !== false,
+          clienteMs: Math.round(m.clienteMs || 0), kb: m.kb == null ? null : m.kb,
+          servidorMs: t && typeof t.total === 'number' ? t.total : (typeof m.servidorMs === 'number' ? m.servidorMs : null),
+          lecturas: t ? t.lecturas : null, aciertos: t ? t.aciertos : null, escrituras: t ? t.escrituras : null,
+          msLect: t ? t.msLect : null, msEscr: t ? t.msEscr : null, msLock: t ? t.msLock : null,
+          fases: f, top: t && Array.isArray(t.top) ? t.top : null
+        };
+        lista = [entrada, ...lista].slice(0, MAX_MEDIDAS);
+        oyentes.forEach(g => { try { g(); } catch { /* un oyente roto no afecta al resto */ } });
+      } catch { /* medir nunca debe romper la app */ }
+    }
+  };
+})();
+
+// Resumen en texto plano (para pegárselo a quien tenga que mirarlo): una línea por operación.
+function textoMedidas(lista) {
+  const cab = 'hora\ttipo\taccion\tmovil_ms\tservidor_ms\tlecturas\tmemoria\tescrituras\tms_leer\tms_escribir\tms_candado\tkb\tligero';
+  const filas = (lista || []).map(e => [
+    e.hora instanceof Date ? e.hora.toLocaleTimeString('es-ES') : '', e.tipo, e.accion, e.clienteMs, e.servidorMs ?? '', e.lecturas ?? '', e.aciertos ?? '',
+    e.escrituras ?? '', e.msLect ?? '', e.msEscr ?? '', e.msLock ?? '', e.kb ?? '', e.ligero ? 'si' : ''
+  ].join('\t'));
+  return [cab, ...filas].join('\n');
+}
+
 (function instalarSeguimientoDeActividad() {
   if (typeof window === 'undefined' || window.__ctcActividadInstalada) return;
   window.__ctcActividadInstalada = true;
@@ -236,11 +314,14 @@ const actividadRed = (() => {
     promesa.then(async (resp) => {
       let ok = resp.ok;
       let detalle = ok ? '' : `error ${resp.status}`;
+      let tServidor = null;
       try {
         const json = await resp.clone().json();
         if (json && json.ok === false) { ok = false; detalle = json.error || detalle; }
         if (json && json.codigo === 'SESION_INVALIDA') avisarSesionInvalida();
+        if (json && json._t) tServidor = json._t;
       } catch { /* respuesta que no es JSON: nos fiamos del código HTTP */ }
+      medidorTiempos.registrar({ tipo: 'POST', accion, clienteMs: Date.now() - op.inicio, t: tServidor, ok });
       actividadRed.terminar(op, ok, detalle);
     }, (err) => {
       actividadRed.terminar(op, false, err && err.name === 'AbortError' ? 'se canceló por tardar demasiado' : 'sin conexión');
@@ -1458,7 +1539,7 @@ function esCenaComputable(dateStr, fechaISO) {
 // romper la racha correspondiente, no solo los oficiales de Jueves/Martes. Vive fuera de los
 // componentes (función pura) porque la necesitan tanto HomeScreen como, más adelante, cualquier
 // otra pantalla, sin duplicar la lógica de recorrido de partidos/torneos.
-function calcularRachasSemanales(currentUser, matches, tournaments, allDinnerGuests) {
+function calcularRachasSemanales(currentUser, matches, tournaments, allDinnerGuests, resumenSrv = null) {
   if (!currentUser) return null;
   const normUserName = normalizeName(currentUser.name || '');
   const ahora = new Date();
@@ -1561,13 +1642,19 @@ function calcularRachasSemanales(currentUser, matches, tournaments, allDinnerGue
 
   const victorias = eventosPartido.filter(e => e.ganado);
   const derrotas = eventosPartido.filter(e => !e.ganado);
-  const fechaUltimoPartido = masReciente(eventosPartido);
-  const fechaUltimaVictoria = masReciente(victorias);
-  const fechaUltimaDerrota = masReciente(derrotas);
-  const fechaUltimaCena = masReciente(eventosCena);
-  const fechaPrimerPartido = eventosPartido.length
+  // Historial a petición: el móvil solo trae los partidos recientes; lo anterior llega resumido del servidor (misma regla, calculada sobre
+  // TODO el historial): última vez que jugó, ganó, perdió y cenó, y el primer partido. Se queda la más reciente (o la más antigua) de las dos fuentes.
+  const delServidor = (ms) => (typeof ms === 'number' && Number.isFinite(ms) ? new Date(ms) : null);
+  const mayorF = (a, b) => (a && b ? (a > b ? a : b) : (a || b));
+  const menorF = (a, b) => (a && b ? (a < b ? a : b) : (a || b));
+  const rs = resumenSrv && resumenSrv.r ? resumenSrv.r : null;
+  const fechaUltimoPartido = mayorF(masReciente(eventosPartido), rs ? delServidor(rs.jug) : null);
+  const fechaUltimaVictoria = mayorF(masReciente(victorias), rs ? delServidor(rs.gan) : null);
+  const fechaUltimaDerrota = mayorF(masReciente(derrotas), rs ? delServidor(rs.per) : null);
+  const fechaUltimaCena = mayorF(masReciente(eventosCena), rs ? delServidor(rs.cena) : null);
+  const fechaPrimerPartido = menorF(eventosPartido.length
     ? eventosPartido.reduce((min, e) => (e.fecha < min ? e.fecha : min), eventosPartido[0].fecha)
-    : null;
+    : null, rs ? delServidor(rs.prim) : null);
 
   // Hueco compartido "sin ganar / sin perder" en el Home: se decide según tu último resultado
   // (si lo último que jugaste fue una derrota, te interesa más ver cuánto llevas sin ganar, y
@@ -1587,7 +1674,7 @@ function calcularRachasSemanales(currentUser, matches, tournaments, allDinnerGue
     semanasSinPerder: fechaUltimaDerrota ? semanasDesde(fechaUltimaDerrota) : semanasNaturalesDesde(fechaPrimerPartido),
     semanasSinCena: semanasDesde(fechaUltimaCena),
     ultimoResultado,
-    tieneHistorial: eventosPartido.length > 0
+    tieneHistorial: eventosPartido.length > 0 || Boolean(rs && delServidor(rs.prim))
   };
 }
 
@@ -2431,7 +2518,7 @@ const DIAS_SEMANA_ALERTAS = [
 const HORAS_SELECTOR_ALERTA = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTOS_SELECTOR_ALERTA = ['00', '30'];
 
-function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservationAlerts, onRefresh, onUpdateAlertPreferences, onUpdateReservationAlerts }) {
+function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservationAlerts, onRefresh, onUpdateAlertPreferences, onUpdateReservationAlerts, permitirReservas = true }) {
   const [busy, setBusy] = useState(false);
   const [diaNuevo, setDiaNuevo] = useState(4);
   const [horaNueva, setHoraNueva] = useState('21:00');
@@ -2549,7 +2636,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
         <span className="font-black text-stone-900 text-sm">Qué avisos quieres recibir</span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-3">
+      {!EDICION_CLUB && <div className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-3">
         <div className="min-w-0">
           <span className="font-bold text-stone-800 text-xs block">📋 Aviso de los lunes</span>
           <span className="text-[11px] text-stone-500 block mt-0.5">Si para esta semana no te localizamos en ningún partido subido a la app</span>
@@ -2561,7 +2648,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
         >
           <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition" style={{ left: lunesActivo ? '22px' : '2px' }} />
         </button>
-      </div>
+      </div>}
 
       <div className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-3">
         <div className="min-w-0">
@@ -2577,7 +2664,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
         </button>
       </div>
 
-      <div className="bg-stone-50 rounded-xl p-3 space-y-2.5">
+      {permitirReservas && <div className="bg-stone-50 rounded-xl p-3 space-y-2.5" data-testid="avisos-playtomic">
         <span className="font-bold text-stone-800 text-xs block">🎾 Avisos de reserva en Playtomic</span>
         <span className="text-[11px] text-stone-500 block">
           Te avisamos unos minutos antes de que se abra la reserva (se abre una semana antes, al mismo día y hora que configures aquí)
@@ -2619,7 +2706,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
             + Añadir
           </button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -2663,12 +2750,23 @@ function comprimirFotoTicket(file) {
 // Acumulado de gasto por cena (de los tickets guardados del grupo): total, por persona y reparto
 // comida / bebida / alcohol con las unidades de alcohol. Los tickets anteriores al desglose
 // aparecen con "—" en esas columnas y no cuentan para sus medias.
-function GastoCenasCard({ tickets, grupo }) {
+function GastoCenasCard({ tickets, grupo, hayAntiguos = false, onCargarAntiguos = null }) {
   const [abierto, setAbierto] = useState(false);
+  // Historial a petición: los tickets de hace más de ~3 semanas se piden al desplegar el gasto.
+  const [antiguos, setAntiguos] = useState({ estado: 'pendiente' });
+  const [intentoAntiguos, setIntentoAntiguos] = useState(0);
+  useEffect(() => {
+    if (!abierto || !hayAntiguos || !onCargarAntiguos || antiguos.estado === 'ok' || antiguos.estado === 'cargando') return;
+    let vivo = true;
+    setAntiguos({ estado: 'cargando' });
+    Promise.resolve(onCargarAntiguos()).then(r => { if (vivo) setAntiguos({ estado: r && r.ok ? 'ok' : 'error' }); }).catch(() => { if (vivo) setAntiguos({ estado: 'error' }); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, hayAntiguos, intentoAntiguos]);
   const lista = (tickets || [])
     .filter(t => t && t.grupo === grupo && Number(t.totalTicket) > 0)
     .sort((a, b) => String(b.fechaClave).localeCompare(String(a.fechaClave)));
-  if (lista.length === 0) return null;
+  if (lista.length === 0 && !hayAntiguos) return null;
   const eur = (n) => (Number(n) || 0).toFixed(2);
   const conDesglose = lista.filter(t => typeof t.totalComida === 'number');
   const sum = (arr, f) => arr.reduce((acc, t) => acc + (Number(f(t)) || 0), 0);
@@ -2682,8 +2780,15 @@ function GastoCenasCard({ tickets, grupo }) {
     <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-3">
       <button onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between" aria-expanded={abierto}>
         <h3 className="text-sm font-black text-stone-900">📈 Gasto por cena</h3>
-        <span className="text-[11px] font-bold text-[#2c4a66]">{abierto ? 'Ocultar' : `Ver (${lista.length})`}</span>
+        <span className="text-[11px] font-bold text-[#2c4a66]">{abierto ? 'Ocultar' : `Ver (${lista.length}${hayAntiguos && antiguos.estado !== 'ok' ? '+' : ''})`}</span>
       </button>
+      {abierto && hayAntiguos && antiguos.estado === 'cargando' && <p data-testid="gasto-cargando" role="status" className="text-[11px] font-semibold text-stone-500 text-center">Cargando el gasto de cenas anteriores…</p>}
+      {abierto && hayAntiguos && antiguos.estado === 'error' && (
+        <p data-testid="gasto-error" role="alert" className="text-[11px] font-bold text-[#6b3f29] text-center">
+          No se han podido cargar las cenas anteriores: el total puede estar incompleto.{' '}
+          <button type="button" data-testid="gasto-reintentar" onClick={() => setIntentoAntiguos(n => n + 1)} className="underline">Reintentar</button>
+        </p>
+      )}
       {abierto && (
         <>
           <div className="overflow-x-auto">
@@ -3150,12 +3255,2118 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
 // directo en la lista de Partidos). Da un vistazo rápido a lo importante de la semana (si ya
 // hay partido subido, cuánta gente ha confirmado cena o se está haciendo la remolona), a los
 // torneos activos, y accesos directos al resto de secciones.
-function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, pendingAlerts, convocatoriasAbiertas = 0, onNavigate, onOpenMatch, onProponer, datosComp = null, eventosPendientes = [], onAbrirEvento = () => {} }) {
+// ============================================================================
+// EQUIPOS DEL CLUB (edición club)
+// Cualquier jugador propone un equipo; el gestor lo aprueba y nombra al capitán; el capitán invita a su
+// plantilla y cada jugador acepta o rechaza. Quien no está en ningún equipo puede decir que le gustaría
+// formar parte de uno: lo ven los capitanes y los gestores. Todo se comprueba también en el servidor.
+// ============================================================================
+const CLAVE_CACHE_EQUIPOS = 'padel_cached_mis_equipos';
+const equiposValidos = d => Boolean(d && Array.isArray(d.equipos));
+const EQUIPO_CATEGORIAS = [{ v: 'MASCULINO', l: 'Masculino' }, { v: 'FEMENINO', l: 'Femenino' }, { v: 'MIXTO', l: 'Mixto' }];
+const etiquetaCategoria = v => (EQUIPO_CATEGORIAS.find(c => c.v === v) || { l: v }).l;
+const mismoIdEq = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// Club: estadísticas del perfil por tipo de partido. Todo = Liga + Rankings + Torneos + Amistosos.
+//  · Liga: resultados por pareja de los partidos de equipo (los calcula el servidor sobre todo el historial).
+//  · Rankings: encuentros validados (servidor).
+//  · Torneos: torneos del club y partidos de las competiciones de la pestaña Clasificación.
+//  · Amistosos: los partidos de «Partidos» (los calcula la app con los partidos que ya tiene).
+function vistasClubPerfil({ amistosos, servidor = null, torneosLista = [], datosComp = null, userId = '' }) {
+  const fechaDe = (x) => (x.fecha instanceof Date ? x.fecha : (x.date !== undefined ? parseMatchDateObject(x.date, x.fechaISO) : null));
+  const orden = (a, b) => ((fechaDe(b) || new Date(0)) - (fechaDe(a) || new Date(0)));
+  const aFecha = (f, h) => { const d = new Date(`${f}T${h || '00:00'}`); return isNaN(d.getTime()) ? null : d; };
+  const desde = (lista) => {
+    const l = [...lista].sort(orden);
+    const ganados = l.filter(x => x.won), perdidos = l.filter(x => !x.won);
+    return { played: l.length, won: ganados.length, lost: perdidos.length, winRate: l.length ? ((ganados.length / l.length) * 100).toFixed(0) : 0, playedList: l, wonList: ganados, lostList: perdidos };
+  };
+  const delServidor = (bloque, titulo) => (bloque && Array.isArray(bloque.lista) ? bloque.lista : []).map(x => ({ clubItem: true, fecha: aFecha(x.fecha, x.hora), titulo: titulo(x), linea: x.linea, marcador: x.marcador || '', won: Boolean(x.ganado) }));
+  const liga = delServidor(servidor && servidor.liga, x => `${x.equipo || 'Equipo'} vs ${x.rival || 'rival'}`).map((it, i) => ({ ...it, linea: `Pareja con ${servidor.liga.lista[i].companero || '—'}` }));
+  const rankings = delServidor(servidor && servidor.rankings, x => x.ranking || 'Ranking').map((it, i) => { const x = servidor.rankings.lista[i]; return { ...it, linea: `${x.companero ? `Pareja con ${x.companero} vs ` : 'Contra '}${x.rivales || '—'}` }; });
+  const comp = [];
+  if (datosComp && userId) {
+    (datosComp.partidos || []).forEach(m => {
+      if (m.estado === 'ANULADO' || (m.ganador !== 'A' && m.ganador !== 'B')) return;
+      const lado = ladoDePartidoComp(m, datosComp.participantes, userId);
+      if (!lado) return;
+      const pa = (datosComp.participantes || []).find(p => mismoIdComp(p.compId, m.compId) && mismoIdComp(p.id, m.a));
+      const pb = (datosComp.participantes || []).find(p => mismoIdComp(p.compId, m.compId) && mismoIdComp(p.id, m.b));
+      const c = (datosComp.competiciones || []).find(x => mismoIdComp(x.id, m.compId));
+      const mio = lado === 'A' ? pa : pb, rival = lado === 'A' ? pb : pa;
+      comp.push({ clubItem: true, fecha: aFecha(m.fecha, ''), titulo: (c && c.nombre) || 'Competición del club', linea: `${(mio && mio.nombre) || 'Tu pareja'} vs ${(rival && rival.nombre) || 'rival'}`, marcador: m.marcador || '', won: lado === m.ganador });
+    });
+  }
+  const torneos = desde([...(torneosLista || []), ...comp]);
+  const vLiga = desde(liga), vRank = desde(rankings), vAmi = {
+    played: amistosos.played, won: amistosos.won, lost: amistosos.lost, winRate: amistosos.winRate,
+    playedList: amistosos.playedList, wonList: amistosos.wonList, lostList: amistosos.lostList
+  };
+  const todo = desde([...liga, ...rankings, ...torneos.playedList, ...vAmi.playedList]);
+  return { todo, liga: vLiga, rankings: vRank, torneos, amistosos: vAmi };
+}
+// Club: un partido de «Partidos» es un amistoso. Quien lo anota lo da por bueno al instante (cuenta ya);
+// un rival puede confirmarlo o rechazarlo. Sin fila de confirmación (partidos antiguos) = ya confirmado.
+function confAmistosoDe(m, yoId, esGestor = false) {
+  const c = m && m.confirmacion;
+  const base = { estado: c ? c.estado : '', pendiente: false, puedeConfirmar: false, puedeRechazar: false, anotadoPor: c ? c.anotadoPor : '' };
+  if (!c || c.estado !== 'POR_CONFIRMAR' || !m || m.status !== 'FINALIZADO') return base;
+  const jugadores = m.players || [];
+  const mio = jugadores.find(p => mismoIdEq(p.id, yoId));
+  const suyo = jugadores.find(p => mismoIdEq(p.id, c.anotadoPor));
+  const rival = Boolean(mio) && (!suyo || Number(suyo.team) !== Number(mio.team));
+  return { ...base, pendiente: true, puedeConfirmar: rival || Boolean(esGestor), puedeRechazar: rival };
+}
+const listaEquipos = datos => ((datos && datos.equipos) || []);
+// Equipos activos en los que estoy como miembro activo.
+function equiposActivosDe(datos, id) {
+  return listaEquipos(datos).filter(e => e.estado === 'ACTIVO' && (e.miembros || []).some(m => mismoIdEq(m.id, id) && m.estado === 'ACTIVO'));
+}
+// Equipos activos que me han invitado y aún no he respondido.
+function invitacionesDe(datos, id) {
+  return listaEquipos(datos).filter(e => e.estado === 'ACTIVO' && (e.miembros || []).some(m => mismoIdEq(m.id, id) && m.estado === 'INVITADO'));
+}
+function equiposQueCapitaneo(datos, id) { return listaEquipos(datos).filter(e => e.estado === 'ACTIVO' && mismoIdEq(e.idCapitan, id)); }
+function equiposPorAprobar(datos) { return listaEquipos(datos).filter(e => e.estado === 'PENDIENTE'); }
+// Texto y aviso de la casilla «Equipos» del Inicio.
+function detalleEquiposInicio(datos, id, esGestor) {
+  const porResp = convPorResponder(datos, id).length;
+  if (porResp > 0) return { detalle: `${porResp} ${porResp === 1 ? 'convocatoria' : 'convocatorias'} por responder`, aviso: true };
+  const inv = invitacionesDe(datos, id).length;
+  if (inv > 0) return { detalle: `Tienes ${inv} ${inv === 1 ? 'invitación' : 'invitaciones'}`, aviso: true };
+  const pend = esGestor ? equiposPorAprobar(datos).length : 0;
+  if (pend > 0) return { detalle: `${pend} por aprobar`, aviso: true };
+  const mios = equiposActivosDe(datos, id).length;
+  if (mios > 0) return { detalle: `Estás en ${mios} ${mios === 1 ? 'equipo' : 'equipos'}`, aviso: false };
+  return { detalle: 'Propón o únete a uno', aviso: false };
+}
+// Enlace de WhatsApp a partir del teléfono guardado (9 cifras = España).
+function enlaceWhatsApp(telefono) {
+  const d = String(telefono || '').replace(/\D/g, '');
+  if (d.length < 9) return '';
+  return `https://wa.me/${d.length === 9 ? '34' + d : d}`;
+}
+
+// ============================================================================
+// CONVOCATORIAS DE EQUIPO (edición club)
+// El capitán convoca a su equipo a un partido de liga (llama a quien elige y monta las parejas con los que
+// dicen que sí) o a un entrenamiento (toda la plantilla; plazas = pistas x 4, por orden de respuesta o
+// elegidas por el capitán; puede sumar a gente que está probando, con o sin cuenta).
+// ============================================================================
+const convsDe = datos => (datos && Array.isArray(datos.convocatorias) ? datos.convocatorias : []);
+const convInstante = c => new Date(`${c.fecha}T${c.hora}:00`).getTime();
+const convPasada = (c, ahora = Date.now()) => convInstante(c) < ahora;
+const convMiFila = (c, id) => (c.convocados || []).find(k => mismoIdEq(k.id, id));
+const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function textoFechaConv(fecha, hora) {
+  const [y, m, d] = String(fecha).split('-').map(Number);
+  if (!y || !m || !d) return `${fecha} ${hora}`;
+  return `${DIAS_CORTOS[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')} · ${hora}`;
+}
+// Misma regla que el servidor: solo enlaces https de Google Maps (si no, no se pinta el enlace).
+function urlMapsSegura(u) {
+  const t = String(u || '').trim();
+  const m = /^https:\/\/([a-z0-9.-]+)(:443)?(\/[^\s]*)?$/i.exec(t);
+  if (!m || t.length > 400) return '';
+  const host = m[1].toLowerCase(), ruta = m[3] || '/';
+  if (host === 'maps.app.goo.gl' || host === 'maps.google.com') return t;
+  if (host === 'goo.gl' && /^\/maps(\/|$)/i.test(ruta)) return t;
+  if (/^(www\.)?google\.(com|[a-z]{2})(\.[a-z]{2})?$/.test(host) && /^\/maps(\/|\?|$)/i.test(ruta)) return t;
+  return '';
+}
+// Convocatorias abiertas, futuras, en las que estoy convocado y aún no he respondido.
+function convPorResponder(datos, id, ahora = Date.now()) {
+  return convsDe(datos).filter(c => c.estado === 'ABIERTA' && !convPasada(c, ahora) && (convMiFila(c, id) || {}).respuesta === 'PENDIENTE');
+}
+function etiquetaConv(c, datos) {
+  const eq = listaEquipos(datos).find(e => e.id === c.idEquipo);
+  return `${c.tipo === 'PARTIDO' ? `Partido${c.rival ? ` vs ${c.rival}` : ''}` : 'Entrenamiento'}${eq ? ` · ${eq.nombre}` : ''}`;
+}
+// ---- Entrenamiento con cuadro de rotación ----
+// El club tiene 5 pistas, numeradas del 1 al 5 (si cambian, también en CV_PISTAS_CLUB_ del script).
+const PISTAS_CLUB = ['1', '2', '3', '4', '5'];
+const parsePistasTxt = txt => String(txt || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+const OPCIONES_MIN_RONDA = [10, 15, 20, 25, 30, 35, 40, 45, 60, 90];
+const OPCIONES_MIN_TOTAL = [30, 45, 60, 75, 90, 105, 120, 150, 180, 240];
+function horaMasMin(hora, min) {
+  const [h, m] = String(hora || '00:00').split(':').map(Number);
+  const t = (h || 0) * 60 + (m || 0) + min;
+  return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+const textoRonda = (c, i) => `${horaMasMin(c.hora, i * c.minRonda)}–${horaMasMin(c.hora, (i + 1) * c.minRonda)}`;
+// Del formato del servidor ([ronda][pista] = {pista, a:[x,y], b:[x,y]}) a [ronda][pista] = [a1, a2, b1, b2].
+const rotPlano = rot => (rot && Array.isArray(rot.rondas) ? rot.rondas.map(rd => rd.map(p => [p.a[0], p.a[1], p.b[0], p.b[1]])) : []);
+// Cuenta parejas y rivales que se repiten a lo largo del cuadro.
+function analizarRotacion(rondas) {
+  const par = {}, opo = {};
+  let parejasRepetidas = 0, rivalesRepetidos = 0;
+  const clave = (x, y) => [String(x), String(y)].sort().join('|');
+  (rondas || []).forEach(rd => rd.forEach(([a1, a2, b1, b2]) => {
+    [[a1, a2], [b1, b2]].forEach(([x, y]) => { const k = clave(x, y); par[k] = (par[k] || 0) + 1; if (par[k] > 1) parejasRepetidas++; });
+    [[a1, b1], [a1, b2], [a2, b1], [a2, b2]].forEach(([x, y]) => { const k = clave(x, y); opo[k] = (opo[k] || 0) + 1; if (opo[k] > 1) rivalesRepetidos++; });
+  }));
+  return { parejasRepetidas, rivalesRepetidos };
+}
+// Pone a `nuevoId` en la casilla indicada de esa ronda; quien estaba ahí pasa al sitio donde estaba `nuevoId` (nunca hay repetidos).
+function intercambiarRotacion(rondas, r, pista, pos, nuevoId) {
+  const copia = rondas.map(rd => rd.map(p => p.slice()));
+  const ronda = copia[r];
+  let dondeP = -1, dondePos = -1;
+  ronda.forEach((p, i) => p.forEach((id, j) => { if (mismoIdEq(id, nuevoId)) { dondeP = i; dondePos = j; } }));
+  if (dondeP < 0) return rondas;
+  const actual = ronda[pista][pos];
+  ronda[pista][pos] = ronda[dondeP][dondePos];
+  ronda[dondeP][dondePos] = actual;
+  return copia;
+}
+const hoyISOLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = false, onAccion }) {
+  const yo = currentUser.id;
+  const todas = convsDe(datos);
+  const equiposQueConvoco = esGestor ? listaEquipos(datos).filter(e => e.estado === 'ACTIVO') : equiposQueCapitaneo(datos, yo);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [trabajando, setTrabajando] = useState('');
+  const [formAbierto, setFormAbierto] = useState(false);
+  const formVacio = (idEquipo) => ({ idEquipo, tipo: 'PARTIDO', fecha: '', hora: '', lugarNombre: '', lugarUrl: '', rival: '', condicion: 'LOCAL', numParejas: 3, pistasSel: [], formato: 'LIBRE', minRonda: 30, minTotal: 90, modo: 'AUTO', notas: '', ids: null });
+  const [form, setForm] = useState(() => formVacio((equiposQueConvoco[0] || {}).id || ''));
+  const [gestionando, setGestionando] = useState('');
+  const [editando, setEditando] = useState('');
+  const [editForm, setEditForm] = useState({});
+  const [confirmarAnular, setConfirmarAnular] = useState('');
+  const [parejasEdit, setParejasEdit] = useState({});
+  const [anadir, setAnadir] = useState({});
+  const [nombreExtra, setNombreExtra] = useState({});
+  const [verAnteriores, setVerAnteriores] = useState(false);
+  const [rotEdit, setRotEdit] = useState({});
+  const [resEdit, setResEdit] = useState({});
+  const [confirmarBorrarRes, setConfirmarBorrarRes] = useState('');
+  const [rotPistasGen, setRotPistasGen] = useState({});
+  const [confirmarQuitarRot, setConfirmarQuitarRot] = useState('');
+  const ahora = Date.now();
+
+  const nombreDe = id => (players.find(p => mismoIdEq(p.id, id)) || {}).name || id;
+  const nombreConv = k => (k.origen === 'SIN_CUENTA' ? k.nombre : nombreDe(k.id));
+  const jugadoresValidos = [...players].filter(p => p.group !== 'torneo' && p.estadoAprobacion === 'APROBADO').sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+  const activosDe = idEquipo => ((listaEquipos(datos).find(e => e.id === idEquipo) || {}).miembros || []).filter(m => m.estado === 'ACTIVO').map(m => m.id);
+  const ocupado = Boolean(trabajando);
+  const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
+  const input = 'w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs';
+
+  const ejecutar = async (clave, action, payload, mensajeOk, despues) => {
+    setTrabajando(clave); setError(''); setAviso('');
+    let r = { ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' };
+    try { r = await onAccion(action, payload); } catch (e) { /* mensaje por defecto */ }
+    setTrabajando('');
+    if (!r || !r.ok) { setError((r && r.error) || 'No se ha podido guardar. Inténtalo de nuevo.'); return; }
+    if (mensajeOk) setAviso(typeof mensajeOk === 'function' ? mensajeOk(r) : mensajeOk);
+    if (despues) despues();
+  };
+
+  const futuras = todas.filter(c => c.estado === 'ABIERTA' && !convPasada(c, ahora)).sort((a, b) => convInstante(a) - convInstante(b));
+  const anteriores = todas.filter(c => !(c.estado === 'ABIERTA' && !convPasada(c, ahora))).sort((a, b) => convInstante(b) - convInstante(a));
+  if (!todas.length && !equiposQueConvoco.length) return null;
+
+  const idsForm = form.ids || activosDe(form.idEquipo);
+  const enviarForm = () => {
+    const payload = { idEquipo: form.idEquipo, tipo: form.tipo, fecha: form.fecha, hora: form.hora, lugarNombre: form.lugarNombre, lugarUrl: form.lugarUrl, notas: form.notas };
+    if (form.tipo === 'PARTIDO') Object.assign(payload, { rival: form.rival, condicion: form.condicion, numParejas: form.numParejas, ids: idsForm });
+    else Object.assign(payload, { pistasNombres: form.pistasSel.join(','), modo: form.modo, formato: form.formato, minRonda: form.minRonda, minTotal: form.minTotal });
+    ejecutar('cv-nueva', 'CREAR_CONVOCATORIA_EQUIPO', payload, form.tipo === 'PARTIDO' ? 'Convocatoria enviada. Cuando respondan podrás montar las parejas.' : 'Entrenamiento convocado a toda la plantilla.', () => { setFormAbierto(false); setForm(formVacio(form.idEquipo)); });
+  };
+
+  const formulario = (
+    <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid="cv-form">
+      {equiposQueConvoco.length > 1 && (
+        <select data-testid="cv-form-equipo" value={form.idEquipo} onChange={ev => setForm(f => ({ ...f, idEquipo: ev.target.value, ids: null }))} className={input}>
+          {equiposQueConvoco.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+        </select>
+      )}
+      <div className="flex gap-1.5">
+        {[['PARTIDO', '🏆 Partido de liga'], ['ENTRENAMIENTO', '🎾 Entrenamiento']].map(([v, l]) => (
+          <button key={v} data-testid={`cv-form-tipo-${v}`} onClick={() => setForm(f => ({ ...f, tipo: v }))} className={`${btn} flex-1 ${form.tipo === v ? 'bg-[#2f5d50] text-white' : 'bg-white border border-stone-300 text-stone-700'}`}>{l}</button>
+        ))}
+      </div>
+      <div className="flex gap-1.5">
+        <input type="date" data-testid="cv-form-fecha" min={hoyISOLocal()} value={form.fecha} onChange={ev => setForm(f => ({ ...f, fecha: ev.target.value }))} className={input} />
+        <input type="time" data-testid="cv-form-hora" value={form.hora} onChange={ev => setForm(f => ({ ...f, hora: ev.target.value }))} className={input} />
+      </div>
+      {form.tipo === 'PARTIDO' ? (
+        <>
+          <input data-testid="cv-form-rival" value={form.rival} onChange={ev => setForm(f => ({ ...f, rival: ev.target.value }))} placeholder="Equipo rival" maxLength={40} className={input} />
+          <div className="flex gap-1.5">
+            <select data-testid="cv-form-condicion" value={form.condicion} onChange={ev => setForm(f => ({ ...f, condicion: ev.target.value }))} className={input}>
+              <option value="LOCAL">Local</option><option value="VISITANTE">Visitante</option>
+            </select>
+            <select data-testid="cv-form-parejas" value={form.numParejas} onChange={ev => setForm(f => ({ ...f, numParejas: Number(ev.target.value) }))} className={input}>
+              {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} {n === 1 ? 'pareja' : 'parejas'}</option>)}
+            </select>
+          </div>
+        </>
+      ) : (
+        <div className="space-y-1.5">
+          <div className="flex gap-1.5">
+            <select data-testid="cv-form-formato" value={form.formato} onChange={ev => setForm(f => ({ ...f, formato: ev.target.value }))} className={input}>
+              <option value="LIBRE">Entrenamiento libre</option><option value="ROTATIVO">Con cuadro de rotación</option>
+            </select>
+            <select data-testid="cv-form-modo" value={form.modo} onChange={ev => setForm(f => ({ ...f, modo: ev.target.value }))} className={input}>
+              <option value="AUTO">Plazas por orden de respuesta</option><option value="SELECCION">Las elijo yo</option>
+            </select>
+          </div>
+          <div data-testid="cv-form-pistas" className="space-y-1">
+            <span className="text-[10px] font-bold text-stone-600 block">Pistas disponibles</span>
+            <div className="flex gap-1.5">
+              {PISTAS_CLUB.map(n => (
+                <label key={n} className={`flex-1 text-center rounded-lg border py-1.5 text-xs font-black cursor-pointer ${form.pistasSel.includes(n) ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-white text-stone-600 border-stone-300'}`}>
+                  <input type="checkbox" className="sr-only" data-testid={`cv-form-pista-${n}`} checked={form.pistasSel.includes(n)} onChange={() => setForm(f => ({ ...f, pistasSel: PISTAS_CLUB.filter(x => (x === n ? !f.pistasSel.includes(x) : f.pistasSel.includes(x))) }))} />
+                  {n}
+                </label>
+              ))}
+            </div>
+          </div>
+          <span data-testid="cv-form-plazas" className="text-[10px] text-stone-500 block">{form.pistasSel.length === 0 ? 'Marca las pistas que hay ese día.' : `${form.pistasSel.length} ${form.pistasSel.length === 1 ? 'pista' : 'pistas'} · ${form.pistasSel.length * 4} plazas`}</span>
+          {form.formato === 'ROTATIVO' && (
+            <>
+              <div className="flex gap-1.5">
+                <select data-testid="cv-form-min-ronda" value={form.minRonda} onChange={ev => setForm(f => ({ ...f, minRonda: Number(ev.target.value) }))} className={input}>
+                  {OPCIONES_MIN_RONDA.map(n => <option key={n} value={n}>{n} min por ronda</option>)}
+                </select>
+                <select data-testid="cv-form-min-total" value={form.minTotal} onChange={ev => setForm(f => ({ ...f, minTotal: Number(ev.target.value) }))} className={input}>
+                  {OPCIONES_MIN_TOTAL.map(n => <option key={n} value={n}>{n} min en total</option>)}
+                </select>
+              </div>
+              <span data-testid="cv-form-rondas" className="text-[10px] text-stone-500 block">{Math.floor(form.minTotal / form.minRonda)} rondas. Cuando se apunte la gente (siempre en grupos de 4) generas el cuadro de parejas.</span>
+            </>
+          )}
+        </div>
+      )}
+      <input data-testid="cv-form-lugar" value={form.lugarNombre} onChange={ev => setForm(f => ({ ...f, lugarNombre: ev.target.value }))} placeholder="Lugar (opcional)" maxLength={60} className={input} />
+      <input data-testid="cv-form-url" value={form.lugarUrl} onChange={ev => setForm(f => ({ ...f, lugarUrl: ev.target.value }))} placeholder="Enlace de Google Maps (opcional)" className={input} />
+      <input data-testid="cv-form-notas" value={form.notas} onChange={ev => setForm(f => ({ ...f, notas: ev.target.value }))} placeholder="Notas (opcional)" maxLength={200} className={input} />
+      {form.tipo === 'PARTIDO' ? (
+        <div className="space-y-1">
+          <span className="text-[10px] font-bold text-stone-600 block">A quién llamas ({idsForm.length})</span>
+          <div className="flex flex-wrap gap-1">
+            {activosDe(form.idEquipo).map(id => {
+              const marcado = idsForm.some(x => mismoIdEq(x, id));
+              return (
+                <button key={id} data-testid={`cv-form-jug-${id}`} onClick={() => setForm(f => ({ ...f, ids: marcado ? idsForm.filter(x => !mismoIdEq(x, id)) : [...idsForm, id] }))} className={`px-2 py-1 rounded-full text-[11px] font-bold border ${marcado ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-white text-stone-600 border-stone-300'}`}>{nombreDe(id)}</button>
+              );
+            })}
+          </div>
+        </div>
+      ) : <span className="text-[10px] text-stone-500 block">Se convoca a toda la plantilla. Luego puedes sumar a gente que está probando.</span>}
+      <div className="flex gap-1.5">
+        <button disabled={ocupado} data-testid="cv-form-enviar" onClick={enviarForm} className={`${btn} bg-[#2f5d50] text-white`}>Convocar</button>
+        <button onClick={() => setFormAbierto(false)} className={`${btn} bg-stone-200 text-stone-700`}>Cancelar</button>
+      </div>
+    </div>
+  );
+
+  const abrirEdicion = c => {
+    setEditando(c.id);
+    setEditForm({ fecha: c.fecha, hora: c.hora, lugarNombre: c.lugarNombre || '', lugarUrl: c.lugarUrl || '', rival: c.rival || '', condicion: c.condicion || 'LOCAL', numParejas: c.numParejas || 3, pistasSel: PISTAS_CLUB.filter(n => (c.pistasNombres || []).includes(n)), minRonda: c.minRonda || 30, minTotal: c.minTotal || 90, modo: c.modo || 'AUTO', notas: c.notas || '' });
+  };
+
+  // Cuadro de rotación de un entrenamiento: el capitán lo genera, lo ajusta y lo publica; el jugador ve el publicado.
+  const cuadro = (c, { soyJefe, abierta, participantes }) => {
+    const rot = c.rotacion;
+    const srv = rotPlano(rot);
+    const srvPistas = rot && rot.rondas[0] ? rot.rondas[0].map(p => p.pista) : [];
+    const baseKey = JSON.stringify([srv, srvPistas]);
+    const ed = rotEdit[c.id];
+    const vig = ed && ed.base === baseKey ? ed : null;
+    const rondas = vig ? vig.rondas : srv;
+    const pistasRot = vig ? vig.pistas : srvPistas;
+    const sucio = Boolean(vig);
+    const dispPistas = c.pistasNombres || [];
+    const N = participantes.length;
+    const ok4 = N >= 4 && N % 4 === 0;
+    const nPistas = Math.floor(N / 4);
+    const nombrePista = i => pistasRot[i] || dispPistas[i] || String(i + 1);
+    const selGen0 = rotPistasGen[c.id];
+    const selGen = selGen0 && selGen0.every(x => dispPistas.includes(x)) ? selGen0 : dispPistas.slice(0, nPistas);
+    const genOk = selGen.length === nPistas;
+    const cambiarPista = (i, nombre) => { const nuevas = pistasRot.slice(); const j = nuevas.indexOf(nombre); if (j >= 0) nuevas[j] = nuevas[i]; nuevas[i] = nombre; setRotEdit(prev => ({ ...prev, [c.id]: { base: baseKey, rondas, pistas: nuevas } })); };
+    const idsRot = new Set(rondas.flat(2).map(x => String(x).toLowerCase()));
+    const desajuste = Boolean(rot) && (idsRot.size !== N || participantes.some(k => !idsRot.has(String(k.id).toLowerCase())));
+    const an = analizarRotacion(rondas);
+    const editable = soyJefe && abierta && Boolean(rot);
+    const nombreId = id => { const k = participantes.find(x => mismoIdEq(x.id, id)); return k ? nombreConv(k) : nombreDe(id); };
+    const soy = id => mismoIdEq(id, yo);
+    const mias = rondas.map((rd, ri) => { const pi = rd.findIndex(p => p.some(soy)); return pi < 0 ? null : { ri, pi, p: rd[pi] }; }).filter(Boolean);
+    const guardar = (publicar, msg) => ejecutar(`rot-${c.id}`, 'GUARDAR_ROTACION_EQUIPO', { idConvocatoria: c.id, rondas, publicar, pistasUsadas: pistasRot }, msg, () => setRotEdit(prev => { const n = { ...prev }; delete n[c.id]; return n; }));
+    const celda = (ri, pi, pos, id) => (editable ? (
+      <select data-testid={`rot-sel-${c.id}-${ri}-${pi}-${pos}`} value={id} disabled={ocupado} onChange={ev => setRotEdit(prev => ({ ...prev, [c.id]: { base: baseKey, rondas: intercambiarRotacion(rondas, ri, pi, pos, ev.target.value), pistas: pistasRot } }))} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-md px-1 py-1 text-[11px] font-bold">
+        {participantes.map(k => <option key={k.id} value={k.id}>{nombreConv(k)}</option>)}
+      </select>
+    ) : <span className={`flex-1 min-w-0 truncate text-[11px] font-bold ${soy(id) ? 'text-[#2f5d50] bg-[#eef4f0] rounded px-1' : 'text-stone-800'}`}>{nombreId(id)}</span>);
+    if (!rot && !(soyJefe && abierta)) return null;
+    return (
+      <div className="space-y-2 bg-[#f4f1ea] border border-[#e3dccb] rounded-xl p-2.5" data-testid={`rot-${c.id}`}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-black text-stone-700 uppercase tracking-wide">🔄 Cuadro de rotación · {c.rondas} {c.rondas === 1 ? 'ronda' : 'rondas'} de {c.minRonda} min</span>
+          {rot && soyJefe && <span data-testid={`rot-estado-${c.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 ${rot.publicada ? 'bg-[#eef4f0] text-[#2f5d50]' : 'bg-[#faf3e7] text-[#6b4d1c]'}`}>{rot.publicada ? 'Publicado' : 'Borrador'}</span>}
+        </div>
+        {!rot && soyJefe && abierta && (
+          ok4 ? (
+            <div className="space-y-1">
+              <span className="text-[11px] text-stone-600 block">Juegan {N} ({nPistas} {nPistas === 1 ? 'pista' : 'pistas'}). La app propone parejas y rivales rotando; luego puedes cambiar lo que quieras.</span>
+              {dispPistas.length > nPistas && (
+                <div data-testid={`rot-pistas-${c.id}`} className="space-y-1">
+                  <span className="text-[10px] font-bold text-stone-600 block">¿En qué {nPistas === 1 ? 'pista se juega' : `${nPistas} pistas se juega`}?</span>
+                  <div className="flex gap-1.5">
+                    {dispPistas.map(n => (
+                      <label key={n} className={`flex-1 text-center rounded-lg border py-1.5 text-xs font-black cursor-pointer ${selGen.includes(n) ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-white text-stone-600 border-stone-300'}`}>
+                        <input type="checkbox" className="sr-only" data-testid={`rot-pista-${c.id}-${n}`} checked={selGen.includes(n)} onChange={() => setRotPistasGen(prev => ({ ...prev, [c.id]: dispPistas.filter(x => (x === n ? !selGen.includes(x) : selGen.includes(x))) }))} />
+                        {n}
+                      </label>
+                    ))}
+                  </div>
+                  {!genOk && <span className="text-[10px] font-bold text-[#8a6d2a] block">Marca exactamente {nPistas} {nPistas === 1 ? 'pista' : 'pistas'} (ahora {selGen.length}).</span>}
+                </div>
+              )}
+              <button disabled={ocupado || !genOk} data-testid={`rot-generar-${c.id}`} onClick={() => ejecutar(`rotg-${c.id}`, 'GENERAR_ROTACION_EQUIPO', { idConvocatoria: c.id, pistasUsadas: selGen }, 'Cuadro generado. Revísalo y publícalo cuando esté.')} className={`${btn} bg-[#2f5d50] text-white`}>Generar cuadro</button>
+            </div>
+          ) : (
+            <span data-testid={`rot-faltan-${c.id}`} className="text-[11px] font-bold text-[#8a6d2a] block">
+              {N < 4 ? `Hacen falta al menos 4 jugadores con plaza (ahora hay ${N}).` : `Hacen falta jugadores en grupos de 4. Ahora hay ${N} con plaza: ${4 - (N % 4)} más o ${N % 4} menos.`}
+            </span>
+          )
+        )}
+        {rot && (
+          <>
+            {desajuste && <div data-testid={`rot-desajuste-${c.id}`} className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-lg p-2 text-[11px] font-bold">{soyJefe ? 'El cuadro ya no coincide con los que juegan (alguien se ha apuntado o bajado). Genera uno nuevo o ajústalo.' : 'El capitán está actualizando el cuadro.'}</div>}
+            {mias.length > 0 && !soyJefe && (
+              <div data-testid={`rot-mio-${c.id}`} className="bg-white rounded-lg p-2 space-y-0.5">
+                <span className="text-[10px] font-black text-[#2f5d50] uppercase tracking-wide block">Tu juego</span>
+                {mias.map(m => {
+                  const enA = m.p.slice(0, 2).some(soy);
+                  const pareja = (enA ? m.p.slice(0, 2) : m.p.slice(2)).find(id => !soy(id));
+                  const rivales = enA ? m.p.slice(2) : m.p.slice(0, 2);
+                  return <span key={m.ri} className="text-[11px] font-bold text-stone-800 block">{textoRonda(c, m.ri)} · Pista {nombrePista(m.pi)} · con {nombreId(pareja)} vs {nombreId(rivales[0])} y {nombreId(rivales[1])}</span>;
+                })}
+              </div>
+            )}
+            <div className="space-y-2" data-testid={`rot-tabla-${c.id}`}>
+              {rondas.map((rd, ri) => (
+                <div key={ri} className="bg-white rounded-lg p-2 space-y-1">
+                  <span className="text-[10px] font-black text-stone-600 block">Ronda {ri + 1} · {textoRonda(c, ri)}</span>
+                  {rd.map((p, pi) => (
+                    <div key={pi} className="flex items-center gap-1">
+                      {editable && dispPistas.length > 1 ? (
+                        <select data-testid={`rot-pista-sel-${c.id}-${ri}-${pi}`} value={nombrePista(pi)} disabled={ocupado} onChange={ev => cambiarPista(pi, ev.target.value)} className="w-14 shrink-0 bg-white border border-stone-300 rounded-md px-0.5 py-1 text-[10px] font-black text-stone-600">
+                          {dispPistas.map(n => <option key={n} value={n}>P {n}</option>)}
+                        </select>
+                      ) : <span className="w-12 shrink-0 text-[10px] font-black text-stone-500">Pista {nombrePista(pi)}</span>}
+                      {celda(ri, pi, 0, p[0])}<span className="text-[10px] text-stone-400">/</span>{celda(ri, pi, 1, p[1])}
+                      <span className="text-[10px] font-black text-stone-400 px-0.5">vs</span>
+                      {celda(ri, pi, 2, p[2])}<span className="text-[10px] text-stone-400">/</span>{celda(ri, pi, 3, p[3])}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            {soyJefe && (
+              <span data-testid={`rot-analisis-${c.id}`} className={`text-[11px] font-bold block ${an.parejasRepetidas ? 'text-[#8a6d2a]' : 'text-[#2f5d50]'}`}>
+                {an.parejasRepetidas === 0 ? '✓ Nadie repite pareja' : `⚠ Parejas repetidas: ${an.parejasRepetidas}`} · {an.rivalesRepetidos === 0 ? 'nadie repite rival' : `rivales repetidos: ${an.rivalesRepetidos}`}
+              </span>
+            )}
+            {soyJefe && abierta && (
+              <div className="flex flex-wrap gap-1.5">
+                {sucio && <button disabled={ocupado || desajuste} data-testid={`rot-guardar-${c.id}`} onClick={() => guardar(rot.publicada, rot.publicada ? 'Cuadro guardado y avisados los jugadores.' : 'Cuadro guardado (sigue en borrador).')} className={`${btn} bg-[#2f5d50] text-white`}>Guardar cambios</button>}
+                {!rot.publicada && <button disabled={ocupado || desajuste} data-testid={`rot-publicar-${c.id}`} onClick={() => guardar(true, 'Cuadro publicado: los jugadores ya lo ven y reciben el aviso.')} className={`${btn} bg-[#2c4a66] text-white`}>Publicar a los jugadores</button>}
+                {ok4 && <button disabled={ocupado} data-testid={`rot-otra-${c.id}`} onClick={() => ejecutar(`rotg-${c.id}`, 'GENERAR_ROTACION_EQUIPO', { idConvocatoria: c.id, ...(pistasRot.length === nPistas ? { pistasUsadas: pistasRot } : {}) }, 'Nueva propuesta generada (en borrador).')} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Otra propuesta</button>}
+                {confirmarQuitarRot === c.id ? (
+                  <>
+                    <button disabled={ocupado} data-testid={`rot-quitar-confirmar-${c.id}`} onClick={() => ejecutar(`rotb-${c.id}`, 'BORRAR_ROTACION_EQUIPO', { idConvocatoria: c.id }, 'Cuadro quitado.', () => setConfirmarQuitarRot(''))} className={`${btn} bg-[#8a4b32] text-white`}>Sí, quitar</button>
+                    <button onClick={() => setConfirmarQuitarRot('')} className={`${btn} bg-stone-200 text-stone-700`}>No</button>
+                  </>
+                ) : <button data-testid={`rot-quitar-${c.id}`} onClick={() => setConfirmarQuitarRot(c.id)} className={`${btn} bg-stone-200 text-stone-700`}>Quitar cuadro</button>}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // Resultado de un partido por equipos: una línea por pareja (ganó / perdió + marcador opcional) y el total.
+  const bloqueResultado = (c, soyJefe) => {
+    if (c.tipo !== 'PARTIDO' || c.estado !== 'ABIERTA' || !convPasada(c, ahora)) return null;
+    const parejas = c.parejas || [];
+    if (!parejas.length) return null;
+    const res = c.resultados || [];
+    const resDe = o => res.find(r => Number(r.orden) === o);
+    const soyDePareja = parejas.some(p => mismoIdEq(p[0], yo) || mismoIdEq(p[1], yo));
+    const puedo = soyJefe || soyDePareja;
+    const ganadas = res.filter(r => r.ganador === 'SI').length;
+    const perdidas = res.filter(r => r.ganador === 'NO').length;
+    const editor = resEdit[c.id];
+    const nom = p => `${nombreDe(p[0])} + ${nombreDe(p[1])}`;
+    if (!editor && !res.length && !puedo) return null;
+    const abrirEditor = () => {
+      const filas = {};
+      parejas.forEach((p, i) => { const r = resDe(i + 1); filas[i + 1] = { ganador: r ? r.ganador : '', marcador: r ? r.marcador : '' }; });
+      setResEdit({ ...resEdit, [c.id]: filas }); setConfirmarBorrarRes('');
+    };
+    const cerrarEditor = () => { const n = { ...resEdit }; delete n[c.id]; setResEdit(n); };
+    const setFila = (o, cambio) => setResEdit({ ...resEdit, [c.id]: { ...editor, [o]: { ...editor[o], ...cambio } } });
+    const completo = editor && parejas.every((p, i) => editor[i + 1] && (editor[i + 1].ganador === 'SI' || editor[i + 1].ganador === 'NO'));
+    return (
+      <div data-testid={`cv-resultado-${c.id}`} className="bg-[#f4f1ea] border border-[#ded5c0] rounded-xl p-2 space-y-1.5">
+        <span className="text-[10px] font-black text-[#6b5a2c] uppercase tracking-wide block">Resultado</span>
+        {!editor && res.length > 0 && (
+          <div className="space-y-0.5">
+            {parejas.map((p, i) => { const r = resDe(i + 1); return (
+              <span key={i} data-testid={`cv-res-fila-${c.id}-${i + 1}`} className="text-[11px] font-bold text-stone-800 block">
+                {r ? (r.ganador === 'SI' ? '✅' : '❌') : '·'} {i + 1}. {nom(p)}{r && r.marcador ? ` · ${r.marcador}` : ''}
+              </span>
+            ); })}
+            <span data-testid={`cv-res-total-${c.id}`} className="text-[12px] font-black text-stone-900 block pt-0.5">Total: {ganadas}-{perdidas} {ganadas > perdidas ? '· Ganamos' : ganadas < perdidas ? '· Perdimos' : '· Empate'}</span>
+          </div>
+        )}
+        {!editor && !res.length && puedo && <span className="text-[11px] text-stone-600 block">Falta anotar el resultado de cada pareja.</span>}
+        {!editor && puedo && (
+          <div className="flex flex-wrap gap-1.5">
+            <button disabled={ocupado} data-testid={`cv-res-abrir-${c.id}`} onClick={abrirEditor} className={`${btn} bg-[#2c4a66] text-white`}>{res.length ? 'Corregir resultado' : 'Anotar resultado'}</button>
+            {res.length > 0 && (confirmarBorrarRes === c.id ? (
+              <>
+                <button disabled={ocupado} data-testid={`cv-res-borrar-ok-${c.id}`} onClick={() => ejecutar(`cvb-${c.id}`, 'BORRAR_RESULTADO_EQUIPO', { idConvocatoria: c.id }, 'Resultado borrado.', () => setConfirmarBorrarRes(''))} className={`${btn} bg-[#6b3f29] text-white`}>Sí, borrar</button>
+                <button disabled={ocupado} onClick={() => setConfirmarBorrarRes('')} className={`${btn} bg-stone-100 text-stone-600`}>No</button>
+              </>
+            ) : <button disabled={ocupado} data-testid={`cv-res-borrar-${c.id}`} onClick={() => setConfirmarBorrarRes(c.id)} className={`${btn} bg-stone-100 text-stone-600`}>Borrar</button>)}
+          </div>
+        )}
+        {editor && (
+          <div className="space-y-1.5">
+            {parejas.map((p, i) => { const f = editor[i + 1] || {}; return (
+              <div key={i} data-testid={`cv-res-editor-${c.id}-${i + 1}`} className="bg-white border border-stone-200 rounded-lg p-1.5 space-y-1">
+                <span className="text-[11px] font-bold text-stone-800 block">{i + 1}. {nom(p)}</span>
+                <div className="flex gap-1.5">
+                  <button data-testid={`cv-res-g-${c.id}-${i + 1}`} onClick={() => setFila(i + 1, { ganador: 'SI' })} className={`${btn} ${f.ganador === 'SI' ? 'bg-[#2f5d50] text-white' : 'bg-stone-100 text-stone-700'}`}>Ganó</button>
+                  <button data-testid={`cv-res-p-${c.id}-${i + 1}`} onClick={() => setFila(i + 1, { ganador: 'NO' })} className={`${btn} ${f.ganador === 'NO' ? 'bg-[#6b3f29] text-white' : 'bg-stone-100 text-stone-700'}`}>Perdió</button>
+                  <input data-testid={`cv-res-marc-${c.id}-${i + 1}`} value={f.marcador || ''} maxLength={30} onChange={e => setFila(i + 1, { marcador: e.target.value })} placeholder="6-4 6-3 (opcional)" className={input} />
+                </div>
+              </div>
+            ); })}
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || !completo} data-testid={`cv-res-guardar-${c.id}`} onClick={() => ejecutar(`cvs-${c.id}`, 'ANOTAR_RESULTADO_EQUIPO', { idConvocatoria: c.id, resultados: parejas.map((p, i) => ({ orden: i + 1, ganador: editor[i + 1].ganador, marcador: String(editor[i + 1].marcador || '').trim() })) }, 'Resultado guardado.', cerrarEditor)} className={`${btn} bg-[#2f5d50] text-white`}>Guardar resultado</button>
+              <button disabled={ocupado} data-testid={`cv-res-cancelar-${c.id}`} onClick={cerrarEditor} className={`${btn} bg-stone-100 text-stone-600`}>Cancelar</button>
+            </div>
+            {!completo && <span className="text-[10px] text-stone-500 block">Marca si ganó o perdió cada pareja.</span>}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const tarjeta = (c) => {
+    const eq = listaEquipos(datos).find(e => e.id === c.idEquipo) || {};
+    const soyJefe = esGestor || mismoIdEq(eq.idCapitan, yo);
+    const abierta = c.estado === 'ABIERTA' && !convPasada(c, ahora);
+    const mia = convMiFila(c, yo);
+    const conv = c.convocados || [];
+    const hayIdsConv = conv.map(k => k.id);
+    const si = conv.filter(k => k.respuesta === 'SI'), no = conv.filter(k => k.respuesta === 'NO'), pend = conv.filter(k => k.respuesta === 'PENDIENTE');
+    const url = urlMapsSegura(c.lugarUrl);
+    const esEntreno = c.tipo === 'ENTRENAMIENTO';
+    const dentro = conv.filter(k => k.plaza === 'DENTRO').length;
+    const candidatosApp = jugadoresValidos.filter(p => !hayIdsConv.some(x => mismoIdEq(x, p.id)) && (esEntreno || activosDe(c.idEquipo).some(x => mismoIdEq(x, p.id))));
+    const numP = c.numParejas || 3;
+    const parejasActuales = Array.from({ length: numP }, (_, i) => (parejasEdit[c.id] || c.parejas || [])[i] || ['', '']);
+    const confirmados = si.filter(k => k.origen !== 'SIN_CUENTA');
+    const gestionAbierta = gestionando === c.id;
+    const miEstadoTexto = !mia ? '' : mia.respuesta === 'SI' ? (esEntreno ? (mia.plaza === 'DENTRO' ? 'Vas: tienes plaza' : 'Has dicho que sí: en lista de espera') : 'Has dicho que sí') : mia.respuesta === 'NO' ? 'Has dicho que no' : 'Sin responder';
+    return (
+      <div key={c.id} data-testid={`cv-${c.id}`} className={`rounded-2xl border p-3 space-y-2 shadow-xs ${c.estado === 'ANULADA' ? 'bg-stone-100 border-stone-200 opacity-80' : 'bg-white border-stone-200'}`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <span className="font-black text-stone-900 text-xs block">{c.tipo === 'PARTIDO' ? '🏆' : '🎾'} {etiquetaConv(c, datos)}</span>
+            <span className="text-[11px] text-stone-600 font-bold block">{textoFechaConv(c.fecha, c.hora)}{c.tipo === 'PARTIDO' && c.condicion ? ` · ${c.condicion === 'LOCAL' ? 'Local' : 'Visitante'}` : ''}</span>
+          </div>
+          {c.estado === 'ANULADA' && <span data-testid={`cv-anulada-${c.id}`} className="shrink-0 text-[10px] font-black bg-[#fbeee6] text-[#6b3f29] rounded-full px-2 py-0.5">Anulada</span>}
+          {c.estado === 'ABIERTA' && !abierta && <span className="shrink-0 text-[10px] font-black bg-stone-200 text-stone-600 rounded-full px-2 py-0.5">Ya pasó</span>}
+        </div>
+        {(c.lugarNombre || url) && (
+          <div className="flex items-center justify-between gap-2 bg-stone-50 rounded-lg px-2 py-1.5">
+            <span className="text-[11px] text-stone-700 font-semibold truncate">📍 {c.lugarNombre || 'Lugar'}</span>
+            {url && <a href={url} target="_blank" rel="noopener noreferrer" data-testid={`cv-como-llegar-${c.id}`} className="shrink-0 text-[11px] font-bold text-[#2c4a66] underline">Cómo llegar</a>}
+          </div>
+        )}
+        {c.notas && <span className="text-[11px] text-stone-500 block">📝 {c.notas}</span>}
+
+        {mia && c.estado === 'ABIERTA' && (
+          <div className="space-y-1.5">
+            <span data-testid={`cv-mi-estado-${c.id}`} className="text-[11px] font-black text-stone-700 block">{miEstadoTexto}</span>
+            {abierta && (
+              <div className="flex gap-1.5">
+                <button disabled={ocupado} data-testid={`cv-si-${c.id}`} onClick={() => ejecutar(`cvr-${c.id}`, 'RESPONDER_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id, respuesta: 'SI' }, 'Anotado: puedes.')} className={`${btn} ${mia.respuesta === 'SI' ? 'bg-[#2f5d50] text-white' : 'bg-white border border-[#2f5d50] text-[#2f5d50]'}`}>✅ Puedo</button>
+                <button disabled={ocupado} data-testid={`cv-no-${c.id}`} onClick={() => ejecutar(`cvr-${c.id}`, 'RESPONDER_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id, respuesta: 'NO' }, 'Anotado: no puedes.')} className={`${btn} ${mia.respuesta === 'NO' ? 'bg-[#8a4b32] text-white' : 'bg-white border border-[#8a4b32] text-[#8a4b32]'}`}>✖ No puedo</button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div data-testid={`cv-resumen-${c.id}`} className="text-[11px] text-stone-500 font-semibold">
+          {si.length} sí · {no.length} no · {pend.length} sin responder{esEntreno ? ` · ${c.plazas} plazas (${dentro} cubiertas)` : ''}
+        </div>
+        {esEntreno && (c.pistasNombres || []).length > 0 && <span data-testid={`cv-pistas-${c.id}`} className="text-[11px] text-stone-500 block">🎾 {(c.pistasNombres || []).length === 1 ? 'Pista' : 'Pistas'} {(c.pistasNombres || []).join(', ')}{c.formato === 'ROTATIVO' ? ` · ${c.rondas} rondas de ${c.minRonda} min (${textoRonda(c, 0).split('–')[0]}–${textoRonda(c, Math.max(0, c.rondas - 1)).split('–')[1]})` : ''}</span>}
+        <div className="flex flex-wrap gap-1">
+          {conv.map(k => (
+            <span key={k.id} data-testid={`cv-conv-${c.id}-${k.id}`} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${k.respuesta === 'SI' ? 'bg-[#eef4f0] border-[#c7ddc9] text-[#2f5d50]' : k.respuesta === 'NO' ? 'bg-[#fbeee6] border-[#e3b894] text-[#6b3f29]' : 'bg-stone-50 border-stone-200 text-stone-500'}`}>
+              {k.respuesta === 'SI' ? '✓' : k.respuesta === 'NO' ? '✗' : '?'} {nombreConv(k)}
+              {k.origen === 'SIN_CUENTA' && <em className="font-semibold not-italic text-stone-400">(sin cuenta)</em>}
+              {k.origen === 'INVITADO' && <em className="font-semibold not-italic text-stone-400">(a prueba)</em>}
+              {esEntreno && k.plaza === 'DENTRO' && <em className="not-italic text-[#2f5d50]">· plaza</em>}
+              {esEntreno && k.plaza === 'ESPERA' && <em className="not-italic text-[#8a6d2a]">· espera</em>}
+            </span>
+          ))}
+        </div>
+        {esEntreno && c.formato === 'ROTATIVO' && cuadro(c, { soyJefe, abierta, participantes: conv.filter(k => k.plaza === 'DENTRO') })}
+        {c.tipo === 'PARTIDO' && (c.parejas || []).length > 0 && (
+          <div data-testid={`cv-parejas-${c.id}`} className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2 space-y-0.5">
+            <span className="text-[10px] font-black text-[#2c4a66] uppercase tracking-wide block">Parejas</span>
+            {c.parejas.map((p, i) => <span key={i} className="text-[11px] font-bold text-stone-800 block">{i + 1}. {nombreDe(p[0])} + {nombreDe(p[1])}</span>)}
+          </div>
+        )}
+        {bloqueResultado(c, soyJefe)}
+
+        {soyJefe && c.estado === 'ABIERTA' && abierta && (
+          <div className="space-y-1.5 border-t border-stone-100 pt-2">
+            {!gestionAbierta ? (
+              <button data-testid={`cv-gestionar-${c.id}`} onClick={() => { setGestionando(c.id); setConfirmarAnular(''); setEditando(''); }} className="text-[11px] font-bold text-[#2c4a66] underline">Gestionar convocatoria</button>
+            ) : (
+              <div className="space-y-2" data-testid={`cv-panel-${c.id}`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {pend.length > 0 && <button disabled={ocupado} data-testid={`cv-recordar-${c.id}`} onClick={() => ejecutar(`cvk-${c.id}`, 'RECORDAR_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id }, `Aviso enviado a ${pend.filter(k => k.origen !== 'SIN_CUENTA' && !mismoIdEq(k.id, yo)).length} personas.`)} className={`${btn} bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c]`}>⏰ Recordar a los que faltan</button>}
+                  <button data-testid={`cv-editar-${c.id}`} onClick={() => abrirEdicion(c)} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Editar</button>
+                  {confirmarAnular === c.id ? (
+                    <>
+                      <button disabled={ocupado} data-testid={`cv-anular-confirmar-${c.id}`} onClick={() => ejecutar(`cva-${c.id}`, 'ANULAR_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id }, 'Convocatoria anulada y avisados los convocados.', () => { setGestionando(''); setConfirmarAnular(''); })} className={`${btn} bg-[#8a4b32] text-white`}>Sí, anular</button>
+                      <button onClick={() => setConfirmarAnular('')} className={`${btn} bg-stone-200 text-stone-700`}>No</button>
+                    </>
+                  ) : <button data-testid={`cv-anular-${c.id}`} onClick={() => setConfirmarAnular(c.id)} className={`${btn} bg-stone-200 text-stone-700`}>Anular</button>}
+                  <button onClick={() => { setGestionando(''); setEditando(''); }} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Cerrar</button>
+                </div>
+
+                {editando === c.id && (
+                  <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid={`cv-edit-form-${c.id}`}>
+                    <div className="flex gap-1.5">
+                      <input type="date" data-testid={`cv-edit-fecha-${c.id}`} min={hoyISOLocal()} value={editForm.fecha || ''} onChange={ev => setEditForm(f => ({ ...f, fecha: ev.target.value }))} className={input} />
+                      <input type="time" data-testid={`cv-edit-hora-${c.id}`} value={editForm.hora || ''} onChange={ev => setEditForm(f => ({ ...f, hora: ev.target.value }))} className={input} />
+                    </div>
+                    {c.tipo === 'PARTIDO' ? (
+                      <>
+                        <input data-testid={`cv-edit-rival-${c.id}`} value={editForm.rival || ''} onChange={ev => setEditForm(f => ({ ...f, rival: ev.target.value }))} placeholder="Equipo rival" className={input} />
+                        <div className="flex gap-1.5">
+                          <select data-testid={`cv-edit-condicion-${c.id}`} value={editForm.condicion} onChange={ev => setEditForm(f => ({ ...f, condicion: ev.target.value }))} className={input}><option value="LOCAL">Local</option><option value="VISITANTE">Visitante</option></select>
+                          <select data-testid={`cv-edit-parejas-${c.id}`} value={editForm.numParejas} onChange={ev => setEditForm(f => ({ ...f, numParejas: Number(ev.target.value) }))} className={input}>{[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} {n === 1 ? 'pareja' : 'parejas'}</option>)}</select>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div className="flex gap-1.5">
+                          <div data-testid={`cv-edit-pistas-${c.id}`} className="flex gap-1 flex-1 min-w-0">
+                            {PISTAS_CLUB.map(n => (
+                              <label key={n} className={`flex-1 text-center rounded-lg border py-1.5 text-xs font-black cursor-pointer ${(editForm.pistasSel || []).includes(n) ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-white text-stone-600 border-stone-300'}`}>
+                                <input type="checkbox" className="sr-only" data-testid={`cv-edit-pista-${c.id}-${n}`} checked={(editForm.pistasSel || []).includes(n)} onChange={() => setEditForm(f => ({ ...f, pistasSel: PISTAS_CLUB.filter(x => (x === n ? !(f.pistasSel || []).includes(x) : (f.pistasSel || []).includes(x))) }))} />
+                                {n}
+                              </label>
+                            ))}
+                          </div>
+                          <select data-testid={`cv-edit-modo-${c.id}`} value={editForm.modo} onChange={ev => setEditForm(f => ({ ...f, modo: ev.target.value }))} className={input}><option value="AUTO">Por orden de respuesta</option><option value="SELECCION">Las elijo yo</option></select>
+                        </div>
+                        {c.formato === 'ROTATIVO' && (
+                          <div className="flex gap-1.5">
+                            <select data-testid={`cv-edit-min-ronda-${c.id}`} value={editForm.minRonda} onChange={ev => setEditForm(f => ({ ...f, minRonda: Number(ev.target.value) }))} className={input}>{OPCIONES_MIN_RONDA.map(n => <option key={n} value={n}>{n} min por ronda</option>)}</select>
+                            <select data-testid={`cv-edit-min-total-${c.id}`} value={editForm.minTotal} onChange={ev => setEditForm(f => ({ ...f, minTotal: Number(ev.target.value) }))} className={input}>{OPCIONES_MIN_TOTAL.map(n => <option key={n} value={n}>{n} min en total</option>)}</select>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <input data-testid={`cv-edit-lugar-${c.id}`} value={editForm.lugarNombre || ''} onChange={ev => setEditForm(f => ({ ...f, lugarNombre: ev.target.value }))} placeholder="Lugar (opcional)" className={input} />
+                    <input data-testid={`cv-edit-url-${c.id}`} value={editForm.lugarUrl || ''} onChange={ev => setEditForm(f => ({ ...f, lugarUrl: ev.target.value }))} placeholder="Enlace de Google Maps (opcional)" className={input} />
+                    <input data-testid={`cv-edit-notas-${c.id}`} value={editForm.notas || ''} onChange={ev => setEditForm(f => ({ ...f, notas: ev.target.value }))} placeholder="Notas (opcional)" className={input} />
+                    <div className="flex gap-1.5">
+                      <button disabled={ocupado} data-testid={`cv-edit-guardar-${c.id}`} onClick={() => { const { pistasSel, ...resto } = editForm; ejecutar(`cve-${c.id}`, 'EDITAR_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id, ...resto, ...(c.tipo === 'ENTRENAMIENTO' ? { pistasNombres: (pistasSel || []).join(',') } : {}) }, r => (r.rotacionBorrada ? 'Convocatoria actualizada. Como han cambiado las pistas o los tiempos, hay que generar de nuevo el cuadro.' : 'Convocatoria actualizada. Se avisa si cambia la cita.'), () => setEditando('')); }} className={`${btn} bg-[#2f5d50] text-white`}>Guardar</button>
+                      <button onClick={() => setEditando('')} className={`${btn} bg-stone-200 text-stone-700`}>Cancelar</button>
+                    </div>
+                  </div>
+                )}
+
+                {esEntreno && c.modo === 'SELECCION' && si.length > 0 && (
+                  <div className="space-y-1" data-testid={`cv-seleccion-${c.id}`}>
+                    <span className="text-[10px] font-black text-stone-600 uppercase tracking-wide block">Elegir plazas ({dentro}/{c.plazas})</span>
+                    {si.map(k => (
+                      <label key={k.id} className="flex items-center gap-2 text-[11px] font-bold text-stone-700">
+                        <input type="checkbox" data-testid={`cv-sel-${c.id}-${k.id}`} checked={k.plaza === 'DENTRO'} disabled={ocupado || (k.plaza !== 'DENTRO' && dentro >= c.plazas)} onChange={ev => ejecutar(`cvs-${c.id}-${k.id}`, 'SELECCIONAR_ENTRENAMIENTO_EQUIPO', { idConvocatoria: c.id, idJugador: k.id, seleccionado: ev.target.checked })} />
+                        {nombreConv(k)}
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {c.tipo === 'PARTIDO' && (
+                  <div className="space-y-1" data-testid={`cv-montar-${c.id}`}>
+                    <span className="text-[10px] font-black text-stone-600 uppercase tracking-wide block">Montar parejas (con los que han dicho que sí)</span>
+                    {confirmados.length < 2 ? <span className="text-[11px] text-stone-400 block">Hacen falta al menos dos jugadores que hayan dicho que sí.</span> : parejasActuales.map((par, i) => (
+                      <div key={i} className="flex items-center gap-1">
+                        <span className="text-[11px] font-black text-stone-500 w-4">{i + 1}</span>
+                        {[0, 1].map(lado => (
+                          <select key={lado} data-testid={`cv-pareja-${c.id}-${i}-${lado}`} value={par[lado] || ''} onChange={ev => setParejasEdit(prev => { const base = parejasActuales.map(p => p.slice()); base[i][lado] = ev.target.value; return { ...prev, [c.id]: base }; })} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-1.5 py-1.5 text-[11px]">
+                            <option value="">—</option>
+                            {confirmados.map(k => <option key={k.id} value={k.id}>{nombreDe(k.id)}</option>)}
+                          </select>
+                        ))}
+                      </div>
+                    ))}
+                    {confirmados.length >= 2 && (
+                      <button disabled={ocupado} data-testid={`cv-parejas-guardar-${c.id}`} onClick={() => {
+                        const medias = parejasActuales.filter(p => (p[0] && !p[1]) || (!p[0] && p[1]));
+                        if (medias.length) { setError('Completa cada pareja con sus dos jugadores o déjala vacía.'); return; }
+                        ejecutar(`cvp-${c.id}`, 'GUARDAR_PAREJAS_EQUIPO', { idConvocatoria: c.id, parejas: parejasActuales.filter(p => p[0] && p[1]) }, 'Parejas guardadas y avisadas.', () => setParejasEdit(prev => { const n = { ...prev }; delete n[c.id]; return n; }));
+                      }} className={`${btn} bg-[#2c4a66] text-white`}>Guardar parejas</button>
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <span className="text-[10px] font-black text-stone-600 uppercase tracking-wide block">{esEntreno ? 'Sumar a gente (a prueba)' : 'Llamar a alguien más de la plantilla'}</span>
+                  {candidatosApp.length > 0 && (
+                    <div className="flex gap-1.5">
+                      <select data-testid={`cv-add-select-${c.id}`} value={anadir[c.id] || ''} onChange={ev => setAnadir(prev => ({ ...prev, [c.id]: ev.target.value }))} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs">
+                        <option value="">Elige jugador…</option>
+                        {candidatosApp.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                      <button disabled={!anadir[c.id] || ocupado} data-testid={`cv-add-btn-${c.id}`} onClick={() => ejecutar(`cvc-${c.id}`, 'CONVOCAR_A_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id, ids: [anadir[c.id]] }, 'Convocado.', () => setAnadir(prev => ({ ...prev, [c.id]: '' })))} className={`${btn} bg-[#2f5d50] text-white`}>Añadir</button>
+                    </div>
+                  )}
+                  {esEntreno && (
+                    <div className="flex gap-1.5">
+                      <input data-testid={`cv-add-nombre-${c.id}`} value={nombreExtra[c.id] || ''} onChange={ev => setNombreExtra(prev => ({ ...prev, [c.id]: ev.target.value }))} placeholder="Nombre de alguien sin cuenta" maxLength={40} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+                      <button disabled={(nombreExtra[c.id] || '').trim().length < 2 || ocupado} data-testid={`cv-add-nombre-btn-${c.id}`} onClick={() => ejecutar(`cvn-${c.id}`, 'CONVOCAR_A_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id, nombres: [nombreExtra[c.id]] }, 'Añadido (cuenta como que viene).', () => setNombreExtra(prev => ({ ...prev, [c.id]: '' })))} className={`${btn} bg-[#2f5d50] text-white`}>Añadir</button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <span className="text-[10px] font-black text-stone-600 uppercase tracking-wide block">Quitar de la convocatoria</span>
+                  <div className="flex flex-wrap gap-1">
+                    {conv.map(k => (
+                      <button key={k.id} disabled={ocupado} data-testid={`cv-quitar-${c.id}-${k.id}`} onClick={() => ejecutar(`cvq-${c.id}-${k.id}`, 'QUITAR_CONVOCADO_EQUIPO', { idConvocatoria: c.id, idJugador: k.id }, `${nombreConv(k)} ya no está convocado.`)} className="px-2 py-0.5 rounded-full text-[11px] font-bold border border-stone-300 bg-white text-stone-600">✕ {nombreConv(k)}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-2" data-testid="convocatorias">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">📣 Convocatorias</h3>
+        {equiposQueConvoco.length > 0 && !formAbierto && <button data-testid="cv-nueva-abrir" onClick={() => { setFormAbierto(true); setError(''); setAviso(''); setForm(f => ({ ...f, idEquipo: f.idEquipo || equiposQueConvoco[0].id })); }} className={`${btn} bg-[#2f5d50] text-white`}>+ Convocar</button>}
+      </div>
+      {error && <div data-testid="cv-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {aviso && <div data-testid="cv-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
+      {formAbierto && formulario}
+      {futuras.length === 0 && !formAbierto && <p data-testid="cv-vacio" className="text-xs text-stone-400">No hay convocatorias próximas.</p>}
+      {futuras.map(tarjeta)}
+      {anteriores.length > 0 && (
+        <div className="space-y-2">
+          <button data-testid="cv-ver-anteriores" onClick={() => setVerAnteriores(v => !v)} className="text-[11px] font-bold text-stone-500 underline">{verAnteriores ? 'Ocultar' : 'Ver'} anteriores y anuladas ({anteriores.length})</button>
+          {verAnteriores && anteriores.map(tarjeta)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onBack, onAccion }) {
+  const yo = currentUser.id;
+  const equipos = listaEquipos(datos);
+  const interesados = (datos && Array.isArray(datos.interesados)) ? datos.interesados : null;
+  const miInteres = Boolean(datos && datos.miInteres);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [trabajando, setTrabajando] = useState('');
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [form, setForm] = useState({ nombre: '', categoria: 'MASCULINO', liga: '' });
+  const [invitar, setInvitar] = useState({});
+  const [confirmar, setConfirmar] = useState('');
+  const [rechazando, setRechazando] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [capitanSel, setCapitanSel] = useState({});
+  const [editando, setEditando] = useState('');
+  const [editForm, setEditForm] = useState({ nombre: '', categoria: 'MASCULINO', liga: '', idCapitan: '' });
+  const [plantillaAbierta, setPlantillaAbierta] = useState({});
+  const [interesEquipo, setInteresEquipo] = useState({});
+
+  const nombreDe = id => (players.find(p => mismoIdEq(p.id, id)) || {}).name || id;
+  const jugadoresValidos = [...players].filter(p => p.group !== 'torneo' && p.estadoAprobacion === 'APROBADO')
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+  const misEquipos = equiposActivosDe(datos, yo);
+  const invitaciones = invitacionesDe(datos, yo);
+  const porAprobar = esGestor ? equiposPorAprobar(datos) : [];
+  const capitaneo = equiposQueCapitaneo(datos, yo);
+  const otros = equipos.filter(e => e.estado === 'ACTIVO' && !misEquipos.some(m => m.id === e.id));
+  const mispropuestas = equipos.filter(e => mismoIdEq(e.idProponente, yo) && (e.estado === 'RECHAZADO' || (e.estado === 'PENDIENTE' && !esGestor)));
+  const equiposParaInvitar = esGestor ? equipos.filter(e => e.estado === 'ACTIVO') : capitaneo;
+
+  const ejecutar = async (clave, action, payload, mensajeOk, despues) => {
+    setTrabajando(clave); setError(''); setAviso('');
+    let r = { ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' };
+    try { r = await onAccion(action, payload); } catch (e) { /* mensaje por defecto */ }
+    setTrabajando('');
+    if (!r || !r.ok) { setError((r && r.error) || 'No se ha podido guardar. Inténtalo de nuevo.'); return; }
+    if (mensajeOk) setAviso(mensajeOk);
+    if (despues) despues();
+  };
+  const ocupado = Boolean(trabajando);
+  const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
+
+  const tarjetaEquipo = (e) => {
+    const soyMiembro = misEquipos.some(m => m.id === e.id);
+    const soyCapitan = mismoIdEq(e.idCapitan, yo);
+    const puedeGestionar = esGestor || soyCapitan;
+    const miembros = e.miembros || [];
+    const activos = miembros.filter(m => m.estado === 'ACTIVO');
+    const abierta = soyMiembro || puedeGestionar || plantillaAbierta[e.id];
+    const candidatos = jugadoresValidos.filter(p => !miembros.some(m => mismoIdEq(m.id, p.id)));
+    const sel = invitar[e.id] || '';
+    return (
+      <div key={e.id} data-testid={`equipo-${e.id}`} className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <span className="font-black text-stone-900 text-sm block truncate">{e.nombre}</span>
+            <span className="text-[11px] text-stone-500 font-semibold block">{etiquetaCategoria(e.categoria)}{e.liga ? ` · ${e.liga}` : ''}</span>
+            <span className="text-[11px] text-stone-500 block">Capitán: <strong className="text-stone-700">{nombreDe(e.idCapitan)}</strong> · {activos.length} {activos.length === 1 ? 'jugador' : 'jugadores'}</span>
+          </div>
+          {soyCapitan && <span data-testid={`capitan-badge-${e.id}`} className="shrink-0 bg-[#faf3e7] text-[#6b4d1c] text-[10px] font-black px-2 py-0.5 rounded-full">⭐ Capitán</span>}
+        </div>
+
+        {!abierta && (
+          <button onClick={() => setPlantillaAbierta(prev => ({ ...prev, [e.id]: true }))} className="text-[11px] font-bold text-[#2c4a66] underline">Ver plantilla</button>
+        )}
+        {abierta && (
+          <div className="space-y-1">
+            {miembros.map(m => (
+              <div key={m.id} data-testid={`miembro-${e.id}-${m.id}`} className="flex items-center justify-between gap-2 bg-stone-50 rounded-lg px-2.5 py-1.5">
+                <span className="text-xs font-bold text-stone-800 truncate">
+                  {mismoIdEq(m.id, e.idCapitan) ? '⭐ ' : ''}{nombreDe(m.id)}
+                  {m.estado === 'INVITADO' && <span className="ml-1.5 text-[10px] font-black text-[#6b4d1c] bg-[#faf3e7] px-1.5 py-0.5 rounded-full">invitación pendiente</span>}
+                </span>
+                {puedeGestionar && !mismoIdEq(m.id, e.idCapitan) && (confirmar === `q-${e.id}-${m.id}` ? (
+                  <span className="flex gap-1 shrink-0">
+                    <button disabled={ocupado} data-testid={`confirmar-quitar-${e.id}-${m.id}`} onClick={() => ejecutar(`q-${e.id}-${m.id}`, 'QUITAR_DE_EQUIPO', { idEquipo: e.id, idJugador: m.id }, `${nombreDe(m.id)} ya no está en ${e.nombre}.`, () => setConfirmar(''))} className={`${btn} bg-[#6b3f29] text-white`}>Sí</button>
+                    <button onClick={() => setConfirmar('')} className={`${btn} bg-stone-200 text-stone-700`}>No</button>
+                  </span>
+                ) : (
+                  <button disabled={ocupado} data-testid={`quitar-${e.id}-${m.id}`} onClick={() => setConfirmar(`q-${e.id}-${m.id}`)} className="shrink-0 text-[11px] font-bold text-[#6b3f29]">{m.estado === 'INVITADO' ? 'Cancelar' : 'Quitar'}</button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {soyMiembro && !soyCapitan && (confirmar === `s-${e.id}` ? (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-stone-600">¿Salir del equipo?</span>
+            <button disabled={ocupado} data-testid={`confirmar-salir-${e.id}`} onClick={() => ejecutar(`s-${e.id}`, 'QUITAR_DE_EQUIPO', { idEquipo: e.id }, `Has salido de ${e.nombre}.`, () => setConfirmar(''))} className={`${btn} bg-[#6b3f29] text-white`}>Sí, salir</button>
+            <button onClick={() => setConfirmar('')} className={`${btn} bg-stone-200 text-stone-700`}>No</button>
+          </div>
+        ) : (
+          <button disabled={ocupado} data-testid={`salir-${e.id}`} onClick={() => setConfirmar(`s-${e.id}`)} className="text-[11px] font-bold text-[#6b3f29] underline">Salir del equipo</button>
+        ))}
+
+        {puedeGestionar && (
+          <div className="flex gap-1.5">
+            <select data-testid={`invitar-select-${e.id}`} value={sel} onChange={ev => setInvitar(prev => ({ ...prev, [e.id]: ev.target.value }))} className="flex-1 min-w-0 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+              <option value="">Invitar a un jugador…</option>
+              {candidatos.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <button disabled={!sel || ocupado} data-testid={`invitar-btn-${e.id}`} onClick={() => ejecutar(`i-${e.id}`, 'INVITAR_A_EQUIPO', { idEquipo: e.id, idJugador: sel }, `Invitación enviada a ${nombreDe(sel)}.`, () => setInvitar(prev => ({ ...prev, [e.id]: '' })))} className={`${btn} bg-[#2c4a66] text-white disabled:opacity-40`}>Invitar</button>
+          </div>
+        )}
+
+        {esGestor && (editando === e.id ? (
+          <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid={`editar-form-${e.id}`}>
+            <input value={editForm.nombre} onChange={ev => setEditForm(f => ({ ...f, nombre: ev.target.value }))} placeholder="Nombre" className="w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" data-testid={`editar-nombre-${e.id}`} />
+            <div className="flex gap-1.5">
+              <select value={editForm.categoria} onChange={ev => setEditForm(f => ({ ...f, categoria: ev.target.value }))} className="flex-1 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs">
+                {EQUIPO_CATEGORIAS.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
+              </select>
+              <input value={editForm.liga} onChange={ev => setEditForm(f => ({ ...f, liga: ev.target.value }))} placeholder="Liga o serie" className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+            </div>
+            <select value={editForm.idCapitan} onChange={ev => setEditForm(f => ({ ...f, idCapitan: ev.target.value }))} className="w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" data-testid={`editar-capitan-${e.id}`}>
+              {jugadoresValidos.map(p => <option key={p.id} value={p.id}>Capitán: {p.name}</option>)}
+            </select>
+            <div className="flex flex-wrap gap-1.5">
+              <button disabled={ocupado} data-testid={`editar-guardar-${e.id}`} onClick={() => ejecutar(`e-${e.id}`, 'EDITAR_EQUIPO', { idEquipo: e.id, nombre: editForm.nombre, categoria: editForm.categoria, liga: editForm.liga, idCapitan: editForm.idCapitan }, 'Equipo actualizado.', () => setEditando(''))} className={`${btn} bg-[#2f5d50] text-white`}>Guardar</button>
+              {confirmar === `a-${e.id}` ? (
+                <>
+                  <button disabled={ocupado} data-testid={`archivar-confirmar-${e.id}`} onClick={() => ejecutar(`a-${e.id}`, 'EDITAR_EQUIPO', { idEquipo: e.id, archivar: true }, `${e.nombre} archivado.`, () => { setConfirmar(''); setEditando(''); })} className={`${btn} bg-[#6b3f29] text-white`}>Sí, archivar</button>
+                  <button onClick={() => setConfirmar('')} className={`${btn} bg-stone-200 text-stone-700`}>No</button>
+                </>
+              ) : (
+                <button data-testid={`archivar-${e.id}`} onClick={() => setConfirmar(`a-${e.id}`)} className={`${btn} bg-stone-200 text-stone-700`}>Archivar equipo</button>
+              )}
+              <button onClick={() => setEditando('')} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Cerrar</button>
+            </div>
+          </div>
+        ) : (
+          <button data-testid={`editar-${e.id}`} onClick={() => { setEditando(e.id); setEditForm({ nombre: e.nombre, categoria: e.categoria || 'MASCULINO', liga: e.liga || '', idCapitan: e.idCapitan }); setConfirmar(''); }} className="text-[11px] font-bold text-[#2c4a66] underline">Editar datos o capitán</button>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-3" data-testid="equipos-screen">
+      <CabeceraPantalla onBack={onBack} titulo="👥 Equipos" tituloAtras="Volver al inicio" />
+
+      {error && <div data-testid="equipos-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {aviso && <div data-testid="equipos-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
+
+      {invitaciones.length > 0 && (
+        <div data-testid="equipos-invitaciones" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3.5 space-y-2">
+          <h3 className="text-sm font-black text-[#6b4d1c]">📩 Te han invitado a un equipo</h3>
+          {invitaciones.map(e => (
+            <div key={e.id} data-testid={`invitacion-${e.id}`} className="bg-white rounded-xl p-2.5 space-y-1.5">
+              <span className="font-black text-stone-900 text-xs block">{e.nombre}</span>
+              <span className="text-[11px] text-stone-500 block">{etiquetaCategoria(e.categoria)}{e.liga ? ` · ${e.liga}` : ''} · Capitán: {nombreDe(e.idCapitan)}</span>
+              <div className="flex gap-1.5">
+                <button disabled={ocupado} data-testid={`aceptar-${e.id}`} onClick={() => ejecutar(`inv-${e.id}`, 'RESPONDER_INVITACION_EQUIPO', { idEquipo: e.id, acepta: true }, `Ya estás en ${e.nombre}.`)} className={`${btn} bg-[#2f5d50] text-white`}>Aceptar</button>
+                <button disabled={ocupado} data-testid={`rechazar-inv-${e.id}`} onClick={() => ejecutar(`inv-${e.id}`, 'RESPONDER_INVITACION_EQUIPO', { idEquipo: e.id, acepta: false }, 'Invitación rechazada.')} className={`${btn} bg-stone-200 text-stone-700`}>Rechazar</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ConvocatoriasEquipo currentUser={currentUser} players={players} datos={datos} esGestor={esGestor} onAccion={onAccion} />
+
+      {porAprobar.length > 0 && (
+        <div data-testid="equipos-por-aprobar" className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-3.5 space-y-2">
+          <h3 className="text-sm font-black text-[#2c4a66]">🛡️ Equipos por aprobar ({porAprobar.length})</h3>
+          {porAprobar.map(e => {
+            const capSel = capitanSel[e.id] || e.idCapitan;
+            return (
+              <div key={e.id} data-testid={`pendiente-${e.id}`} className="bg-white rounded-xl p-2.5 space-y-1.5">
+                <span className="font-black text-stone-900 text-xs block">{e.nombre}</span>
+                <span className="text-[11px] text-stone-500 block">{etiquetaCategoria(e.categoria)}{e.liga ? ` · ${e.liga}` : ''} · Propuesto por {nombreDe(e.idProponente)}</span>
+                <select data-testid={`capitan-${e.id}`} value={capSel} onChange={ev => setCapitanSel(prev => ({ ...prev, [e.id]: ev.target.value }))} className="w-full bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                  {jugadoresValidos.map(p => <option key={p.id} value={p.id}>Capitán: {p.name}</option>)}
+                </select>
+                {rechazando === e.id ? (
+                  <div className="flex gap-1.5">
+                    <input data-testid={`motivo-${e.id}`} value={motivo} onChange={ev => setMotivo(ev.target.value)} placeholder="Motivo (opcional)" className="flex-1 min-w-0 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+                    <button disabled={ocupado} data-testid={`confirmar-rechazo-${e.id}`} onClick={() => ejecutar(`r-${e.id}`, 'RESOLVER_EQUIPO', { idEquipo: e.id, decision: 'RECHAZAR', motivo }, `${e.nombre} rechazado.`, () => setRechazando(''))} className={`${btn} bg-[#6b3f29] text-white`}>Rechazar</button>
+                    <button onClick={() => setRechazando('')} className={`${btn} bg-stone-200 text-stone-700`}>Cancelar</button>
+                  </div>
+                ) : (
+                  <div className="flex gap-1.5">
+                    <button disabled={ocupado} data-testid={`aprobar-${e.id}`} onClick={() => ejecutar(`ap-${e.id}`, 'RESOLVER_EQUIPO', { idEquipo: e.id, decision: 'APROBAR', idCapitan: capSel }, `${e.nombre} aprobado.`)} className={`${btn} bg-[#2f5d50] text-white`}>Aprobar</button>
+                    <button disabled={ocupado} data-testid={`rechazar-${e.id}`} onClick={() => { setRechazando(e.id); setMotivo(''); }} className={`${btn} bg-stone-200 text-stone-700`}>Rechazar</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {misEquipos.length > 0 && (
+        <div className="space-y-2" data-testid="equipos-mios">
+          <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">Mis equipos</h3>
+          {misEquipos.map(tarjetaEquipo)}
+        </div>
+      )}
+
+      {misEquipos.length === 0 && (
+        <div data-testid="equipos-interes" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs">
+          {miInteres ? (
+            <>
+              <span className="font-black text-stone-900 text-xs block">✋ Has dicho que te gustaría formar parte de un equipo</span>
+              <span className="text-[11px] text-stone-500 block">Los capitanes y los administradores del club pueden verlo y escribirte. No hay que rellenar nada más.</span>
+              <button disabled={ocupado} data-testid="interes-quitar" onClick={() => ejecutar('interes', 'MARCAR_INTERES_EQUIPO', { activo: false }, 'Interés retirado.')} className={`${btn} bg-stone-200 text-stone-700`}>Ya no me interesa</button>
+            </>
+          ) : (
+            <>
+              <span className="font-black text-stone-900 text-xs block">¿Te gustaría jugar en un equipo?</span>
+              <span className="text-[11px] text-stone-500 block">Márcalo y quien esté formando un equipo podrá verlo y hablar contigo.</span>
+              <button disabled={ocupado} data-testid="interes-marcar" onClick={() => ejecutar('interes', 'MARCAR_INTERES_EQUIPO', { activo: true }, 'Hecho: los capitanes y administradores podrán verte.')} className={`${btn} bg-[#2c4a66] text-white`}>Me gustaría formar parte de un equipo</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {interesados !== null && (
+        <div data-testid="equipos-con-ganas" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs">
+          <h3 className="text-sm font-black text-stone-800">🙋 Con ganas de equipo ({interesados.filter(id => !mismoIdEq(id, yo)).length})</h3>
+          {interesados.filter(id => !mismoIdEq(id, yo)).length === 0 ? (
+            <p className="text-xs text-stone-400">Nadie ha marcado interés todavía.</p>
+          ) : interesados.filter(id => !mismoIdEq(id, yo)).map(id => {
+            const jug = players.find(p => mismoIdEq(p.id, id)) || {};
+            const wa = enlaceWhatsApp(jug.phone);
+            const equipoSel = interesEquipo[id] || (equiposParaInvitar[0] || {}).id || '';
+            return (
+              <div key={id} data-testid={`interesado-${id}`} className="bg-stone-50 rounded-xl p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-stone-800 truncate">{jug.name || id}</span>
+                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" data-testid={`escribir-${id}`} className="shrink-0 text-[11px] font-bold text-[#2f5d50] underline">Escribir</a>}
+                </div>
+                {equiposParaInvitar.length > 0 && (
+                  <div className="flex gap-1.5">
+                    <select data-testid={`interesado-equipo-${id}`} value={equipoSel} onChange={ev => setInteresEquipo(prev => ({ ...prev, [id]: ev.target.value }))} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+                      {equiposParaInvitar.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+                    </select>
+                    <button disabled={!equipoSel || ocupado} data-testid={`interesado-invitar-${id}`} onClick={() => ejecutar(`ii-${id}`, 'INVITAR_A_EQUIPO', { idEquipo: equipoSel, idJugador: id }, `Invitación enviada a ${jug.name || id}.`)} className={`${btn} bg-[#2c4a66] text-white disabled:opacity-40`}>Invitar</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {otros.length > 0 && (
+        <div className="space-y-2" data-testid="equipos-otros">
+          <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">{misEquipos.length > 0 ? 'Otros equipos del club' : 'Equipos del club'}</h3>
+          {otros.map(tarjetaEquipo)}
+        </div>
+      )}
+      {misEquipos.length === 0 && otros.length === 0 && porAprobar.length === 0 && invitaciones.length === 0 && (
+        <p data-testid="equipos-vacio" className="text-xs text-stone-400 text-center py-2">Todavía no hay equipos del club. Propón el primero.</p>
+      )}
+
+      {mispropuestas.length > 0 && (
+        <div className="space-y-2" data-testid="equipos-propuestas">
+          <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">Mis propuestas</h3>
+          {mispropuestas.map(e => (
+            <div key={e.id} className={`rounded-xl p-2.5 border text-xs ${e.estado === 'RECHAZADO' ? 'bg-[#fbeee6] border-[#e3b894] text-[#6b3f29]' : 'bg-[#faf3e7] border-[#efd9a9] text-[#6b4d1c]'}`}>
+              <span className="font-black block">{e.nombre}</span>
+              <span className="font-semibold block">{e.estado === 'RECHAZADO' ? `No aprobado${e.motivo ? `: ${e.motivo}` : ''}` : 'Pendiente de aprobación del administrador del club'}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs" data-testid="equipos-proponer">
+        {!formAbierto ? (
+          <button data-testid="proponer-abrir" onClick={() => { setFormAbierto(true); setAviso(''); setError(''); }} className="w-full py-2 bg-[#2c4a66] text-white font-black rounded-xl text-xs">➕ Proponer un equipo</button>
+        ) : (
+          <div className="space-y-1.5">
+            <span className="font-black text-stone-900 text-xs block">Proponer un equipo</span>
+            <input data-testid="proponer-nombre" value={form.nombre} onChange={ev => setForm(f => ({ ...f, nombre: ev.target.value }))} placeholder="Nombre del equipo" maxLength={40} className="w-full bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+            <div className="flex gap-1.5">
+              <select data-testid="proponer-categoria" value={form.categoria} onChange={ev => setForm(f => ({ ...f, categoria: ev.target.value }))} className="flex-1 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs">
+                {EQUIPO_CATEGORIAS.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
+              </select>
+              <input data-testid="proponer-liga" value={form.liga} onChange={ev => setForm(f => ({ ...f, liga: ev.target.value }))} placeholder="Liga o serie" maxLength={60} className="flex-1 min-w-0 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+            </div>
+            <p className="text-[11px] text-stone-500">Lo revisará un administrador del club, que nombrará al capitán (por defecto, tú).</p>
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || form.nombre.trim().length < 3} data-testid="proponer-enviar" onClick={() => ejecutar('proponer', 'PROPONER_EQUIPO', { nombre: form.nombre, categoria: form.categoria, liga: form.liga }, 'Propuesta enviada: un administrador del club la revisará.', () => { setFormAbierto(false); setForm({ nombre: '', categoria: 'MASCULINO', liga: '' }); })} className={`${btn} bg-[#2f5d50] text-white disabled:opacity-40`}>Enviar propuesta</button>
+              <button onClick={() => setFormAbierto(false)} className={`${btn} bg-stone-200 text-stone-700`}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Próximos partidos del jugador (programados o en juego), el más cercano primero.
+function proximosPartidosJugador(matches, user, ahora = new Date()) {
+  if (!user) return [];
+  const yo = normalizeName(user.name || '');
+  return (matches || [])
+    .filter(m => m.status !== 'CANCELADO' && (m.players || []).some(p => p.id === user.id || normalizeName(p.name) === yo))
+    .map(m => ({ match: m, fecha: parseMatchDateObject(m.date, m.fechaISO), estado: computeMatchStatus(m) }))
+    .filter(x => x.fecha && (x.estado === 'EN JUEGO' || (x.estado === 'PROGRAMADO' && x.fecha >= ahora)))
+    .sort((a, b) => ((a.estado === 'EN JUEGO' ? 0 : 1) - (b.estado === 'EN JUEGO' ? 0 : 1)) || (a.fecha - b.fecha));
+}
+
+// ============================================================================
+// RANKINGS INTERNOS DEL CLUB (solo edición club)
+// El gestor crea un ranking (individual o por parejas, con fechas de inicio y fin); los jugadores piden entrar y el
+// gestor confirma. Cada semana los confirmados marcan cuándo pueden jugar; cualquiera propone un encuentro, quien
+// puede dice «puedo», quien propuso arma los equipos, uno de los jugadores anota el resultado y un rival lo confirma.
+// Solo cuentan los resultados confirmados. Todo se comprueba también en el servidor.
+// ============================================================================
+const CLAVE_CACHE_RANKINGS = 'padel_cached_rankings';
+const rankingsValidos = d => Boolean(d && Array.isArray(d.rankings));
+const listaRankings = d => ((d && d.rankings) || []);
+const rkIsoDe = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const rkHoyIso = () => rkIsoDe(new Date());
+const rkSumarFe = (iso, n) => { const [y, m, d] = String(iso).split('-').map(Number); return rkIsoDe(new Date(y, m - 1, d + n)); };
+const rkDiaSemFe = iso => { const [y, m, d] = String(iso).split('-').map(Number); const w = new Date(y, m - 1, d).getDay(); return w === 0 ? 7 : w; };
+const rkLunesFe = iso => rkSumarFe(iso, -(rkDiaSemFe(iso) - 1));
+const RK_DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const rkFechaCorta = (iso, hora) => { const p = String(iso || '').split('-'); return p.length === 3 ? `${RK_DIAS[rkDiaSemFe(iso) - 1]} ${p[2]}/${p[1]}${hora ? ' ' + hora : ''}` : ''; };
+const rkFechaLarga = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ''; };
+const rkMinFe = hhmm => { const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+const rkHoraFe = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const RK_HORAS = Array.from({ length: 31 }, (_, i) => rkHoraFe(8 * 60 + i * 30));   // 08:00 … 23:00
+const rkEnCursoFe = (r, hoy) => r.estado === 'ACTIVO' && (!r.inicio || r.inicio <= hoy) && (!r.fin || r.fin >= hoy);
+const rkEstadoTexto = (r, hoy) => r.estado === 'ANULADO' ? 'Anulado' : r.estado === 'CERRADO' ? 'Cerrado' : (r.inicio && r.inicio > hoy) ? 'Próximamente' : (r.fin && r.fin < hoy) ? 'Terminado' : 'En curso';
+const rkMiParte = (r, id) => (r.participantes || []).find(p => (p.estado === 'CONFIRMADO' || p.estado === 'APUNTADO') && (mismoIdEq(p.j1, id) || mismoIdEq(p.j2, id))) || null;
+const rkSoyConfirmado = (r, id) => { const p = rkMiParte(r, id); return Boolean(p && p.estado === 'CONFIRMADO'); };
+const rkLadoDe = (e, id) => ((e.a || []).some(x => mismoIdEq(x, id)) ? 'A' : (e.b || []).some(x => mismoIdEq(x, id)) ? 'B' : '');
+const rkRespDe = (e, id) => ((e.respuestas || []).find(x => mismoIdEq(x.id, id)) || {}).r || '';
+const rkSinMarcarSemana = (r, id, hoy) => rkSoyConfirmado(r, id) && rkEnCursoFe(r, hoy) && !(r.disponibilidad || []).some(d => mismoIdEq(d.id, id) && d.semana === rkLunesFe(hoy));
+// Encuentros propuestos a los que aún no he respondido (no cuenta lo que propuse yo).
+function rkPorResponder(datos, id, hoy = rkHoyIso()) {
+  const out = [];
+  listaRankings(datos).forEach(r => { if (r.estado === 'ACTIVO' && rkSoyConfirmado(r, id)) (r.encuentros || []).forEach(e => { if (e.estado === 'PROPUESTO' && e.fecha >= hoy && !mismoIdEq(e.proponePor, id) && !rkRespDe(e, id) && rkEncParaMi(r, e, id)) out.push({ r, e }); }); });
+  return out;
+}
+// Resultados anotados por el otro lado que me toca confirmar o rechazar.
+function rkPorConfirmar(datos, id) {
+  const out = [];
+  listaRankings(datos).forEach(r => (r.encuentros || []).forEach(e => { const mio = rkLadoDe(e, id); if (e.estado === 'ANOTADO' && mio && mio !== rkLadoDe(e, e.anotadoPor)) out.push({ r, e }); }));
+  return out;
+}
+const rkSinMarcar = (datos, id, hoy = rkHoyIso()) => listaRankings(datos).filter(r => rkSinMarcarSemana(r, id, hoy));
+const rkSolicitudes = datos => { const out = []; listaRankings(datos).forEach(r => { if (r.estado === 'ACTIVO') (r.participantes || []).forEach(p => { if (p.estado === 'APUNTADO') out.push({ r, p }); }); }); return out; };
+function detalleRankingsInicio(datos, id, esGestor, hoy = rkHoyIso()) {
+  const conf = rkPorConfirmar(datos, id).length;
+  if (conf > 0) return { detalle: `${conf} ${conf === 1 ? 'resultado' : 'resultados'} por confirmar`, aviso: true };
+  const resp = rkPorResponder(datos, id, hoy).length;
+  if (resp > 0) return { detalle: `${resp} ${resp === 1 ? 'fecha' : 'fechas'} por responder`, aviso: true };
+  const sin = rkSinMarcar(datos, id, hoy).length;
+  if (sin > 0) return { detalle: 'Marca tu disponibilidad', aviso: true };
+  const sol = esGestor ? rkSolicitudes(datos).length : 0;
+  if (sol > 0) return { detalle: `${sol} ${sol === 1 ? 'solicitud' : 'solicitudes'} por confirmar`, aviso: true };
+  const mios = listaRankings(datos).filter(r => r.estado === 'ACTIVO' && rkSoyConfirmado(r, id)).length;
+  if (mios > 0) return { detalle: `Estás en ${mios} ${mios === 1 ? 'ranking' : 'rankings'}`, aviso: false };
+  const abiertos = listaRankings(datos).filter(r => rkEnCursoFe(r, hoy) || (r.estado === 'ACTIVO' && r.inicio > hoy)).length;
+  return { detalle: abiertos > 0 ? `${abiertos} ${abiertos === 1 ? 'abierto' : 'abiertos'}: apúntate` : 'Aún no hay rankings', aviso: false };
+}
+// Quién puede jugar a esa hora según lo marcado (un encuentro dura unos 90 minutos).
+function rkDisponiblesEn(r, fecha, hora) {
+  const ini = rkMinFe(hora), out = [];
+  (r.disponibilidad || []).forEach(d => { if (d.tipo === 'HUECO' && d.fecha === fecha && rkMinFe(d.desde) <= ini && rkMinFe(d.hasta) >= ini + 90 && !out.some(x => mismoIdEq(x, d.id))) out.push(d.id); });
+  return out;
+}
+const rkUrlSegura = u => (/^https:\/\/[^\s]+$/.test(String(u || '')) ? u : '');
+
+// ---- divisiones y temporadas (edición club)
+const rkDivisionesDe = r => [...((r && r.divisiones) || [])].sort((a, b) => (a.orden || 0) - (b.orden || 0));
+const rkTieneDivs = r => rkDivisionesDe(r).length > 0;
+const rkNombreDiv = (r, id) => ((rkDivisionesDe(r).find(d => String(d.id).toLowerCase() === String(id).toLowerCase()) || {}).nombre) || '';
+const rkMismaDiv = (a, b) => Boolean(a) && Boolean(b) && String(a).toLowerCase() === String(b).toLowerCase();
+const rkMinDiv = r => (r && r.modalidad === 'PAREJAS' ? 3 : 4);
+// ¿Este encuentro es de mi división? (sin divisiones en el ranking, siempre sí)
+const rkEncParaMi = (r, e, id) => { if (!e.division) return true; const pt = rkMiParte(r, id); return Boolean(pt && rkMismaDiv(pt.division, e.division)); };
+// Clasificación agrupada por división; si queda alguien sin división, va a un grupo aparte.
+function rkGruposClasif(r) {
+  const cl = r.clasificacion || [], divs = rkDivisionesDe(r);
+  if (!divs.length) return [{ id: '', nombre: '', idx: -1, filas: cl }];
+  const g = divs.map((d, i) => ({ id: d.id, nombre: d.nombre, idx: i, filas: cl.filter(x => rkMismaDiv(x.division, d.id)) }));
+  const sin = cl.filter(x => !divs.some(d => rkMismaDiv(x.division, d.id)));
+  if (sin.length) g.push({ id: '__sin', nombre: 'Sin división', idx: -1, filas: sin });
+  return g;
+}
+// 'UP' zona de ascenso, 'DOWN' zona de descenso (la primera división no asciende ni la última desciende).
+function rkZona(r, g, pos, n) {
+  if (!g || g.idx < 0) return '';
+  const nd = rkDivisionesDe(r).length, asc = r.ascensos === undefined ? 2 : r.ascensos, desc = r.descensos === undefined ? 2 : r.descensos;
+  if (g.idx > 0 && pos <= asc) return 'UP';
+  if (g.idx < nd - 1 && pos > n - desc) return 'DOWN';
+  return '';
+}
+// Validación local del reparto antes de enviarlo (el servidor vuelve a validarlo).
+function rkRepartoError(reparto, confirmados, min) {
+  if (!reparto.length) return 'Crea al menos una división.';
+  const puestos = new Set(reparto.flatMap(d => d.ids));
+  const faltan = confirmados.filter(x => !puestos.has(x.id));
+  if (faltan.length) return `Falta colocar a ${faltan.length === 1 ? faltan[0].nombre : `${faltan.length} participantes`}.`;
+  const nombres = new Set();
+  for (const d of reparto) {
+    const n = String(d.nombre || '').trim();
+    if (n.length < 2) return 'Ponle nombre a todas las divisiones.';
+    if (nombres.has(n.toLowerCase())) return 'Hay dos divisiones con el mismo nombre.';
+    nombres.add(n.toLowerCase());
+    if (d.ids.length < min) return `«${n}» necesita al menos ${min}.`;
+  }
+  return '';
+}
+const rkTextoMov = m => (m === 'SUBE' ? '↑ Sube' : m === 'BAJA' ? '↓ Baja' : '= Se mantiene');
+
+function RankingsScreen({ currentUser, players = [], datos, esGestor = false, onBack, onAccion }) {
+  const yo = currentUser.id;
+  const hoy = rkHoyIso();
+  const rankings = listaRankings(datos).filter(r => r.estado !== 'ANULADO' || esGestor);
+  const [selId, setSelId] = useState('');
+  const [tab, setTab] = useState('clas');
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [trabajando, setTrabajando] = useState('');
+  const [crear, setCrear] = useState(false);
+  const [form, setForm] = useState({ nombre: '', modalidad: 'INDIVIDUAL', inicio: '', fin: '', descripcion: '', ptsGanar: 3, ptsJugar: 1, ptsPerder: 0, ascensos: 2, descensos: 2, minPartidos: 3 });
+  const [companero, setCompanero] = useState('');
+  const [proponer, setProponer] = useState(false);
+  const [fp, setFp] = useState({ fecha: '', hora: '20:00', lugar: '', playtomic: '', idDivision: '' });
+  const [armando, setArmando] = useState({});
+  const [editEnc, setEditEnc] = useState({});
+  const [anotando, setAnotando] = useState({});
+  const [rechazando, setRechazando] = useState({});
+  const [confirmar, setConfirmar] = useState('');
+  const [semanaSel, setSemanaSel] = useState({});
+  const [dispEdit, setDispEdit] = useState({});
+  const [nuevoHueco, setNuevoHueco] = useState({ fecha: '', desde: '19:00', hasta: '21:00' });
+  const [aniadir, setAniadir] = useState({ j1: '', j2: '' });
+  const [editRk, setEditRk] = useState(null);
+  const [wizDiv, setWizDiv] = useState(null);
+  const [wizTemp, setWizTemp] = useState(null);
+  const ocupado = Boolean(trabajando);
+  const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
+  const primario = `${btn} bg-[#2c4a66] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fbeee6] text-[#6b3f29]`;
+  const input = 'w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs';
+  const nombreDe = id => (players.find(p => mismoIdEq(p.id, id)) || {}).name || id;
+  const jugadoresValidos = [...players].filter(p => p.group !== 'torneo' && p.estadoAprobacion === 'APROBADO').sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+
+  const ejecutar = async (clave, action, payload, mensajeOk, despues) => {
+    setTrabajando(clave); setError(''); setAviso('');
+    let r = { ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' };
+    try { r = await onAccion(action, payload); } catch (e) { /* mensaje por defecto */ }
+    setTrabajando('');
+    if (!r || !r.ok) { setError((r && r.error) || 'No se ha podido guardar. Inténtalo de nuevo.'); return; }
+    if (mensajeOk) setAviso(typeof mensajeOk === 'function' ? mensajeOk(r) : mensajeOk);
+    if (despues) despues(r);
+  };
+
+  const mensajes = (
+    <>
+      {error && <div data-testid="rk-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {aviso && <div data-testid="rk-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
+    </>
+  );
+
+  // ------------------------------------------------------------------ lista
+  const r = rankings.find(x => x.id === selId) || null;
+  if (!r) {
+    const formCrear = (
+      <div data-testid="rk-form-crear" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1.5">
+        <h3 className="text-sm font-black text-stone-800">Nuevo ranking</h3>
+        <input data-testid="rk-form-nombre" value={form.nombre} onChange={ev => setForm(f => ({ ...f, nombre: ev.target.value }))} placeholder="Nombre (ej. Liga de invierno)" className={input} />
+        <select data-testid="rk-form-modalidad" value={form.modalidad} onChange={ev => setForm(f => ({ ...f, modalidad: ev.target.value }))} className={input}>
+          <option value="INDIVIDUAL">Individual (4 jugadores sueltos por encuentro)</option>
+          <option value="PAREJAS">Por parejas fijas</option>
+        </select>
+        <div className="grid grid-cols-2 gap-1.5">
+          <label className="text-[10px] font-bold text-stone-500">Inicio<input data-testid="rk-form-inicio" type="date" value={form.inicio} onChange={ev => setForm(f => ({ ...f, inicio: ev.target.value }))} className={input} /></label>
+          <label className="text-[10px] font-bold text-stone-500">Fin<input data-testid="rk-form-fin" type="date" value={form.fin} onChange={ev => setForm(f => ({ ...f, fin: ev.target.value }))} className={input} /></label>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[['ptsGanar', 'Por ganar'], ['ptsJugar', 'Por jugar'], ['ptsPerder', 'Por perder']].map(([k, l]) => (
+            <label key={k} className="text-[10px] font-bold text-stone-500">{l}<input data-testid={`rk-form-${k}`} type="number" min="0" max="20" value={form[k]} onChange={ev => setForm(f => ({ ...f, [k]: ev.target.value }))} className={input} /></label>
+          ))}
+        </div>
+        <span className="text-[10px] text-stone-500 block">Quien gana suma «por ganar» + «por jugar»; quien pierde, «por perder» + «por jugar».</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[['ascensos', 'Ascensos'], ['descensos', 'Descensos'], ['minPartidos', 'Mín. partidos']].map(([k, l]) => (
+            <label key={k} className="text-[10px] font-bold text-stone-500">{l}<input data-testid={`rk-form-${k}`} type="number" min="0" max="20" value={form[k]} onChange={ev => setForm(f => ({ ...f, [k]: ev.target.value }))} className={input} /></label>
+          ))}
+        </div>
+        <span className="text-[10px] text-stone-500 block">Al terminar la temporada, con divisiones, suben y bajan tantos como indiques; para subir hay que haber jugado el mínimo de partidos.</span>
+        <input data-testid="rk-form-descripcion" value={form.descripcion} onChange={ev => setForm(f => ({ ...f, descripcion: ev.target.value }))} placeholder="Descripción (opcional)" className={input} />
+        <div className="flex gap-1.5">
+          <button disabled={ocupado} data-testid="rk-form-enviar" onClick={() => ejecutar('crear', 'CREAR_RANKING', form, 'Ranking creado. Se ha avisado a los jugadores.', () => { setCrear(false); setForm({ nombre: '', modalidad: 'INDIVIDUAL', inicio: '', fin: '', descripcion: '', ptsGanar: 3, ptsJugar: 1, ptsPerder: 0, ascensos: 2, descensos: 2, minPartidos: 3 }); })} className={primario}>{ocupado ? 'Creando…' : 'Crear ranking'}</button>
+          <button data-testid="rk-form-cancelar" onClick={() => setCrear(false)} className={neutro}>Cancelar</button>
+        </div>
+      </div>
+    );
+    return (
+      <div className="space-y-3" data-testid="pantalla-rankings">
+        <CabeceraPantalla onBack={onBack} titulo="🏅 Rankings" tituloAtras="Volver al inicio" />
+        {mensajes}
+        {esGestor && (crear ? formCrear : <button data-testid="rk-nuevo" onClick={() => { setCrear(true); setError(''); setAviso(''); }} className={`${primario} w-full`}>➕ Crear un ranking</button>)}
+        {rankings.length === 0 && <div data-testid="rk-vacio" className="bg-white border border-stone-200 rounded-2xl p-5 text-center text-xs text-stone-500 font-semibold">Aún no hay rankings. {esGestor ? 'Crea el primero.' : 'Cuando el club abra uno, lo verás aquí.'}</div>}
+        {rankings.map(k => {
+          const mia = rkMiParte(k, yo), pos = (k.clasificacion || []).find(e => mismoIdEq(e.id, yo) || ((k.participantes || []).some(p => p.id === e.id && (mismoIdEq(p.j1, yo) || mismoIdEq(p.j2, yo)))));
+          const pendientes = rkPorConfirmar({ rankings: [k] }, yo).length + rkPorResponder({ rankings: [k] }, yo, hoy).length + (rkSinMarcarSemana(k, yo, hoy) ? 1 : 0);
+          return (
+            <button key={k.id} data-testid={`rk-${k.id}`} onClick={() => { setSelId(k.id); setTab('clas'); setError(''); setAviso(''); }} className="w-full text-left bg-white border border-stone-200 rounded-2xl p-3.5 hover:bg-stone-50 transition space-y-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="font-black text-stone-900 text-sm truncate">{k.nombre}</span>
+                <span className={`text-[10px] font-black rounded-full px-2 py-0.5 shrink-0 ${rkEstadoTexto(k, hoy) === 'En curso' ? 'bg-[#eef4f0] text-[#2f5d50]' : 'bg-stone-100 text-stone-500'}`}>{rkEstadoTexto(k, hoy)}</span>
+              </span>
+              <span className="text-[11px] text-stone-500 block">{k.modalidad === 'PAREJAS' ? 'Por parejas' : 'Individual'} · {rkFechaLarga(k.inicio)} – {rkFechaLarga(k.fin)}{k.temporada > 1 ? ` · Temporada ${k.temporada}` : ''}</span>
+              <span className="text-[11px] font-bold block text-[#2c4a66]">
+                {mia ? (mia.estado === 'APUNTADO' ? '⏳ Pendiente de que el gestor te confirme' : `✓ Estás dentro${pos ? ` · puesto ${pos.pos}` : ''}`) : 'No estás apuntado'}
+                {pendientes > 0 && <span className="ml-1.5 text-[#6b4d1c]">· {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // ------------------------------------------------------------------ detalle
+  const enCurso = rkEnCursoFe(r, hoy);
+  const abierto = r.estado === 'ACTIVO' && (!r.fin || r.fin >= hoy);
+  const miParte = rkMiParte(r, yo);
+  const soyConf = Boolean(miParte && miParte.estado === 'CONFIRMADO');
+  const partes = r.participantes || [];
+  const confirmados = partes.filter(p => p.estado === 'CONFIRMADO');
+  const encuentros = r.encuentros || [];
+  const equipoTxt = (e, lado) => {
+    if (r.modalidad === 'PAREJAS') { const p = partes.find(x => x.id === (lado === 'A' ? e.partA : e.partB)); if (p) return p.nombre; }
+    return ((lado === 'A' ? e.a : e.b) || []).map(nombreDe).join(' y ');
+  };
+  const nombreParte = id => ((partes.find(p => p.id === id) || {}).nombre) || nombreDe(id);
+  const conDivs = rkTieneDivs(r);
+  const misDiv = soyConf ? (miParte.division || '') : '';
+  const sucesor = listaRankings(datos).find(x => x.estado !== 'ANULADO' && x.anterior && mismoIdEq(x.anterior, r.id)) || null;
+  const previa = r.anterior ? (listaRankings(datos).find(x => mismoIdEq(x.id, r.anterior)) || null) : null;
+  const sinDivision = conDivs ? confirmados.filter(pt => !rkNombreDiv(r, pt.division)) : [];
+  const minDiv = rkMinDiv(r);
+
+  const cabecera = (
+    <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1" data-testid="rk-cabecera">
+      <span className="flex items-center justify-between gap-2">
+        <span className="font-black text-stone-900 text-sm">{r.nombre}</span>
+        <span className="text-[10px] font-black rounded-full px-2 py-0.5 bg-stone-100 text-stone-500">{rkEstadoTexto(r, hoy)}</span>
+      </span>
+      <span className="text-[11px] text-stone-500 block">{r.modalidad === 'PAREJAS' ? 'Por parejas' : 'Individual'} · {rkFechaLarga(r.inicio)} – {rkFechaLarga(r.fin)}{r.temporada > 1 ? ` · Temporada ${r.temporada}` : ''}</span>
+      {r.descripcion && <span className="text-[11px] text-stone-600 block">{r.descripcion}</span>}
+      <span data-testid="rk-puntos" className="text-[10px] text-stone-500 font-semibold block">Victoria: {r.pts.ganar + r.pts.jugar} pts · Derrota: {r.pts.perder + r.pts.jugar} pts</span>
+      {conDivs && <span data-testid="rk-reglas-div" className="text-[10px] text-stone-500 font-semibold block">Suben {r.ascensos} y bajan {r.descensos} por división · mínimo {r.minPartidos} partidos para subir</span>}
+      {soyConf && conDivs && (misDiv && rkNombreDiv(r, misDiv)
+        ? <span data-testid="rk-mi-division" className="text-[11px] font-black text-[#2c4a66] block">Tu división: {rkNombreDiv(r, misDiv)}</span>
+        : <span data-testid="rk-sin-division" className="text-[11px] font-bold text-[#6b4d1c] block">Aún no tienes división: el gestor te la asignará.</span>)}
+      {esGestor && sinDivision.length > 0 && <span data-testid="rk-aviso-sin-division" className="text-[11px] font-bold text-[#6b4d1c] block">⚠ {sinDivision.length} {sinDivision.length === 1 ? 'participante sin división' : 'participantes sin división'}: colócalos en «Gente».</span>}
+      {previa && <button data-testid="rk-ir-previa" onClick={() => { setSelId(previa.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#2c4a66] underline block">← Temporada anterior: {previa.nombre}</button>}
+      {sucesor && <button data-testid="rk-ir-sucesor" onClick={() => { setSelId(sucesor.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#2c4a66] underline block">Temporada siguiente: {sucesor.nombre} →</button>}
+    </div>
+  );
+
+  const bloqueApuntarme = !miParte && abierto && (
+    <div data-testid="rk-apuntarme" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3.5 space-y-1.5">
+      <span className="text-xs font-black text-[#6b4d1c] block">Apúntate a este ranking</span>
+      {r.modalidad === 'PAREJAS' && (
+        <select data-testid="rk-apuntarme-companero" value={companero} onChange={ev => setCompanero(ev.target.value)} className={input}>
+          <option value="">Elige a tu pareja…</option>
+          {jugadoresValidos.filter(p => !mismoIdEq(p.id, yo) && !partes.some(x => (x.estado === 'CONFIRMADO' || x.estado === 'APUNTADO') && (mismoIdEq(x.j1, p.id) || mismoIdEq(x.j2, p.id)))).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      )}
+      <button disabled={ocupado || (r.modalidad === 'PAREJAS' && !companero)} data-testid="rk-apuntarme-enviar" onClick={() => ejecutar('apuntar', 'APUNTARME_RANKING', { idRanking: r.id, companero }, 'Solicitud enviada. El gestor la confirmará.')} className={primario}>{ocupado ? 'Enviando…' : 'Pedir entrar'}</button>
+    </div>
+  );
+  const bloquePendiente = miParte && miParte.estado === 'APUNTADO' && <div data-testid="rk-pendiente" className="bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-2xl p-3 text-xs font-bold">⏳ Tu solicitud está pendiente: el gestor tiene que confirmarla.</div>;
+
+  // ---- clasificación
+  const grupos = rkGruposClasif(r);
+  const cabTabla = (
+    <div className="grid grid-cols-[28px_1fr_32px_32px_32px_40px] gap-1 px-3 py-1.5 bg-stone-50 text-[10px] font-black text-stone-500"><span>#</span><span>{r.modalidad === 'PAREJAS' ? 'Pareja' : 'Jugador'}</span><span className="text-center">PJ</span><span className="text-center">PG</span><span className="text-center">PP</span><span className="text-center">Pts</span></div>
+  );
+  const filaClas = (e, g) => {
+    const pt = partes.find(x => x.id === e.id);
+    const mio = mismoIdEq(e.id, yo) || Boolean(pt && (mismoIdEq(pt.j1, yo) || mismoIdEq(pt.j2, yo)));
+    const zona = rkZona(r, g, e.pos, g.filas.length);
+    return (
+      <div key={e.id} data-testid={`rk-fila-${e.id}`} className={`grid grid-cols-[28px_1fr_32px_32px_32px_40px] gap-1 px-3 py-1.5 text-xs border-t border-stone-100 ${mio ? 'bg-[#eef2f6] font-black' : ''}`}>
+        <span className="text-stone-500 font-bold">{e.pos}</span>
+        <span className="truncate">{e.nombre}{zona && <span data-testid={`rk-zona-${e.id}`} className={`ml-1 font-black ${zona === 'UP' ? 'text-[#2f5d50]' : 'text-[#6b3f29]'}`}>{zona === 'UP' ? '↑' : '↓'}</span>}</span>
+        <span className="text-center">{e.pj}</span><span className="text-center">{e.pg}</span><span className="text-center">{e.pp}</span><span className="text-center font-black text-[#2c4a66]">{e.pts}</span>
+      </div>
+    );
+  };
+  const terminado = rkEstadoTexto(r, hoy) === 'Terminado';
+  const vistaClas = (
+    <div data-testid="rk-clasificacion" className="space-y-2">
+      {esGestor && terminado && !sucesor && r.estado === 'ACTIVO' && <p data-testid="rk-aviso-terminado" className="text-[11px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3">Este ranking ha terminado. Prepara la siguiente temporada en «Gente».</p>}
+      {(r.clasificacion || []).length === 0 && <p className="text-[11px] text-stone-500 p-3 text-center bg-white border border-stone-200 rounded-2xl">Todavía no hay participantes confirmados.</p>}
+      {grupos.filter(g => g.filas.length > 0 || conDivs).map(g => (
+        <div key={g.id || 'unico'} data-testid={g.id ? `rk-div-${g.id}` : 'rk-div-unica'} className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
+          {g.nombre && <div data-testid={`rk-div-titulo-${g.id}`} className="px-3 py-1.5 text-xs font-black text-stone-800 bg-[#eef2f6]">{g.nombre}</div>}
+          {g.filas.length > 0 && cabTabla}
+          {g.filas.length === 0 && <p className="text-[11px] text-stone-400 p-3 text-center">Sin participantes.</p>}
+          {g.filas.map(e => filaClas(e, g))}
+        </div>
+      ))}
+      {conDivs && <p className="text-[10px] text-stone-500 px-1">↑ zona de ascenso (hace falta jugar al menos {r.minPartidos} partidos) · ↓ zona de descenso. Se confirma al cerrar la temporada.</p>}
+      <p className="text-[10px] text-stone-400 px-1">Solo cuentan los resultados confirmados por un rival.</p>
+    </div>
+  );
+
+  // ---- encuentros
+  const cands = e => confirmados.filter(p => (!e.division || rkMismaDiv(p.division, e.division)) && (r.modalidad === 'PAREJAS' ? [p.j1, p.j2].every(m => rkRespDe(e, m) === 'SI') : rkRespDe(e, p.j1) === 'SI'));
+  const armarDe = e => {
+    if (armando[e.id]) return armando[e.id];
+    const c = cands(e);
+    return r.modalidad === 'PAREJAS' ? { a: (e.partA || (c[0] || {}).id || ''), b: (e.partB || (c[1] || {}).id || '') }
+      : { a1: (e.a || [])[0] || (c[0] || {}).id || '', a2: (e.a || [])[1] || (c[1] || {}).id || '', b1: (e.b || [])[0] || (c[2] || {}).id || '', b2: (e.b || [])[1] || (c[3] || {}).id || '' };
+  };
+  const armarOk = a => r.modalidad === 'PAREJAS' ? Boolean(a.a && a.b && a.a !== a.b) : (new Set([a.a1, a.a2, a.b1, a.b2]).size === 4 && [a.a1, a.a2, a.b1, a.b2].every(Boolean));
+  const horasPara = (desde) => RK_HORAS.filter(h => h > desde);
+
+  const tarjeta = e => {
+    const proponente = esGestor || mismoIdEq(e.proponePor, yo);
+    const soyDelEnc = Boolean(rkLadoDe(e, yo));
+    const miResp = rkRespDe(e, yo);
+    const puedenSi = (e.respuestas || []).filter(x => x.r === 'SI').map(x => x.id), puedenNo = (e.respuestas || []).filter(x => x.r === 'NO').map(x => x.id);
+    const enDivEnc = id => !e.division || confirmados.some(pt => rkMismaDiv(pt.division, e.division) && (mismoIdEq(pt.j1, id) || mismoIdEq(pt.j2, id)));
+    const paraMi = rkEncParaMi(r, e, yo);
+    const encajan = e.estado === 'PROPUESTO' ? rkDisponiblesEn(r, e.fecha, e.hora).filter(enDivEnc) : [];
+    const url = rkUrlSegura(e.playtomic);
+    const ar = armarDe(e), c = cands(e), ed = editEnc[e.id], an = anotando[e.id], jugadoPasado = e.fecha <= hoy;
+    const ganadorTxt = e.ganador ? `Gana ${equipoTxt(e, e.ganador)}${e.marcador ? ` (${e.marcador})` : ''}` : '';
+    const etiqueta = { PROPUESTO: 'Buscando jugadores', ARMADO: 'Confirmado', ANOTADO: 'Resultado por confirmar', VALIDADO: 'Jugado', ANULADO: 'Anulado' }[e.estado] || e.estado;
+    const selJ = (clave, valor, onCh) => (
+      <select data-testid={clave} value={valor} onChange={ev => onCh(ev.target.value)} className={input}>
+        <option value="">—</option>
+        {r.modalidad === 'PAREJAS' ? c.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>) : c.map(p => <option key={p.j1} value={p.j1}>{nombreDe(p.j1)}</option>)}
+      </select>
+    );
+    return (
+      <div key={e.id} data-testid={`rk-enc-${e.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+        <span className="flex items-center justify-between gap-2">
+          <span className="font-black text-stone-900 text-xs">{rkFechaCorta(e.fecha, e.hora)}{e.lugar ? ` · ${e.lugar}` : ''}</span>
+          <span data-testid={`rk-enc-estado-${e.id}`} className="text-[10px] font-black rounded-full px-2 py-0.5 bg-stone-100 text-stone-600 shrink-0">{etiqueta}</span>
+        </span>
+        <span className="text-[10px] text-stone-500 block">Propone: {nombreDe(e.proponePor)}{e.division && rkNombreDiv(r, e.division) ? <span data-testid={`rk-enc-div-${e.id}`} className="ml-1.5 font-black text-[#2c4a66]">· {rkNombreDiv(r, e.division)}</span> : null}</span>
+        {url && <a data-testid={`rk-enc-playtomic-${e.id}`} href={url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#2c4a66] underline block">Abrir en Playtomic</a>}
+
+        {e.estado === 'PROPUESTO' && (
+          <>
+            <span data-testid={`rk-enc-pueden-${e.id}`} className="text-[11px] text-stone-600 block">Pueden: {puedenSi.length ? puedenSi.map(nombreDe).join(', ') : 'nadie todavía'}{puedenNo.length ? ` · No pueden: ${puedenNo.map(nombreDe).join(', ')}` : ''}</span>
+            {encajan.length > 0 && <span data-testid={`rk-enc-encajan-${e.id}`} className="text-[10px] text-[#2f5d50] font-bold block">Según su disponibilidad encajan: {encajan.map(nombreDe).join(', ')}</span>}
+            {soyConf && abierto && !paraMi && <span data-testid={`rk-enc-otradiv-${e.id}`} className="text-[10px] text-stone-500 block">Es de otra división: no te toca responder.</span>}
+            {soyConf && abierto && paraMi && (
+              <div className="flex gap-1.5">
+                <button disabled={ocupado} data-testid={`rk-puedo-${e.id}`} onClick={() => ejecutar(`rsp-${e.id}`, 'RESPONDER_ENCUENTRO_RANKING', { idEncuentro: e.id, respuesta: 'SI' }, 'Anotado: puedes.')} className={`${btn} ${miResp === 'SI' ? 'bg-[#2f5d50] text-white' : 'bg-stone-100 text-stone-700'}`}>✓ Puedo</button>
+                <button disabled={ocupado} data-testid={`rk-nopuedo-${e.id}`} onClick={() => ejecutar(`rsp-${e.id}`, 'RESPONDER_ENCUENTRO_RANKING', { idEncuentro: e.id, respuesta: 'NO' }, 'Anotado: no puedes.')} className={`${btn} ${miResp === 'NO' ? 'bg-[#6b3f29] text-white' : 'bg-stone-100 text-stone-700'}`}>✕ No puedo</button>
+              </div>
+            )}
+          </>
+        )}
+
+        {(e.estado === 'ARMADO' || e.estado === 'ANOTADO' || e.estado === 'VALIDADO') && (
+          <span data-testid={`rk-enc-equipos-${e.id}`} className="text-[11px] text-stone-700 font-semibold block">{equipoTxt(e, 'A')} <span className="text-stone-400">vs</span> {equipoTxt(e, 'B')}</span>
+        )}
+        {e.estado === 'ARMADO' && e.motivo && <span data-testid={`rk-enc-motivo-${e.id}`} className="text-[10px] text-[#6b3f29] font-bold block">Resultado rechazado: {e.motivo}</span>}
+        {(e.estado === 'ANOTADO' || e.estado === 'VALIDADO') && <span data-testid={`rk-enc-resultado-${e.id}`} className="text-[11px] font-black text-[#2c4a66] block">{ganadorTxt}{e.estado === 'ANOTADO' ? ` · anotado por ${nombreDe(e.anotadoPor)}` : ''}</span>}
+        {e.estado === 'ANULADO' && e.motivo && <span className="text-[10px] text-stone-500 block">{e.motivo}</span>}
+
+        {e.estado === 'ARMADO' && soyDelEnc && abierto && (
+          <div className="flex gap-1.5 flex-wrap">
+            {jugadoPasado
+              ? <button disabled={ocupado} data-testid={`rk-anotar-abrir-${e.id}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ganador: '', marcador: '' } }))} className={primario}>Anotar resultado</button>
+              : <span className="text-[10px] text-stone-500">El resultado se anota cuando se juegue.</span>}
+            <button disabled={ocupado} data-testid={`rk-yano-${e.id}`} onClick={() => ejecutar(`rsp-${e.id}`, 'RESPONDER_ENCUENTRO_RANKING', { idEncuentro: e.id, respuesta: 'NO' }, 'Avisado: el encuentro vuelve a estar abierto.')} className={neutro}>Ya no puedo</button>
+          </div>
+        )}
+        {e.estado === 'ARMADO' && esGestor && !soyDelEnc && jugadoPasado && <button disabled={ocupado} data-testid={`rk-anotar-abrir-${e.id}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ganador: '', marcador: '' } }))} className={primario}>Anotar resultado (gestor)</button>}
+        {e.estado === 'ANOTADO' && (
+          <div className="flex gap-1.5 flex-wrap">
+            {(rkLadoDe(e, yo) && rkLadoDe(e, yo) !== rkLadoDe(e, e.anotadoPor)) && (
+              <>
+                <button disabled={ocupado} data-testid={`rk-confirmar-${e.id}`} onClick={() => ejecutar(`cf-${e.id}`, 'CONFIRMAR_RESULTADO_RANKING', { idEncuentro: e.id }, 'Resultado confirmado. Ya cuenta en la clasificación.')} className={`${btn} bg-[#2f5d50] text-white`}>✓ Es correcto</button>
+                <button disabled={ocupado} data-testid={`rk-rechazar-abrir-${e.id}`} onClick={() => setRechazando(p => ({ ...p, [e.id]: p[e.id] === undefined ? '' : undefined }))} className={peligro}>✕ No es correcto</button>
+              </>
+            )}
+            {esGestor && !rkLadoDe(e, yo) && <button disabled={ocupado} data-testid={`rk-confirmar-${e.id}`} onClick={() => ejecutar(`cf-${e.id}`, 'CONFIRMAR_RESULTADO_RANKING', { idEncuentro: e.id }, 'Resultado confirmado.')} className={`${btn} bg-[#2f5d50] text-white`}>Confirmar (gestor)</button>}
+            {(mismoIdEq(e.anotadoPor, yo) || esGestor) && <button disabled={ocupado} data-testid={`rk-corregir-${e.id}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ganador: e.ganador, marcador: e.marcador } }))} className={neutro}>Corregir</button>}
+            {mismoIdEq(e.anotadoPor, yo) && <span className="text-[10px] text-stone-500 self-center">Esperando que lo confirme un rival.</span>}
+          </div>
+        )}
+        {rechazando[e.id] !== undefined && (
+          <div data-testid={`rk-rechazar-${e.id}`} className="flex gap-1.5">
+            <input data-testid={`rk-rechazar-motivo-${e.id}`} value={rechazando[e.id]} onChange={ev => setRechazando(p => ({ ...p, [e.id]: ev.target.value }))} placeholder="Qué no cuadra (opcional)" className={input} />
+            <button disabled={ocupado} data-testid={`rk-rechazar-enviar-${e.id}`} onClick={() => ejecutar(`rz-${e.id}`, 'RECHAZAR_RESULTADO_RANKING', { idEncuentro: e.id, motivo: rechazando[e.id] }, 'Resultado rechazado. Se ha avisado.', () => setRechazando(p => ({ ...p, [e.id]: undefined })))} className={peligro}>Enviar</button>
+          </div>
+        )}
+        {an && (
+          <div data-testid={`rk-anotar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+            <span className="text-[10px] font-black text-stone-600 block">¿Quién ha ganado?</span>
+            <div className="flex gap-1.5">
+              {['A', 'B'].map(l => <button key={l} data-testid={`rk-ganador-${e.id}-${l}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ...an, ganador: l } }))} className={`${btn} flex-1 text-left ${an.ganador === l ? 'bg-[#2c4a66] text-white' : 'bg-white border border-stone-300 text-stone-700'}`}>{equipoTxt(e, l)}</button>)}
+            </div>
+            <input data-testid={`rk-marcador-${e.id}`} value={an.marcador} onChange={ev => setAnotando(p => ({ ...p, [e.id]: { ...an, marcador: ev.target.value } }))} placeholder="Marcador (ej. 6-3 6-4)" className={input} />
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || !an.ganador} data-testid={`rk-anotar-enviar-${e.id}`} onClick={() => ejecutar(`an-${e.id}`, 'ANOTAR_RESULTADO_RANKING', { idEncuentro: e.id, ganador: an.ganador, marcador: an.marcador }, res => (res.estado === 'VALIDADO' ? 'Resultado guardado y confirmado.' : 'Resultado anotado. Un rival tiene que confirmarlo.'), () => setAnotando(p => { const n = { ...p }; delete n[e.id]; return n; }))} className={primario}>Guardar resultado</button>
+              <button data-testid={`rk-anotar-cancelar-${e.id}`} onClick={() => setAnotando(p => { const n = { ...p }; delete n[e.id]; return n; })} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        )}
+
+        {(e.estado === 'PROPUESTO' || e.estado === 'ARMADO') && abierto && proponente && !ed && !armando[e.id] && (
+          <div className="flex gap-1.5 flex-wrap">
+            {e.estado === 'PROPUESTO' && <button disabled={ocupado} data-testid={`rk-armar-abrir-${e.id}`} onClick={() => setArmando(p => ({ ...p, [e.id]: armarDe(e) }))} className={primario}>Armar equipos</button>}
+            {e.estado === 'ARMADO' && <button disabled={ocupado} data-testid={`rk-armar-abrir-${e.id}`} onClick={() => setArmando(p => ({ ...p, [e.id]: armarDe(e) }))} className={neutro}>Cambiar equipos</button>}
+            <button disabled={ocupado} data-testid={`rk-editar-abrir-${e.id}`} onClick={() => setEditEnc(p => ({ ...p, [e.id]: { fecha: e.fecha, hora: e.hora, lugar: e.lugar, playtomic: e.playtomic } }))} className={neutro}>Cambiar fecha o enlace</button>
+          </div>
+        )}
+        {e.estado === 'ARMADO' && soyDelEnc && !proponente && abierto && !ed && (
+          <button disabled={ocupado} data-testid={`rk-editar-abrir-${e.id}`} onClick={() => setEditEnc(p => ({ ...p, [e.id]: { fecha: e.fecha, hora: e.hora, lugar: e.lugar, playtomic: e.playtomic, soloEnlace: true } }))} className={neutro}>Poner el enlace de Playtomic o la pista</button>
+        )}
+        {armando[e.id] && (
+          <div data-testid={`rk-armar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+            {r.modalidad === 'PAREJAS' ? (
+              <>{c.length < 2 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Hacen falta dos parejas en las que los dos hayan dicho «puedo».</span> : null}
+                <div className="grid grid-cols-2 gap-1.5">{selJ(`rk-armar-a-${e.id}`, ar.a, v => setArmando(p => ({ ...p, [e.id]: { ...ar, a: v } })))}{selJ(`rk-armar-b-${e.id}`, ar.b, v => setArmando(p => ({ ...p, [e.id]: { ...ar, b: v } })))}</div></>
+            ) : (
+              <>{c.length < 4 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Hacen falta 4 jugadores que hayan dicho «puedo» (hay {c.length}).</span> : null}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <span className="text-[10px] font-black text-stone-500 col-span-2">Equipo A · Equipo B</span>
+                  {selJ(`rk-armar-a1-${e.id}`, ar.a1, v => setArmando(p => ({ ...p, [e.id]: { ...ar, a1: v } })))}{selJ(`rk-armar-b1-${e.id}`, ar.b1, v => setArmando(p => ({ ...p, [e.id]: { ...ar, b1: v } })))}
+                  {selJ(`rk-armar-a2-${e.id}`, ar.a2, v => setArmando(p => ({ ...p, [e.id]: { ...ar, a2: v } })))}{selJ(`rk-armar-b2-${e.id}`, ar.b2, v => setArmando(p => ({ ...p, [e.id]: { ...ar, b2: v } })))}
+                </div></>
+            )}
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || !armarOk(ar)} data-testid={`rk-armar-enviar-${e.id}`} onClick={() => ejecutar(`ar-${e.id}`, 'ARMAR_ENCUENTRO_RANKING', { idEncuentro: e.id, a: r.modalidad === 'PAREJAS' ? [ar.a] : [ar.a1, ar.a2], b: r.modalidad === 'PAREJAS' ? [ar.b] : [ar.b1, ar.b2] }, 'Encuentro confirmado. Se ha avisado a los jugadores.', () => setArmando(p => { const n = { ...p }; delete n[e.id]; return n; }))} className={primario}>Confirmar equipos</button>
+              <button data-testid={`rk-armar-cancelar-${e.id}`} onClick={() => setArmando(p => { const n = { ...p }; delete n[e.id]; return n; })} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        {ed && (
+          <div data-testid={`rk-editar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+            {!ed.soloEnlace && <div className="grid grid-cols-2 gap-1.5"><input data-testid={`rk-editar-fecha-${e.id}`} type="date" value={ed.fecha} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, fecha: ev.target.value } }))} className={input} /><input data-testid={`rk-editar-hora-${e.id}`} type="time" value={ed.hora} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, hora: ev.target.value } }))} className={input} /></div>}
+            <input data-testid={`rk-editar-lugar-${e.id}`} value={ed.lugar} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, lugar: ev.target.value } }))} placeholder="Pista o lugar (opcional)" className={input} />
+            <input data-testid={`rk-editar-playtomic-${e.id}`} value={ed.playtomic} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, playtomic: ev.target.value } }))} placeholder="Enlace de Playtomic (opcional)" className={input} />
+            <div className="flex gap-1.5">
+              <button disabled={ocupado} data-testid={`rk-editar-guardar-${e.id}`} onClick={() => ejecutar(`ed-${e.id}`, 'EDITAR_ENCUENTRO_RANKING', ed.soloEnlace ? { idEncuentro: e.id, lugar: ed.lugar, playtomic: ed.playtomic } : { idEncuentro: e.id, fecha: ed.fecha, hora: ed.hora, lugar: ed.lugar, playtomic: ed.playtomic }, 'Encuentro actualizado.', () => setEditEnc(p => { const n = { ...p }; delete n[e.id]; return n; }))} className={primario}>Guardar</button>
+              <button data-testid={`rk-editar-cancelar-${e.id}`} onClick={() => setEditEnc(p => { const n = { ...p }; delete n[e.id]; return n; })} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        )}
+        {((proponente && (e.estado === 'PROPUESTO' || e.estado === 'ARMADO' || e.estado === 'ANOTADO')) || (esGestor && e.estado === 'VALIDADO')) && (
+          confirmar === `an-${e.id}`
+            ? <div className="flex gap-1.5 items-center"><span className="text-[10px] font-bold text-[#6b3f29]">¿Anular este encuentro?</span><button disabled={ocupado} data-testid={`rk-anular-confirmar-${e.id}`} onClick={() => ejecutar(`x-${e.id}`, 'ANULAR_ENCUENTRO_RANKING', { idEncuentro: e.id }, 'Encuentro anulado.', () => setConfirmar(''))} className={peligro}>Sí, anular</button><button onClick={() => setConfirmar('')} className={neutro}>No</button></div>
+            : <button disabled={ocupado} data-testid={`rk-anular-${e.id}`} onClick={() => setConfirmar(`an-${e.id}`)} className="text-[10px] font-bold text-[#6b3f29] underline">Anular encuentro</button>
+        )}
+      </div>
+    );
+  };
+  const orden = (a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora);
+  const abiertas = encuentros.filter(e => e.estado === 'PROPUESTO' || e.estado === 'ARMADO' || e.estado === 'ANOTADO').sort(orden);
+  const jugados = encuentros.filter(e => e.estado === 'VALIDADO' || e.estado === 'ANULADO').sort((a, b) => orden(b, a));
+  const vistaEnc = (
+    <div className="space-y-2" data-testid="rk-encuentros">
+      {(soyConf || esGestor) && abierto && (
+        proponer ? (
+          <div data-testid="rk-form-proponer" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              <input data-testid="rk-proponer-fecha" type="date" value={fp.fecha} min={hoy} onChange={ev => setFp(f => ({ ...f, fecha: ev.target.value }))} className={input} />
+              <input data-testid="rk-proponer-hora" type="time" value={fp.hora} onChange={ev => setFp(f => ({ ...f, hora: ev.target.value }))} className={input} />
+            </div>
+            <input data-testid="rk-proponer-lugar" value={fp.lugar} onChange={ev => setFp(f => ({ ...f, lugar: ev.target.value }))} placeholder="Pista o lugar (opcional)" className={input} />
+            <input data-testid="rk-proponer-playtomic" value={fp.playtomic} onChange={ev => setFp(f => ({ ...f, playtomic: ev.target.value }))} placeholder="Enlace de Playtomic (opcional)" className={input} />
+            {conDivs && (soyConf
+              ? (misDiv && rkNombreDiv(r, misDiv)
+                ? <span data-testid="rk-proponer-div-info" className="text-[10px] font-bold text-[#2c4a66] block">Será un encuentro de tu división: {rkNombreDiv(r, misDiv)}.</span>
+                : <span data-testid="rk-proponer-sindiv" className="text-[10px] font-bold text-[#6b4d1c] block">Aún no tienes división, así que no puedes proponer.</span>)
+              : <select data-testid="rk-proponer-division" value={fp.idDivision} onChange={ev => setFp(f => ({ ...f, idDivision: ev.target.value }))} className={input}><option value="">División del encuentro…</option>{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</select>)}
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || (conDivs && (soyConf ? !(misDiv && rkNombreDiv(r, misDiv)) : !fp.idDivision))} data-testid="rk-proponer-enviar" onClick={() => ejecutar('proponer', 'PROPONER_ENCUENTRO_RANKING', { idRanking: r.id, ...fp }, 'Fecha propuesta. Se ha avisado a los participantes.', () => { setProponer(false); setFp({ fecha: '', hora: '20:00', lugar: '', playtomic: '', idDivision: '' }); })} className={primario}>{ocupado ? 'Enviando…' : 'Proponer'}</button>
+              <button data-testid="rk-proponer-cancelar" onClick={() => setProponer(false)} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        ) : <button data-testid="rk-proponer-abrir" onClick={() => { setProponer(true); setError(''); setAviso(''); }} className={`${primario} w-full`}>📅 Proponer un encuentro</button>
+      )}
+      {abiertas.length === 0 && jugados.length === 0 && <p data-testid="rk-enc-vacio" className="text-[11px] text-stone-500 text-center bg-white border border-stone-200 rounded-2xl p-4">Aún no hay encuentros. {soyConf ? 'Propón una fecha y los demás dicen si pueden.' : ''}</p>}
+      {abiertas.map(tarjeta)}
+      {jugados.length > 0 && <><h4 className="text-[11px] font-black text-stone-500 pt-1">Jugados</h4>{jugados.map(tarjeta)}</>}
+    </div>
+  );
+
+  // ---- disponibilidad
+  const lunes = rkLunesFe(hoy);
+  const semanas = [0, 1, 2, 3].map(i => rkSumarFe(lunes, 7 * i)).filter(s => (!r.fin || s <= r.fin) && (!r.inicio || rkSumarFe(s, 6) >= r.inicio));
+  const semana = semanaSel[r.id] && semanas.includes(semanaSel[r.id]) ? semanaSel[r.id] : (semanas[0] || lunes);
+  const diasSemana = Array.from({ length: 7 }, (_, i) => rkSumarFe(semana, i)).filter(d => (!r.inicio || d >= r.inicio) && (!r.fin || d <= r.fin));
+  const misFilas = (r.disponibilidad || []).filter(d => mismoIdEq(d.id, yo) && d.semana === semana);
+  const misHuecosFut = misFilas.filter(d => d.tipo === 'HUECO' && d.fecha >= hoy).map(d => ({ fecha: d.fecha, desde: d.desde, hasta: d.hasta }));
+  const misPasados = misFilas.filter(d => d.tipo === 'HUECO' && d.fecha < hoy);
+  const miNinguna = misFilas.some(d => d.tipo === 'NINGUNA');
+  const dkey = `${r.id}|${semana}`, dbase = JSON.stringify(misFilas);
+  const dEd = dispEdit[dkey] && dispEdit[dkey].base === dbase ? dispEdit[dkey] : null;
+  const huecos = dEd ? dEd.huecos : misHuecosFut, ninguna = dEd ? dEd.ninguna : miNinguna;
+  const setD = (h, n) => setDispEdit(p => ({ ...p, [dkey]: { base: dbase, huecos: h, ninguna: n } }));
+  const diasFut = diasSemana.filter(d => d >= hoy);
+  const hf = nuevoHueco.fecha && diasFut.includes(nuevoHueco.fecha) ? nuevoHueco.fecha : (diasFut[0] || '');
+  const marcadaSemana = misFilas.length > 0;
+  const todasFilas = (r.disponibilidad || []).filter(d => d.semana === semana);
+  const marcaron = new Set(todasFilas.map(d => String(d.id).toLowerCase()));
+  const individuos = [...new Set(confirmados.flatMap(p => [p.j1, p.j2].filter(Boolean)))];
+  const vistaDisp = (soyConf || esGestor) ? (
+    <div className="space-y-2" data-testid="rk-disponibilidad">
+      <div className="flex gap-1 overflow-x-auto">
+        {semanas.map(s => <button key={s} data-testid={`rk-semana-${s}`} onClick={() => setSemanaSel(p => ({ ...p, [r.id]: s }))} className={`${btn} shrink-0 ${s === semana ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>{s === lunes ? 'Esta semana' : `Del ${rkFechaCorta(s)}`}</button>)}
+      </div>
+      {soyConf && enCurso && (
+        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+          <span data-testid="rk-dispo-estado" className={`text-[11px] font-black block ${marcadaSemana ? 'text-[#2f5d50]' : 'text-[#6b4d1c]'}`}>{marcadaSemana ? '✓ Semana marcada' : '⚠ Todavía no has marcado esta semana'}</span>
+          {misPasados.length > 0 && <span className="text-[10px] text-stone-400 block">Ya pasados: {misPasados.map(h => `${rkFechaCorta(h.fecha)} ${h.desde}–${h.hasta}`).join(', ')}</span>}
+          <label className="flex items-center gap-2 text-[11px] font-bold text-stone-700"><input data-testid="rk-dispo-ninguna" type="checkbox" checked={ninguna} onChange={ev => setD(ev.target.checked ? [] : huecos, ev.target.checked)} />No puedo jugar esta semana</label>
+          {!ninguna && (
+            <>
+              <div className="flex flex-wrap gap-1.5" data-testid="rk-dispo-huecos">
+                {huecos.length === 0 && <span className="text-[10px] text-stone-400">Sin huecos marcados.</span>}
+                {huecos.map((h, i) => <span key={`${h.fecha}${h.desde}${i}`} className="inline-flex items-center gap-1 bg-[#eef2f6] text-[#2c4a66] rounded-full pl-2.5 pr-1.5 py-1 text-[11px] font-bold">{rkFechaCorta(h.fecha)} {h.desde}–{h.hasta}<button data-testid={`rk-dispo-quitar-${i}`} aria-label="Quitar hueco" onClick={() => setD(huecos.filter((_, j) => j !== i), false)} className="text-stone-500 font-black">✕</button></span>)}
+              </div>
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-1.5 items-center">
+                <select data-testid="rk-dispo-dia" value={hf} onChange={ev => setNuevoHueco(h => ({ ...h, fecha: ev.target.value }))} className={input}>{diasFut.map(d => <option key={d} value={d}>{rkFechaCorta(d)}</option>)}</select>
+                <select data-testid="rk-dispo-desde" value={nuevoHueco.desde} onChange={ev => setNuevoHueco(h => ({ ...h, desde: ev.target.value, hasta: rkMinFe(h.hasta) <= rkMinFe(ev.target.value) ? rkHoraFe(rkMinFe(ev.target.value) + 60) : h.hasta }))} className={input}>{RK_HORAS.slice(0, -1).map(h => <option key={h} value={h}>{h}</option>)}</select>
+                <select data-testid="rk-dispo-hasta" value={nuevoHueco.hasta} onChange={ev => setNuevoHueco(h => ({ ...h, hasta: ev.target.value }))} className={input}>{[...horasPara(nuevoHueco.desde), '23:30'].filter((h, i, a) => rkMinFe(h) - rkMinFe(nuevoHueco.desde) >= 60 && a.indexOf(h) === i).map(h => <option key={h} value={h}>{h}</option>)}</select>
+                <button disabled={!hf || rkMinFe(nuevoHueco.hasta) - rkMinFe(nuevoHueco.desde) < 60} data-testid="rk-dispo-anadir" onClick={() => setD([...huecos, { fecha: hf, desde: nuevoHueco.desde, hasta: nuevoHueco.hasta }], false)} className={primario}>Añadir</button>
+              </div>
+            </>
+          )}
+          <button disabled={ocupado || (!ninguna && huecos.length === 0 && !marcadaSemana)} data-testid="rk-dispo-guardar" onClick={() => ejecutar('dispo', 'MARCAR_DISPO_RANKING', { idRanking: r.id, semana, huecos: ninguna ? [] : huecos, ninguna }, 'Disponibilidad guardada.', () => setDispEdit(p => { const n = { ...p }; delete n[dkey]; return n; }))} className={primario}>{ocupado ? 'Guardando…' : 'Guardar mi semana'}</button>
+        </div>
+      )}
+      <div data-testid="rk-dispo-todos" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+        <span className="text-xs font-black text-stone-800 block">Quién puede jugar</span>
+        {diasSemana.map(d => {
+          const lista = todasFilas.filter(x => x.tipo === 'HUECO' && x.fecha === d);
+          return <span key={d} data-testid={`rk-dia-${d}`} className="text-[11px] text-stone-600 block"><b className="text-stone-800">{rkFechaCorta(d)}</b>: {lista.length ? lista.map(x => `${nombreDe(x.id)} ${x.desde}–${x.hasta}`).join(' · ') : <span className="text-stone-400">nadie</span>}</span>;
+        })}
+        {individuos.filter(id => todasFilas.some(x => mismoIdEq(x.id, id) && x.tipo === 'NINGUNA')).length > 0 && <span className="text-[10px] text-stone-500 block">No pueden esta semana: {individuos.filter(id => todasFilas.some(x => mismoIdEq(x.id, id) && x.tipo === 'NINGUNA')).map(nombreDe).join(', ')}</span>}
+        {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).length > 0 && <span data-testid="rk-dispo-sin-marcar" className="text-[10px] text-[#6b4d1c] block">Sin marcar: {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).map(nombreDe).join(', ')}</span>}
+      </div>
+    </div>
+  ) : <p className="text-[11px] text-stone-500 text-center bg-white border border-stone-200 rounded-2xl p-4" data-testid="rk-dispo-bloqueada">La disponibilidad solo la ven los participantes confirmados.</p>;
+
+  // ---- divisiones (gestor)
+  const moverA = (pt, divId) => {
+    const reparto = rkDivisionesDe(r).map(d => ({ id: d.id, nombre: d.nombre, ids: confirmados.filter(x => (x.id === pt.id ? rkMismaDiv(divId, d.id) : rkMismaDiv(x.division, d.id))).map(x => x.id) }));
+    ejecutar(`mv-${pt.id}`, 'APLICAR_DIVISIONES_RANKING', { idRanking: r.id, reparto }, `${pt.nombre} cambia de división.`);
+  };
+  const abrirDiv = () => {
+    const ds = rkDivisionesDe(r), asig = {};
+    confirmados.forEach(pt => { const i = ds.findIndex(d => rkMismaDiv(d.id, pt.division)); if (i >= 0) asig[pt.id] = `d${i}`; });
+    setWizDiv({ modo: 'NUM', valor: ds.length ? String(ds.length) : '2', divs: ds.map((d, i) => ({ k: `d${i}`, id: d.id, nombre: d.nombre })), asig, niv: {}, propuesto: false });
+    setError(''); setAviso('');
+  };
+  const proponerDiv = () => ejecutar('div-prop', 'PROPONER_DIVISIONES_RANKING', { idRanking: r.id, modo: wizDiv.modo, valor: wizDiv.valor }, null, res => {
+    const prop = (res.resp && res.resp.divisiones) || [], ds = rkDivisionesDe(r), divsW = [], asig = {}, niv = {};
+    prop.forEach((d, i) => { const k = `d${i}`; divsW.push({ k, id: ds[i] ? ds[i].id : '', nombre: ds[i] ? ds[i].nombre : d.nombre }); (d.participantes || []).forEach(x => { asig[x.id] = k; niv[x.id] = x.nivel; }); });
+    setWizDiv(w => (w ? { ...w, divs: divsW, asig, niv, propuesto: true } : w));
+  });
+  const repartoW = wizDiv ? wizDiv.divs.map(d => ({ id: d.id || undefined, nombre: String(d.nombre || '').trim(), ids: confirmados.filter(pt => wizDiv.asig[pt.id] === d.k).map(pt => pt.id) })) : [];
+  const errW = wizDiv ? rkRepartoError(repartoW, confirmados, minDiv) : '';
+  // ---- siguiente temporada (gestor)
+  const abrirTemp = () => ejecutar('temp-prop', 'PROPONER_TEMPORADA_RANKING', { idRanking: r.id }, null, res => {
+    const resp = res.resp || {}, base = String(r.nombre).replace(/\s+—\s+Temporada\s+\d+\s*$/, '').slice(0, 40), ini0 = r.fin && r.fin >= hoy ? rkSumarFe(r.fin, 1) : hoy;
+    setWizTemp({ nombre: `${base} — Temporada ${(r.temporada || 1) + 1}`, inicio: ini0, fin: rkSumarFe(ini0, 83), movs: (resp.movimientos || []).map(m => ({ ...m, sel: m.destino })) });
+  });
+  const ordenDiv = id => rkDivisionesDe(r).findIndex(d => rkMismaDiv(d.id, id));
+  const resumenTemp = wizTemp ? wizTemp.movs.reduce((a, m) => { if (m.sel === 'BAJA') a.baja++; else if (m.division && m.sel && ordenDiv(m.sel) >= 0 && ordenDiv(m.sel) < ordenDiv(m.division)) a.suben++; else if (m.division && m.sel && ordenDiv(m.sel) > ordenDiv(m.division)) a.bajan++; return a; }, { suben: 0, bajan: 0, baja: 0 }) : null;
+  const errT = wizTemp ? (String(wizTemp.nombre).trim().length < 3 ? 'Ponle un nombre a la temporada.' : (!wizTemp.inicio || !wizTemp.fin) ? 'Indica las fechas.' : wizTemp.inicio > wizTemp.fin ? 'El fin no puede ser anterior al inicio.' : wizTemp.movs.every(m => m.sel === 'BAJA') ? 'Tiene que continuar alguien.' : '') : '';
+
+  // ---- participantes y gestión
+  const solicitudes = partes.filter(p => p.estado === 'APUNTADO');
+  const miPartConf = confirmados.find(p => mismoIdEq(p.j1, yo) || mismoIdEq(p.j2, yo));
+  const vistaPart = (
+    <div className="space-y-2" data-testid="rk-participantes">
+      {esGestor && solicitudes.length > 0 && (
+        <div data-testid="rk-solicitudes" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3 space-y-1.5">
+          <span className="text-xs font-black text-[#6b4d1c] block">Solicitudes por confirmar</span>
+          {solicitudes.map(p => (
+            <div key={p.id} data-testid={`rk-solicitud-${p.id}`} className="bg-white rounded-xl p-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-stone-800 truncate">{p.nombre}</span>
+              <span className="flex gap-1.5 shrink-0">
+                <button disabled={ocupado} data-testid={`rk-solicitud-ok-${p.id}`} onClick={() => ejecutar(`sol-${p.id}`, 'RESOLVER_SOLICITUD_RANKING', { idRanking: r.id, idParticipante: p.id, decision: 'CONFIRMAR' }, `${p.nombre} ya está dentro.`)} className={`${btn} bg-[#2f5d50] text-white`}>Confirmar</button>
+                <button disabled={ocupado} data-testid={`rk-solicitud-no-${p.id}`} onClick={() => ejecutar(`sol-${p.id}`, 'RESOLVER_SOLICITUD_RANKING', { idRanking: r.id, idParticipante: p.id, decision: 'RECHAZAR' }, 'Solicitud rechazada.')} className={peligro}>Rechazar</button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+        <span className="text-xs font-black text-stone-800 block">Participantes ({confirmados.length})</span>
+        {confirmados.length === 0 && <span className="text-[11px] text-stone-400 block">Todavía no hay nadie confirmado.</span>}
+        {confirmados.map(p => (
+          <div key={p.id} data-testid={`rk-part-${p.id}`} className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-stone-800 truncate">{p.nombre}{conDivs && <span data-testid={`rk-part-div-${p.id}`} className="ml-1.5 text-[10px] font-black text-[#2c4a66]">{rkNombreDiv(r, p.division) || 'sin división'}</span>}</span>
+            {esGestor && abierto && conDivs && <select data-testid={`rk-part-mover-${p.id}`} disabled={ocupado} value={rkNombreDiv(r, p.division) ? p.division : ''} onChange={ev => ev.target.value && moverA(p, ev.target.value)} className="text-[10px] border border-stone-300 rounded-lg px-1 py-0.5 bg-white shrink-0 max-w-[110px]">{!rkNombreDiv(r, p.division) && <option value="">— sin división —</option>}{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</select>}
+            {esGestor && abierto && (confirmar === `q-${p.id}`
+              ? <span className="flex gap-1.5 shrink-0"><button disabled={ocupado} data-testid={`rk-quitar-confirmar-${p.id}`} onClick={() => ejecutar(`q-${p.id}`, 'QUITAR_DE_RANKING', { idRanking: r.id, idParticipante: p.id }, 'Quitado del ranking.', () => setConfirmar(''))} className={peligro}>Sí, quitar</button><button onClick={() => setConfirmar('')} className={neutro}>No</button></span>
+              : <button disabled={ocupado} data-testid={`rk-quitar-${p.id}`} onClick={() => setConfirmar(`q-${p.id}`)} className="text-[10px] font-bold text-[#6b3f29] underline shrink-0">Quitar</button>)}
+          </div>
+        ))}
+        {miPartConf && abierto && (confirmar === 'salir'
+          ? <div className="flex gap-1.5 items-center pt-1"><span className="text-[10px] font-bold text-[#6b3f29]">¿Salir del ranking?</span><button disabled={ocupado} data-testid="rk-salir-confirmar" onClick={() => ejecutar('salir', 'SALIR_DE_RANKING', { idRanking: r.id }, 'Has salido del ranking.', () => setConfirmar(''))} className={peligro}>Sí, salir</button><button onClick={() => setConfirmar('')} className={neutro}>No</button></div>
+          : <button data-testid="rk-salir" onClick={() => setConfirmar('salir')} className="text-[10px] font-bold text-[#6b3f29] underline block pt-1">Salir del ranking</button>)}
+      </div>
+      {esGestor && abierto && (
+        <div data-testid="rk-aniadir" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <span className="text-xs font-black text-stone-800 block">Apuntar directamente</span>
+          <div className={`grid gap-1.5 ${r.modalidad === 'PAREJAS' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {(r.modalidad === 'PAREJAS' ? ['j1', 'j2'] : ['j1']).map(k => (
+              <select key={k} data-testid={`rk-aniadir-${k}`} value={aniadir[k]} onChange={ev => setAniadir(a => ({ ...a, [k]: ev.target.value }))} className={input}>
+                <option value="">Elige jugador…</option>
+                {jugadoresValidos.filter(p => !partes.some(x => (x.estado === 'CONFIRMADO' || x.estado === 'APUNTADO') && (mismoIdEq(x.j1, p.id) || mismoIdEq(x.j2, p.id)))).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            ))}
+          </div>
+          <button disabled={ocupado || !aniadir.j1 || (r.modalidad === 'PAREJAS' && (!aniadir.j2 || aniadir.j1 === aniadir.j2))} data-testid="rk-aniadir-enviar" onClick={() => ejecutar('aniadir', 'ANADIR_A_RANKING', { idRanking: r.id, jugadores: r.modalidad === 'PAREJAS' ? [aniadir.j1, aniadir.j2] : [aniadir.j1] }, 'Apuntado. Se le ha avisado.', () => setAniadir({ j1: '', j2: '' }))} className={primario}>Apuntar</button>
+        </div>
+      )}
+      {esGestor && (
+        editRk ? (
+          <div data-testid="rk-editar-ranking" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <input data-testid="rk-edit-nombre" value={editRk.nombre} onChange={ev => setEditRk(f => ({ ...f, nombre: ev.target.value }))} className={input} />
+            <div className="grid grid-cols-2 gap-1.5">
+              <input data-testid="rk-edit-inicio" type="date" value={editRk.inicio} onChange={ev => setEditRk(f => ({ ...f, inicio: ev.target.value }))} className={input} />
+              <input data-testid="rk-edit-fin" type="date" value={editRk.fin} onChange={ev => setEditRk(f => ({ ...f, fin: ev.target.value }))} className={input} />
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[['ptsGanar', 'Ganar'], ['ptsJugar', 'Jugar'], ['ptsPerder', 'Perder']].map(([k, l]) => <label key={k} className="text-[10px] font-bold text-stone-500">{l}<input data-testid={`rk-edit-${k}`} type="number" min="0" max="20" value={editRk[k]} onChange={ev => setEditRk(f => ({ ...f, [k]: ev.target.value }))} className={input} /></label>)}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[['ascensos', 'Ascensos'], ['descensos', 'Descensos'], ['minPartidos', 'Mín. partidos']].map(([k, l]) => <label key={k} className="text-[10px] font-bold text-stone-500">{l}<input data-testid={`rk-edit-${k}`} type="number" min="0" max="20" value={editRk[k]} onChange={ev => setEditRk(f => ({ ...f, [k]: ev.target.value }))} className={input} /></label>)}
+            </div>
+            <select data-testid="rk-edit-estado" value={editRk.estado} onChange={ev => setEditRk(f => ({ ...f, estado: ev.target.value }))} className={input}><option value="ACTIVO">Activo</option><option value="CERRADO">Cerrado (termina, se conserva la clasificación)</option><option value="ANULADO">Anulado (se oculta)</option></select>
+            <input data-testid="rk-edit-descripcion" value={editRk.descripcion} onChange={ev => setEditRk(f => ({ ...f, descripcion: ev.target.value }))} placeholder="Descripción" className={input} />
+            <div className="flex gap-1.5">
+              <button disabled={ocupado} data-testid="rk-edit-guardar" onClick={() => ejecutar('editrk', 'EDITAR_RANKING', { idRanking: r.id, ...editRk }, 'Ranking actualizado.', () => setEditRk(null))} className={primario}>Guardar</button>
+              <button data-testid="rk-edit-cancelar" onClick={() => setEditRk(null)} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        ) : <button data-testid="rk-edit-abrir" onClick={() => setEditRk({ nombre: r.nombre, inicio: r.inicio, fin: r.fin, ptsGanar: r.pts.ganar, ptsJugar: r.pts.jugar, ptsPerder: r.pts.perder, ascensos: r.ascensos, descensos: r.descensos, minPartidos: r.minPartidos, estado: r.estado, descripcion: r.descripcion || '' })} className={`${neutro} w-full`}>⚙️ Editar o cerrar el ranking</button>
+      )}
+      {esGestor && abierto && r.estado === 'ACTIVO' && confirmados.length > 0 && (
+        wizDiv ? (
+          <div data-testid="rk-div-wizard" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <span className="text-xs font-black text-stone-800 block">Divisiones</span>
+            <div className="grid grid-cols-[1fr_70px_auto] gap-1.5 items-end">
+              <label className="text-[10px] font-bold text-stone-500">Reparto por nivel
+                <select data-testid="rk-div-modo" value={wizDiv.modo} onChange={ev => setWizDiv(w => ({ ...w, modo: ev.target.value }))} className={input}><option value="NUM">Número de divisiones</option><option value="TAM">{r.modalidad === 'PAREJAS' ? 'Parejas' : 'Jugadores'} por división</option></select>
+              </label>
+              <input data-testid="rk-div-valor" type="number" min="1" max="30" value={wizDiv.valor} onChange={ev => setWizDiv(w => ({ ...w, valor: ev.target.value }))} className={input} />
+              <button disabled={ocupado} data-testid="rk-div-proponer" onClick={proponerDiv} className={primario}>Proponer</button>
+            </div>
+            <span className="text-[10px] text-stone-500 block">Se reparte por nivel (el del gestor si lo hay; si no, el declarado). Después puedes mover a cualquiera antes de guardar.</span>
+            {wizDiv.divs.map((d, di) => {
+              const n = repartoW[di].ids.length;
+              return (
+                <div key={d.k} className="flex items-center gap-1.5">
+                  <input data-testid={`rk-div-nombre-${d.k}`} value={d.nombre} maxLength={30} onChange={ev => setWizDiv(w => ({ ...w, divs: w.divs.map(x => (x.k === d.k ? { ...x, nombre: ev.target.value } : x)) }))} className={input} />
+                  <span data-testid={`rk-div-cuenta-${d.k}`} className="text-[10px] font-black text-stone-500 shrink-0 w-6 text-right">{n}</span>
+                  {n === 0 && <button data-testid={`rk-div-quitar-${d.k}`} onClick={() => setWizDiv(w => ({ ...w, divs: w.divs.filter(x => x.k !== d.k) }))} className="text-[10px] font-bold text-[#6b3f29] underline shrink-0">Quitar</button>}
+                </div>
+              );
+            })}
+            <button data-testid="rk-div-anadir" disabled={wizDiv.divs.length >= 8} onClick={() => setWizDiv(w => ({ ...w, divs: [...w.divs, { k: `n${Date.now()}`, id: '', nombre: `División ${w.divs.length + 1}` }] }))} className={neutro}>＋ Añadir división</button>
+            {wizDiv.divs.length > 0 && (
+              <div className="space-y-1 pt-1">
+                {confirmados.map(pt => (
+                  <div key={pt.id} data-testid={`rk-div-fila-${pt.id}`} className="grid grid-cols-[1fr_auto_120px] gap-1.5 items-center text-xs">
+                    <span className="truncate font-semibold text-stone-800">{pt.nombre}</span>
+                    <span className="text-[10px] text-stone-400">{wizDiv.niv[pt.id] !== undefined ? `Niv. ${nvTexto(wizDiv.niv[pt.id])}` : ''}</span>
+                    <select data-testid={`rk-div-asig-${pt.id}`} value={wizDiv.asig[pt.id] || ''} onChange={ev => setWizDiv(w => ({ ...w, asig: { ...w.asig, [pt.id]: ev.target.value } }))} className="text-[11px] border border-stone-300 rounded-lg px-1 py-1 bg-white"><option value="">— sin colocar —</option>{wizDiv.divs.map(d => <option key={d.k} value={d.k}>{d.nombre || '(sin nombre)'}</option>)}</select>
+                  </div>
+                ))}
+              </div>
+            )}
+            {errW && wizDiv.divs.length > 0 && <span data-testid="rk-div-error-local" className="text-[10px] font-bold text-[#6b4d1c] block">{errW}</span>}
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || Boolean(errW)} data-testid="rk-div-aplicar" onClick={() => ejecutar('div-aplicar', 'APLICAR_DIVISIONES_RANKING', { idRanking: r.id, reparto: repartoW }, res => `Divisiones guardadas. Se ha avisado a los participantes.${Number(res.anuladas) > 0 ? ` Se han anulado ${res.anuladas} propuestas abiertas que ya no encajaban.` : ''}`, () => setWizDiv(null))} className={primario}>{ocupado ? 'Guardando…' : 'Guardar divisiones'}</button>
+              <button data-testid="rk-div-cancelar" onClick={() => setWizDiv(null)} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        ) : <button data-testid="rk-div-abrir" disabled={ocupado} onClick={abrirDiv} className={`${neutro} w-full`}>🧩 {conDivs ? 'Cambiar las divisiones' : 'Generar divisiones'}</button>
+      )}
+      {esGestor && (r.estado === 'ACTIVO' || r.estado === 'CERRADO') && confirmados.length > 0 && !sucesor && (
+        wizTemp ? (
+          <div data-testid="rk-temp-wizard" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <span className="text-xs font-black text-stone-800 block">Siguiente temporada</span>
+            <input data-testid="rk-temp-nombre" value={wizTemp.nombre} maxLength={60} onChange={ev => setWizTemp(w => ({ ...w, nombre: ev.target.value }))} className={input} />
+            <div className="grid grid-cols-2 gap-1.5">
+              <label className="text-[10px] font-bold text-stone-500">Inicio<input data-testid="rk-temp-inicio" type="date" value={wizTemp.inicio} onChange={ev => setWizTemp(w => ({ ...w, inicio: ev.target.value }))} className={input} /></label>
+              <label className="text-[10px] font-bold text-stone-500">Fin<input data-testid="rk-temp-fin" type="date" value={wizTemp.fin} onChange={ev => setWizTemp(w => ({ ...w, fin: ev.target.value }))} className={input} /></label>
+            </div>
+            <span className="text-[10px] text-stone-500 block">Esta es la propuesta según la clasificación actual. Puedes cambiar el destino de cualquiera antes de crearla. Este ranking se cerrará y se avisará a todos.</span>
+            <div className="space-y-1">
+              {wizTemp.movs.map(m => (
+                <div key={m.id} data-testid={`rk-temp-fila-${m.id}`} className="bg-stone-50 rounded-xl p-2 space-y-0.5">
+                  <span className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-stone-800 truncate">{m.posicion ? `${m.posicion}. ` : ''}{m.nombre}<span className="text-stone-400 font-normal"> · {m.pj} PJ · {m.pts} pts</span></span>
+                    <span data-testid={`rk-temp-mov-${m.id}`} className={`text-[10px] font-black shrink-0 ${m.movimiento === 'SUBE' ? 'text-[#2f5d50]' : m.movimiento === 'BAJA' ? 'text-[#6b3f29]' : 'text-stone-500'}`}>{rkTextoMov(m.movimiento)}</span>
+                  </span>
+                  {m.aviso && <span data-testid={`rk-temp-aviso-${m.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">{m.aviso}</span>}
+                  <select data-testid={`rk-temp-dest-${m.id}`} value={m.sel} onChange={ev => setWizTemp(w => ({ ...w, movs: w.movs.map(x => (x.id === m.id ? { ...x, sel: ev.target.value } : x)) }))} className="text-[11px] border border-stone-300 rounded-lg px-1 py-1 bg-white w-full">
+                    {conDivs ? <>{!m.division && <option value="">Sin división</option>}{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</> : <option value="">Continúa</option>}
+                    <option value="BAJA">No continúa</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+            <span data-testid="rk-temp-resumen" className="text-[11px] font-bold text-stone-600 block">Suben {resumenTemp.suben} · Bajan {resumenTemp.bajan} · No continúan {resumenTemp.baja}</span>
+            {errT && <span data-testid="rk-temp-error-local" className="text-[10px] font-bold text-[#6b4d1c] block">{errT}</span>}
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || Boolean(errT)} data-testid="rk-temp-crear" onClick={() => ejecutar('temp-crear', 'CREAR_TEMPORADA_RANKING', { idRanking: r.id, nombre: wizTemp.nombre, inicio: wizTemp.inicio, fin: wizTemp.fin, movimientos: wizTemp.movs.map(m => ({ id: m.id, destino: m.sel })) }, 'Temporada creada. Se ha avisado a los participantes.', res => { setWizTemp(null); setWizDiv(null); if (res.id) { setSelId(res.id); setTab('clas'); } })} className={primario}>{ocupado ? 'Creando…' : 'Crear la temporada'}</button>
+              <button data-testid="rk-temp-cancelar" onClick={() => setWizTemp(null)} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        ) : <button data-testid="rk-temp-abrir" disabled={ocupado} onClick={abrirTemp} className={`${neutro} w-full`}>🏅 Preparar la siguiente temporada</button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-3" data-testid="pantalla-ranking-detalle">
+      <CabeceraPantalla onBack={() => { setSelId(''); setError(''); setAviso(''); setEditRk(null); setWizDiv(null); setWizTemp(null); }} titulo={`🏅 ${r.nombre}`} tituloAtras="Volver a los rankings" />
+      {mensajes}
+      {cabecera}
+      {bloqueApuntarme}
+      {bloquePendiente}
+      <div className="grid grid-cols-4 gap-1 bg-stone-100 rounded-xl p-1" data-testid="rk-tabs">
+        {[['clas', 'Clasificación'], ['enc', 'Encuentros'], ['dispo', 'Disponib.'], ['part', 'Gente']].map(([k, l]) => <button key={k} data-testid={`rk-tab-${k}`} onClick={() => setTab(k)} className={`py-1.5 rounded-lg text-[11px] font-bold ${tab === k ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500'}`}>{l}</button>)}
+      </div>
+      {tab === 'clas' ? vistaClas : tab === 'enc' ? vistaEnc : tab === 'dispo' ? vistaDisp : vistaPart}
+    </div>
+  );
+}
+
+// ============================================================================
+// NIVEL DE JUGADOR (solo edición club) — escala 0–7 como Playtomic.
+//  · Nivel DECLARADO: el jugador escribe su nivel de Playtomic o contesta un cuestionario.
+//  · Valoración del GESTOR: oculta para los jugadores; si existe, es la que manda en el servidor.
+// ============================================================================
+const NV_PREGUNTAS = [
+  { t: '¿Cuánto tiempo llevas jugando al pádel?', o: ['Nunca he jugado', 'Menos de 1 año', 'Entre 1 y 3 años', 'Entre 3 y 5 años', 'Más de 5 años'] },
+  { t: '¿Con qué frecuencia juegas?', o: ['Menos de 1 vez al mes', '1–3 veces al mes', '1 vez por semana', '2–3 veces por semana', '4 o más por semana'] },
+  { t: '¿Cómo usas las paredes?', o: ['Casi no las uso', 'A veces devuelvo de pared', 'Controlo la bajada y la salida de pared', 'Las uso con intención táctica'] },
+  { t: '¿Qué golpes dominas con regularidad? (marca todos los que apliquen)', multi: true, o: ['Volea de derecha', 'Volea de revés', 'Bandeja', 'Víbora', 'Remate por 3', 'Remate por 4'] },
+  { t: '¿Contra qué nivel de rivales juegas normalmente?', o: ['Principiantes', 'Mi nivel, jugadores ocasionales', 'Jugadores habituales de club', 'Buenos jugadores', 'Jugadores de competición'] },
+  { t: '¿Qué competición has jugado?', o: ['Ninguna', 'Americanas o ligas sociales', 'Torneos de club', 'Ligas o torneos federados', 'Circuito regional o nacional'] },
+  { t: '¿Cómo describes tu juego táctico?', o: ['Devuelvo la bola y poco más', 'Sé colocarme básicamente', 'Cambios de posición y ataque a la red', 'Construyo los puntos con intención'] }
+];
+const nvRespVacias = () => [null, null, null, [], null, null, null];
+const nvRespCompletas = r => Array.isArray(r) && r.length === 7 && r.every((x, i) => (i === 3 ? Array.isArray(x) : (typeof x === 'number')));
+// Misma fórmula que el servidor: puntos × 6 / 28, un decimal, tope 5,5 (la respuesta del servidor es la que vale).
+function nivelDeCuestionario(r) {
+  if (!nvRespCompletas(r)) return null;
+  const puntos = r.reduce((s, x, i) => s + (i === 3 ? x.length : x), 0);
+  return { puntos, nivel: Math.min(5.5, Math.round(puntos * 6 / 28 * 10) / 10) };
+}
+const nvTexto = n => (n === null || n === undefined || n === '' || isNaN(Number(n)) ? '—' : Number(n).toFixed(1));
+const nivelesValidos = d => Boolean(d && typeof d === 'object' && 'yo' in d);
+const nvOrigenTexto = o => (o === 'PLAYTOMIC' ? 'con tu nivel de Playtomic' : o === 'CUESTIONARIO' ? 'con el cuestionario' : '');
+// Jugadores que el gestor tiene que mirar: cambios recientes del jugador y sin valorar.
+const nvPorRevisar = d => ((d && d.gestor) || []).filter(j => j.revisar);
+const nvPropuestasDe = d => ((d && d.propuestas) || []);
+// Resultados de partidos de equipo (dato informativo; no cambia la sugerencia). En liga las parejas se enfrentan por niveles,
+// así que se indica en qué puesto del cuadro se ganó o se perdió.
+const nvResumenEquipo = eq => {
+  if (!eq || !eq.pj) return null;
+  const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  return {
+    titulo: `Partidos de equipo: ${pl(eq.pg, 'ganado', 'ganados')} y ${pl(eq.pp, 'perdido', 'perdidos')}`,
+    posiciones: (eq.posiciones || []).map(x => ({ orden: x.orden, texto: `Puesto ${x.orden}: ${x.pg} G · ${x.pp} P` })),
+    ultimos: (eq.ultimos || []).map((u, i) => ({ clave: i, ganado: !!u.ganado, texto: `${u.ganado ? 'Ganó' : 'Perdió'} en el puesto ${u.orden}${u.de ? ` de ${u.de}` : ''}${u.rival ? ` · ${u.equipo ? u.equipo + ' – ' : ''}${u.rival}` : ''}${u.fecha ? ` · ${u.fecha}` : ''}${u.marcador ? ` · ${u.marcador}` : ''}` })),
+  };
+};
+const nvSinValorar = d => ((d && d.gestor) || []).filter(j => j.valorado === null || j.valorado === undefined);
+// Diferencia entre lo que declara el jugador y lo que valora el gestor (null si falta alguno).
+const nvDiferencia = j => (j.declarado === null || j.declarado === undefined || j.valorado === null || j.valorado === undefined ? null : Math.round((j.declarado - j.valorado) * 10) / 10);
+
+function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabInicial = 'mi', primeraVez = false, onBack, onAccion }) {
+  const yo = datos && datos.yo ? datos.yo : null;
+  const [tab, setTab] = useState(esGestor && (tabInicial === 'jug' || tabInicial === 'rev') ? tabInicial : 'mi');
+  const [modo, setModo] = useState('');
+  const [ptVal, setPtVal] = useState('');
+  const [resp, setResp] = useState(nvRespVacias());
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [trabajando, setTrabajando] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [edit, setEdit] = useState({});
+  const ocupado = Boolean(trabajando);
+  const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
+  const primario = `${btn} bg-[#2c4a66] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fbeee6] text-[#6b3f29]`;
+  const input = 'w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs';
+  const ejecutar = async (clave, action, payload, mensajeOk, despues) => {
+    setTrabajando(clave); setError(''); setAviso('');
+    let r = { ok: false, error: 'No se ha podido guardar. Inténtalo de nuevo.' };
+    try { r = await onAccion(action, payload); } catch (e) { /* mensaje por defecto */ }
+    setTrabajando('');
+    if (!r || !r.ok) { setError((r && r.error) || 'No se ha podido guardar. Inténtalo de nuevo.'); return; }
+    if (mensajeOk) setAviso(typeof mensajeOk === 'function' ? mensajeOk(r) : mensajeOk);
+    if (despues) despues(r);
+  };
+  const mensajes = (
+    <>
+      {error && <div data-testid="nv-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {aviso && <div data-testid="nv-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
+    </>
+  );
+
+  const calc = nivelDeCuestionario(resp);
+  const ptNum = parseFloat(String(ptVal).replace(',', '.'));
+  const ptOk = ptVal !== '' && !isNaN(ptNum) && ptNum >= 0 && ptNum <= 7;
+  const cerrarForm = () => { setModo(''); setPtVal(''); setResp(nvRespVacias()); };
+
+  const miNivel = (
+    <div className="space-y-2">
+      <div data-testid="nv-actual" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1">
+        {yo ? (
+          <>
+            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 block">Tu nivel</span>
+            <span data-testid="nv-actual-valor" className="text-3xl font-black text-stone-900 block">{nvTexto(yo.declarado)}</span>
+            <span className="text-[11px] text-stone-500 block">Lo indicaste {nvOrigenTexto(yo.origen)}{yo.fecha ? ` el ${String(yo.fecha).slice(0, 10).split('-').reverse().join('/')}` : ''}.</span>
+          </>
+        ) : (
+          <>
+            <span className="text-sm font-black text-stone-900 block">Indica tu nivel</span>
+            <span className="text-[11px] text-stone-600 block">Lo usamos para proponerte partidos y rankings con gente de tu nivel. Puedes escribir tu nivel de Playtomic o contestar un cuestionario corto.</span>
+          </>
+        )}
+        <span className="text-[10px] text-stone-500 block">Los gestores del club pueden ajustarlo después de verte jugar. Puedes cambiar el tuyo una vez al día y cada cambio se les avisa.</span>
+      </div>
+      {!modo && (
+        <div className="flex flex-wrap gap-1.5">
+          <button data-testid="nv-modo-pt" onClick={() => { setModo('pt'); setError(''); setAviso(''); }} className={primario}>{yo ? 'Cambiar con mi nivel de Playtomic' : 'Tengo nivel de Playtomic'}</button>
+          <button data-testid="nv-modo-cq" onClick={() => { setModo('cq'); setError(''); setAviso(''); }} className={primario}>{yo ? 'Rehacer el cuestionario' : 'Hacer el cuestionario'}</button>
+          {primeraVez && !yo && <button data-testid="nv-ahora-no" onClick={onBack} className={neutro}>Ahora no</button>}
+        </div>
+      )}
+      {modo === 'pt' && (
+        <div data-testid="nv-form-pt" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1.5">
+          <label className="text-[10px] font-bold text-stone-500 block">Tu nivel de Playtomic (de 0 a 7)
+            <input data-testid="nv-playtomic" type="text" inputMode="decimal" maxLength={4} value={ptVal} onChange={ev => setPtVal(ev.target.value)} placeholder="Ej. 3.5" className={input} />
+          </label>
+          <span className="text-[10px] text-stone-500 block">Lo encuentras en tu perfil de la app de Playtomic. Un gestor lo contrastará cuando te vea jugar.</span>
+          <div className="flex gap-1.5">
+            <button disabled={ocupado || !ptOk} data-testid="nv-guardar-pt" onClick={() => ejecutar('pt', 'DECLARAR_NIVEL', { origen: 'PLAYTOMIC', nivel: Math.round(ptNum * 10) / 10 }, r => `Nivel guardado: ${nvTexto(r.nivel)}`, cerrarForm)} className={primario}>{ocupado ? 'Guardando…' : 'Guardar mi nivel'}</button>
+            <button disabled={ocupado} onClick={cerrarForm} className={neutro}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {modo === 'cq' && (
+        <div data-testid="nv-form-cq" className="space-y-2">
+          {NV_PREGUNTAS.map((q, i) => (
+            <div key={i} data-testid={`nv-q${i}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+              <span className="text-xs font-black text-stone-800 block">{i + 1}. {q.t}</span>
+              {q.o.map((txt, j) => {
+                const marcado = q.multi ? resp[i].includes(j) : resp[i] === j;
+                return (
+                  <label key={j} className={`flex items-center gap-2 text-[11px] rounded-lg px-2 py-1.5 border ${marcado ? 'bg-[#eef2f6] border-[#9fb4c7] font-bold text-stone-800' : 'bg-white border-stone-200 text-stone-600'}`}>
+                    <input data-testid={`nv-q${i}-${j}`} type={q.multi ? 'checkbox' : 'radio'} name={`nvq${i}`} checked={marcado}
+                      onChange={() => setResp(prev => prev.map((x, k) => (k !== i ? x : q.multi ? (x.includes(j) ? x.filter(y => y !== j) : [...x, j].sort((a, b) => a - b)) : j)))} />
+                    {txt}
+                  </label>
+                );
+              })}
+            </div>
+          ))}
+          <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <span data-testid="nv-preview" className="text-xs font-black text-stone-800 block">{calc ? `Nivel estimado: ${nvTexto(calc.nivel)}` : 'Contesta todas las preguntas para ver tu nivel.'}</span>
+            <span className="text-[10px] text-stone-500 block">El cuestionario nunca da más de 5,5: los niveles superiores los fija tu nivel de Playtomic o la valoración del club.</span>
+            <div className="flex gap-1.5">
+              <button disabled={ocupado || !calc} data-testid="nv-guardar-cq" onClick={() => ejecutar('cq', 'DECLARAR_NIVEL', { origen: 'CUESTIONARIO', respuestas: resp }, r => `Nivel guardado: ${nvTexto(r.nivel)}`, cerrarForm)} className={primario}>{ocupado ? 'Guardando…' : 'Guardar mi nivel'}</button>
+              <button disabled={ocupado} onClick={cerrarForm} className={neutro}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  // ---- gestor: jugadores y niveles ----
+  const lista = ((datos && datos.gestor) || []).slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  const cuentas = { todos: lista.length, sin: nvSinValorar(datos).length, rev: nvPorRevisar(datos).length, sinDecl: lista.filter(j => j.declarado === null).length };
+  const visibles = lista.filter(j => filtro === 'sin' ? (j.valorado === null) : filtro === 'rev' ? j.revisar : filtro === 'sinDecl' ? j.declarado === null : true);
+  const FILTROS = [['todos', 'Todos'], ['rev', 'Por revisar'], ['sin', 'Sin valorar'], ['sinDecl', 'Sin nivel declarado']];
+  const valorDe = j => (edit[j.id] && edit[j.id].nivel !== undefined ? edit[j.id].nivel : (j.valorado !== null ? String(j.valorado) : (j.declarado !== null ? String(j.declarado) : '')));
+  const notaDe = j => (edit[j.id] && edit[j.id].nota !== undefined ? edit[j.id].nota : (j.nota || ''));
+  const gestorVista = (
+    <div className="space-y-2" data-testid="nv-gestor">
+      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+        <span className="text-[11px] text-stone-600 block">Tu valoración es <b>oculta</b>: los jugadores no la ven. Si existe, es la que se usa para filtrar avisos y convocatorias, repartir divisiones y emparejar; si no, se usa el nivel que declara el jugador.</span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {FILTROS.map(([k, txt]) => (
+          <button key={k} data-testid={`nv-filtro-${k}`} onClick={() => setFiltro(k)} className={`${btn} ${filtro === k ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>{txt} ({cuentas[k]})</button>
+        ))}
+      </div>
+      {visibles.length === 0 && <div data-testid="nv-vacio" className="bg-white border border-stone-200 rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">No hay jugadores en este filtro.</div>}
+      {visibles.map(j => {
+        const dif = nvDiferencia(j);
+        const nuevoVal = parseFloat(String(valorDe(j)).replace(',', '.'));
+        const valOk = !isNaN(nuevoVal) && nuevoVal >= 0 && nuevoVal <= 7;
+        return (
+          <div key={j.id} data-testid={`nv-fila-${j.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black text-stone-800 truncate">{j.nombre}</span>
+              {j.revisar && <span data-testid={`nv-revisar-${j.id}`} className="text-[10px] font-black rounded-full px-2 py-0.5 bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9]">Ha cambiado su nivel</span>}
+            </span>
+            <span className="text-[11px] text-stone-500 block" data-testid={`nv-decl-${j.id}`}>
+              Declara: <b>{nvTexto(j.declarado)}</b>{j.origen ? ` (${j.origen === 'PLAYTOMIC' ? 'Playtomic' : 'cuestionario'})` : ''} · Tu valoración: <b>{nvTexto(j.valorado)}</b>
+              {dif !== null && Math.abs(dif) >= 0.8 && <span className="text-[#6b3f29] font-bold"> · diferencia {dif > 0 ? '+' : ''}{dif.toFixed(1)}</span>}
+            </span>
+            <div className="grid grid-cols-[5rem_1fr] gap-1.5">
+              <input data-testid={`nv-val-${j.id}`} type="text" inputMode="decimal" maxLength={4} value={valorDe(j)} onChange={ev => setEdit(p => ({ ...p, [j.id]: { ...(p[j.id] || {}), nivel: ev.target.value } }))} className={input} />
+              <input data-testid={`nv-nota-${j.id}`} value={notaDe(j)} maxLength={120} placeholder="Nota privada (opcional)" onChange={ev => setEdit(p => ({ ...p, [j.id]: { ...(p[j.id] || {}), nota: ev.target.value } }))} className={input} />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button disabled={ocupado || !valOk} data-testid={`nv-guardar-${j.id}`} onClick={() => ejecutar(`v-${j.id}`, 'VALORAR_NIVEL', { idJugador: j.id, nivel: Math.round(nuevoVal * 10) / 10, nota: notaDe(j) }, `Valoración de ${j.nombre} guardada.`, () => setEdit(p => { const q = { ...p }; delete q[j.id]; return q; }))} className={primario}>Guardar valoración</button>
+              {j.revisar && <button disabled={ocupado} data-testid={`nv-mantener-${j.id}`} onClick={() => ejecutar(`m-${j.id}`, 'VALORAR_NIVEL', { idJugador: j.id, mantener: true }, 'Marcado como revisado.')} className={neutro}>Mantener y marcar revisado</button>}
+              {j.valorado !== null && <button disabled={ocupado} data-testid={`nv-quitar-${j.id}`} onClick={() => ejecutar(`q-${j.id}`, 'VALORAR_NIVEL', { idJugador: j.id, quitar: true }, 'Valoración quitada.')} className={peligro}>Quitar valoración</button>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  // ---- gestor: propuestas de revisión (sugerencias a partir de los datos de la app) ----
+  const propuestas = nvPropuestasDe(datos);
+  const revVista = (
+    <div className="space-y-2" data-testid="nv-revisiones">
+      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+        <span className="text-[11px] text-stone-600 block">La app compara lo que ve (resultados frente al nivel de los rivales, posición en la división, química de pareja y la diferencia con lo que declara el jugador) con el nivel que tiene cada uno. Son <b>sugerencias</b>: aplicas, ajustas a mano o descartas. Los resultados de partidos de equipo se muestran solo como dato, con el puesto del cuadro en que se ganó o perdió: el rival es de otro club y no cambian la sugerencia. Quien solo tiene datos de equipo (4 partidos o más) también sale, sin sugerencia, para que lo revises tú.</span>
+      </div>
+      {propuestas.length === 0 && <div data-testid="nv-rev-vacio" className="bg-white border border-stone-200 rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">Ahora mismo no hay nada que revisar.</div>}
+      {propuestas.map(pr => (
+        <div key={pr.id} data-testid={`nv-prop-${pr.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <span className="flex items-center justify-between gap-2">
+            <span className="text-xs font-black text-stone-800 truncate">{pr.nombre}</span>
+            <span data-testid={`nv-prop-sug-${pr.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 shrink-0 ${pr.direccion === 'SUBIR' ? 'bg-[#eef4f0] text-[#2f5d50]' : pr.direccion === 'BAJAR' ? 'bg-[#fbeee6] text-[#6b3f29]' : 'bg-stone-100 text-stone-600'}`}>
+              {pr.sugerido !== null && pr.sugerido !== undefined ? `${nvTexto(pr.actual)} → ${nvTexto(pr.sugerido)}` : `Nivel ${nvTexto(pr.actual)} · a revisar`}
+            </span>
+          </span>
+          <ul className="space-y-0.5">
+            {(pr.motivos || []).map((m, i) => <li key={i} data-testid={`nv-prop-motivo-${pr.id}-${i}`} className="text-[11px] text-stone-600">• {m.texto}</li>)}
+          </ul>
+          {(() => { const eq = nvResumenEquipo(pr.equipo); return eq ? (
+            <div data-testid={`nv-prop-equipo-${pr.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-0.5">
+              <span className="text-[10px] font-black text-stone-700 block">{eq.titulo} <span className="font-semibold text-stone-400">· solo informativo</span></span>
+              <span data-testid={`nv-prop-equipo-pos-${pr.id}`} className="text-[10px] font-bold text-stone-600 block">{eq.posiciones.map(x => x.texto).join('  ·  ')}</span>
+              {eq.ultimos.map(u => <span key={u.clave} data-testid={`nv-prop-equipo-ult-${pr.id}-${u.clave}`} className="text-[10px] text-stone-500 block">{u.ganado ? '✓' : '✗'} {u.texto}</span>)}
+            </div>) : null; })()}
+          {pr.contradictorio && <span data-testid={`nv-prop-contradictorio-${pr.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Las señales se contradicen: decide tú.</span>}
+          <div className="flex flex-wrap gap-1.5">
+            {pr.sugerido !== null && pr.sugerido !== undefined && <button disabled={ocupado} data-testid={`nv-prop-aplicar-${pr.id}`} onClick={() => ejecutar(`pa-${pr.id}`, 'VALORAR_NIVEL', { idJugador: pr.id, nivel: pr.sugerido, nota: 'Ajuste propuesto por la app' }, `Valoración de ${pr.nombre} actualizada a ${nvTexto(pr.sugerido)}.`)} className={primario}>Aplicar {nvTexto(pr.sugerido)}</button>}
+            <button disabled={ocupado} data-testid={`nv-prop-manual-${pr.id}`} onClick={() => { setFiltro('todos'); setTab('jug'); setError(''); setAviso(''); }} className={neutro}>Valorar a mano</button>
+            <button disabled={ocupado} data-testid={`nv-prop-descartar-${pr.id}`} onClick={() => ejecutar(`pd-${pr.id}`, 'DESCARTAR_PROPUESTA_NIVEL', { idJugador: pr.id }, `Propuesta de ${pr.nombre} descartada. Volverá a salir si hay datos nuevos.`)} className={neutro}>Descartar</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="space-y-3" data-testid="pantalla-nivel">
+      <CabeceraPantalla onBack={onBack} titulo="📊 Nivel" tituloAtras="Volver al inicio" />
+      {esGestor && (
+        <div className="flex gap-1.5">
+          <button data-testid="nv-tab-mi" onClick={() => { setTab('mi'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'mi' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Mi nivel</button>
+          <button data-testid="nv-tab-jug" onClick={() => { setTab('jug'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'jug' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Jugadores y niveles{cuentas.rev > 0 ? ` (${cuentas.rev})` : ''}</button>
+          <button data-testid="nv-tab-rev" onClick={() => { setTab('rev'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'rev' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Revisiones{propuestas.length > 0 ? ` (${propuestas.length})` : ''}</button>
+        </div>
+      )}
+      {mensajes}
+      {tab === 'rev' && esGestor ? revVista : tab === 'jug' && esGestor ? gestorVista : miNivel}
+    </div>
+  );
+}
+
+// INICIO DE LA EDICIÓN CLUB: «lo siguiente» arriba, un panel por módulos y lo pendiente de ti abajo.
+// Cada módulo nuevo del club (equipos, ranking interno…) añadirá aquí su casilla.
+function InicioClub({ currentUser, matches, datosComp, pendingAlerts = [], convocatoriasAbiertas = 0, equiposInfo = { detalle: 'Propón o únete a uno', aviso: false }, rankingsInfo = { detalle: 'Aún no hay rankings', aviso: false }, torneosDisponible = false, misTorneos = 0, puedeCrearTorneos = false, torneosInfo = null, esGestor = false, miResumen = null, onNavigate, onOpenMatch, onProponer }) {
+  const proximos = useMemo(() => proximosPartidosJugador(matches, currentUser), [matches, currentUser]);
+  const siguiente = proximos[0] || null;
+  const activas = datosComp ? (datosComp.competiciones || []).filter(c => c.estado === 'ACTIVA').length : 0;
+  const saludo = (() => {
+    const h = new Date().getHours();
+    if (h < 13) return 'Buenos días';
+    if (h < 20) return 'Buenas tardes';
+    return 'Buenas noches';
+  })();
+  const primerNombre = (p) => String(p.name || '').trim().split(' ')[0];
+  const Casilla = ({ id, icono, titulo, detalle, destino }) => (
+    <button data-testid={`modulo-${id}`} onClick={() => onNavigate(destino)} className="bg-white border border-stone-200 rounded-2xl p-3 text-left hover:bg-stone-50 transition shadow-xs">
+      <span className="text-xl block mb-1">{icono}</span>
+      <span className="text-[12px] font-black text-stone-800 block">{titulo}</span>
+      <span className="text-[10px] text-stone-500 font-semibold block mt-0.5">{detalle}</span>
+    </button>
+  );
+  return (
+    <div className="space-y-3" data-testid="inicio-club">
+      <div className="bg-gradient-to-r from-[#2c4a66] to-[#2c4a66] rounded-3xl p-5 text-white shadow-md">
+        <p className="text-xs font-bold opacity-80">{saludo},</p>
+        <h2 className="text-xl font-black">{(currentUser?.name || 'Jugador').split(' ')[0]} 👋</h2>
+      </div>
+
+      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2" data-testid="club-lo-siguiente">
+        <span className="font-black text-stone-900 text-xs block">⏭️ Lo siguiente</span>
+        {siguiente ? (
+          <button onClick={() => onOpenMatch(siguiente.match.id)} className="w-full text-left bg-[#eef2f6] hover:bg-[#e4eaf1] transition rounded-xl p-3 flex items-center justify-between gap-2">
+            <span className="min-w-0">
+              <span className="font-black text-[#2c4a66] text-xs block truncate">
+                {siguiente.estado === 'EN JUEGO' && <span className="mr-1.5 px-1.5 py-0.5 rounded-full bg-[#fbeee6] text-[#6b3f29] text-[9px] font-black align-middle">EN JUEGO</span>}
+                {fechaCompleta(siguiente.match.date, siguiente.match.fechaISO)}
+              </span>
+              <span className="text-[11px] text-stone-600 block truncate">{(siguiente.match.players || []).map(primerNombre).filter(Boolean).join(', ') || 'Sin jugadores apuntados'}</span>
+              {proximos.length > 1 && <span className="text-[10px] text-stone-500 font-bold block">y {proximos.length - 1} {proximos.length - 1 === 1 ? 'partido más' : 'partidos más'}</span>}
+            </span>
+            <span className="text-[#2c4a66] font-black shrink-0">→</span>
+          </button>
+        ) : (
+          <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-3 text-center space-y-1.5">
+            <span className="text-[11px] font-bold text-[#6b4d1c] block">No tienes ningún partido próximo</span>
+            <button onClick={() => onProponer()} className="text-[10px] font-black text-[#6b4d1c] underline">Proponer un partido</button>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2" data-testid="club-modulos">
+        <Casilla id="liga" icono="🏆" titulo="Clasificación" detalle={activas > 0 ? `${activas} ${activas === 1 ? 'competición activa' : 'competiciones activas'}` : 'Ligas y rankings'} destino="liga" />
+        <button data-testid="modulo-equipos" onClick={() => onNavigate('equipos')} className={`rounded-2xl p-3 text-left transition shadow-xs border ${equiposInfo.aviso ? 'bg-[#faf3e7] border-[#efd9a9] hover:bg-[#f7ecd7]' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+          <span className="text-xl block mb-1">👥</span>
+          <span className="text-[12px] font-black text-stone-800 block">Equipos</span>
+          <span className={`text-[10px] font-semibold block mt-0.5 ${equiposInfo.aviso ? 'text-[#6b4d1c]' : 'text-stone-500'}`}>{equiposInfo.detalle}</span>
+        </button>
+        <button data-testid="modulo-rankings" onClick={() => onNavigate('rankings')} className={`rounded-2xl p-3 text-left transition shadow-xs border ${rankingsInfo.aviso ? 'bg-[#faf3e7] border-[#efd9a9] hover:bg-[#f7ecd7]' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+          <span className="text-xl block mb-1">🏅</span>
+          <span className="text-[12px] font-black text-stone-800 block">Rankings</span>
+          <span data-testid="modulo-rankings-detalle" className={`text-[10px] font-semibold block mt-0.5 ${rankingsInfo.aviso ? 'text-[#6b4d1c]' : 'text-stone-500'}`}>{rankingsInfo.detalle}</span>
+        </button>
+        <Casilla id="partidos" icono="🎾" titulo="Partidos" detalle="Amistosos" destino="partidos" />
+        <Casilla id="pachanga" icono="🙌" titulo="Pachanga" detalle={convocatoriasAbiertas > 0 ? `${convocatoriasAbiertas} ${convocatoriasAbiertas === 1 ? 'propuesta abierta' : 'propuestas abiertas'}` : 'Propón un partido'} destino="pachanga" />
+        {torneosDisponible ? (
+          <Casilla id="torneos" icono={<PadelRacketsIcon size="1.25em" />} titulo="Torneos" detalle={torneosInfo ? torneosInfo.detalle : (misTorneos > 0 ? `${misTorneos} ${misTorneos === 1 ? 'tuyo' : 'tuyos'}` : (puedeCrearTorneos ? 'Crea el primero' : 'Sin torneos'))} destino="torneos" />
+        ) : (
+          <div data-testid="modulo-torneos-bloqueado" className="bg-stone-100 border border-stone-200 rounded-2xl p-3 opacity-80">
+            <span className="text-xl block mb-1">🔒</span>
+            <span className="text-[12px] font-black text-stone-500 block">Torneos</span>
+            <span className="text-[10px] text-stone-500 font-semibold block mt-0.5">No activado para tu usuario</span>
+          </div>
+        )}
+      </div>
+
+      {pendingAlerts.length > 0 && (
+        <button onClick={() => onNavigate('avisos')} className="w-full bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-2xl p-3 flex items-center justify-between gap-2" data-testid="club-pendiente">
+          <span className="text-xs font-bold">🔔 Pendiente de ti: {pendingAlerts.length} {pendingAlerts.length === 1 ? 'aviso' : 'avisos'}</span>
+          <span className="text-[#d9b97c]">→</span>
+        </button>
+      )}
+
+      <TarjetaClubInicio currentUser={currentUser} matches={matches} datosComp={datosComp} onNavigate={onNavigate} esGestor={esGestor} miResumen={miResumen} />
+    </div>
+  );
+}
+
+function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, pendingAlerts, convocatoriasAbiertas = 0, onNavigate, onOpenMatch, onProponer, datosComp = null, eventosPendientes = [], onAbrirEvento = () => {}, miResumen = null }) {
   // NUEVO: "Estadísticas individuales" del Home — semanas sin jugar / sin ganar-perder / sin
   // cena, calculadas sobre Liga + Amistosos + Torneos (alcance "Todo", a petición de Marcos).
   const rachas = useMemo(
-    () => calcularRachasSemanales(currentUser, matches, activeTournaments, allDinnerGuests),
-    [currentUser, matches, activeTournaments, allDinnerGuests]
+    () => calcularRachasSemanales(currentUser, matches, activeTournaments, allDinnerGuests, miResumen),
+    [currentUser, matches, activeTournaments, allDinnerGuests, miResumen]
   );
 
   const resumen = useMemo(() => {
@@ -3387,7 +5598,6 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
         </div>
       )}
 
-      {EDICION_CLUB && <TarjetaClubInicio currentUser={currentUser} matches={matches} datosComp={datosComp} onNavigate={onNavigate} />}
 
       <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
@@ -3435,7 +5645,9 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
 }
 
 // Inicio de la edición club: mis números (PJ/PG/PP de todos mis partidos) y acceso a la clasificación.
-function resumenPersonalClub(matches, currentUser) {
+function resumenPersonalClub(matches, currentUser, resumenSrv = null) {
+  // Historial a petición: el servidor cuenta partidos jugados y ganados sobre todo el historial.
+  if (resumenSrv && Number.isFinite(resumenSrv.pj) && Number.isFinite(resumenSrv.pg)) return { pj: resumenSrv.pj, pg: resumenSrv.pg, pp: resumenSrv.pj - resumenSrv.pg };
   const yo = normalizeName(currentUser?.name || '');
   let pj = 0, pg = 0;
   (matches || []).forEach(m => {
@@ -3448,10 +5660,10 @@ function resumenPersonalClub(matches, currentUser) {
   return { pj, pg, pp: pj - pg };
 }
 
-function TarjetaClubInicio({ currentUser, matches, datosComp, onNavigate }) {
-  const r = resumenPersonalClub(matches, currentUser);
+function TarjetaClubInicio({ currentUser, matches, datosComp, onNavigate, esGestor = false, miResumen = null }) {
+  const r = resumenPersonalClub(matches, currentUser, miResumen);
   const porConfirmar = datosComp ? partidosPorConfirmarComp(datosComp, currentUser.id).length : 0;
-  const disputas = datosComp && currentUser.id === ADMIN_PLAYER_ID ? disputasPendientesComp(datosComp).length : 0;
+  const disputas = datosComp && esGestor ? disputasPendientesComp(datosComp).length : 0;
   const activas = datosComp ? (datosComp.competiciones || []).filter(c => c.estado === 'ACTIVA').length : 0;
   return (
     <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5" data-testid="tarjeta-club">
@@ -3596,7 +5808,7 @@ function competitividadPartido(score) {
 const PUNTOS_IGUALDAD = { MUY_IGUALADO: 1, NORMAL: 0.5, DESNIVELADO: 0 };
 const PUNTOS_VALORACION = { ME_GUSTO: 1, NORMAL: 0, NO_ME_GUSTO: -1 };
 
-function calcularRecomendaciones({ yo, players, matches, misValoraciones, filtros }) {
+function calcularRecomendaciones({ yo, players, matches, misValoraciones, filtros, historiaSrv = null }) {
   const vacio = { lista: [], porId: {}, excluidos: {} };
   if (!yo) return vacio;
   const miFicha = (players || []).find(p => p.id === yo.id) || yo;
@@ -3608,7 +5820,21 @@ function calcularRecomendaciones({ yo, players, matches, misValoraciones, filtro
 
   // Historia compartida (partidos terminados en los que jugamos los dos)
   const historia = {};
-  (matches || []).forEach(m => {
+  if (historiaSrv) {
+    // Historial a petición: el servidor la calcula sobre TODO el historial. Por cada persona contra la que has jugado:
+    // [partido, igualdad del marcador]; aquí solo se mezcla con tu valoración de cada partido (igual que antes).
+    Object.keys(historiaSrv).forEach(id => {
+      const rivales = historiaSrv[id] || [];
+      const h = { juntos: 0, rival: 0, senalesRival: [] };
+      (rivales || []).forEach(([idPartido, comp]) => {
+        h.rival += 1;
+        const senales = [comp, igualdadPartido[idPartido]].filter(v => typeof v === 'number');
+        if (senales.length) h.senalesRival.push(senales.reduce((a, b) => a + b, 0) / senales.length);
+      });
+      historia[id] = h;
+    });
+  }
+  (historiaSrv ? [] : (matches || [])).forEach(m => {
     if (m.status !== 'FINALIZADO') return;
     const jugadores = m.players || [];
     const yoEnPartido = jugadores.find(p => p.id === yo.id);
@@ -4769,11 +6995,577 @@ function GestorAtras() {
   );
 }
 
+// Panel del administrador GENERAL (edición club): nombrar administradores del club y decidir qué funciones
+// tiene cada usuario (a todos, a ninguno o uno por uno). El administrador general siempre las tiene todas.
+function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onGuardarRol }) {
+  const [abierta, setAbierta] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [confirmar, setConfirmar] = useState('');
+  const [idNuevoAdmin, setIdNuevoAdmin] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const ap = adminPermisos;
+  const jugadores = [...players]
+    .filter(p => p.group !== 'torneo' && p.estadoAprobacion === 'APROBADO' && p.id !== ADMIN_PLAYER_ID)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+  const adminsClub = new Set(((ap && ap.adminsClub) || []).map(x => String(x).toLowerCase()));
+  const nombreDe = id => (players.find(p => String(p.id).toLowerCase() === String(id).toLowerCase()) || {}).name || id;
+  const candidatos = jugadores.filter(p => !adminsClub.has(String(p.id).toLowerCase()));
+  const lanzar = async (fn) => { setOcupado(true); try { await fn(); } finally { setOcupado(false); } };
+  if (!ap) {
+    return (
+      <div data-testid="panel-funciones" className="bg-white rounded-2xl border border-stone-200 p-4">
+        <h3 className="text-sm font-black text-stone-800">🎛️ Funciones por usuario</h3>
+        <p className="text-xs text-stone-400 mt-1">Cargando permisos…</p>
+      </div>
+    );
+  }
+  const q = busqueda.trim().toLowerCase();
+  return (
+    <div className="space-y-3" data-testid="panel-funciones">
+      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+        <div>
+          <h3 className="text-sm font-black text-stone-800">👥 Administradores del club</h3>
+          <p className="text-[11px] text-stone-500 mt-0.5">Pueden validar altas, restablecer PINs, crear ligas y resolver resultados. No pueden cambiar las funciones de nadie.</p>
+        </div>
+        {adminsClub.size === 0 ? (
+          <p className="text-xs text-stone-400">Todavía no hay ninguno.</p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {[...adminsClub].map(id => (
+              <span key={id} data-testid="admin-club-chip" className="inline-flex items-center gap-1 bg-[#eef2f6] text-[#2c4a66] text-[11px] font-bold px-2.5 py-1 rounded-full">
+                {nombreDe(id)}
+                <button disabled={ocupado} onClick={() => lanzar(() => onGuardarRol(id, false))} className="font-black disabled:opacity-50" title="Quitar">✕</button>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex gap-1.5">
+          <select data-testid="nuevo-admin-select" value={idNuevoAdmin} onChange={e => setIdNuevoAdmin(e.target.value)} className="flex-1 min-w-0 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+            <option value="">Elige a quién nombrar…</option>
+            {candidatos.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button
+            data-testid="nuevo-admin-btn"
+            disabled={!idNuevoAdmin || ocupado}
+            onClick={() => lanzar(async () => { await onGuardarRol(idNuevoAdmin, true); setIdNuevoAdmin(''); })}
+            className="shrink-0 px-3 py-1.5 bg-[#2c4a66] text-white rounded-lg text-xs font-bold disabled:opacity-40"
+          >Nombrar</button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+        <div>
+          <h3 className="text-sm font-black text-stone-800">🎛️ Funciones por usuario</h3>
+          <p className="text-[11px] text-stone-500 mt-0.5">Actívalas a todos, a ninguno o elige usuarios uno por uno. Tú las tienes siempre.</p>
+        </div>
+        {FUNCIONES_CLUB.map(f => {
+          const porDefecto = Boolean(ap.defaults && ap.defaults[f.clave]);
+          const excepciones = jugadores.filter(p => valorFuncionPanel(ap, p.id, f.clave) !== porDefecto).length;
+          const activos = jugadores.filter(p => valorFuncionPanel(ap, p.id, f.clave)).length;
+          const estado = porDefecto
+            ? (excepciones === 0 ? 'Activada para todos' : `Activada para todos salvo ${excepciones}`)
+            : (excepciones === 0 ? 'Desactivada para todos' : `Activada solo para ${excepciones}`);
+          const claveConf = (alc) => `${f.clave}:${alc}`;
+          const botonLote = (alc, etiqueta, estilo) => (confirmar === claveConf(alc) ? (
+            <span className="flex gap-1">
+              <button disabled={ocupado} onClick={() => lanzar(async () => { await onGuardarFuncion({ funcion: f.clave, alcance: alc }); setConfirmar(''); })} className="px-2.5 py-1.5 bg-[#2f5d50] text-white rounded-lg text-[11px] font-bold disabled:opacity-50" data-testid={`confirmar-${f.clave}-${alc}`}>Sí, {etiqueta.toLowerCase()}</button>
+              <button onClick={() => setConfirmar('')} className="px-2 py-1.5 bg-stone-200 text-stone-700 rounded-lg text-[11px] font-bold">No</button>
+            </span>
+          ) : (
+            <button disabled={ocupado} onClick={() => setConfirmar(claveConf(alc))} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50 ${estilo}`} data-testid={`lote-${f.clave}-${alc}`}>{etiqueta}</button>
+          ));
+          return (
+            <div key={f.clave} data-testid={`funcion-${f.clave}`} className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2">
+              <div className="flex items-start gap-2">
+                <span className="text-xl shrink-0">{f.icono}</span>
+                <div className="min-w-0">
+                  <span className="font-black text-stone-800 text-xs block">{f.nombre}</span>
+                  <span className="text-[11px] text-stone-500 block">{f.desc}</span>
+                  <span data-testid={`estado-${f.clave}`} className={`text-[11px] font-black block mt-1 ${porDefecto ? 'text-[#2f5d50]' : 'text-[#6b4d1c]'}`}>{estado}</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {botonLote('TODOS', 'A todos', 'bg-[#2f5d50] text-white')}
+                {botonLote('NINGUNO', 'A ninguno', 'bg-stone-300 text-stone-800')}
+                <button onClick={() => { setAbierta(abierta === f.clave ? '' : f.clave); setBusqueda(''); setConfirmar(''); }} className="px-2.5 py-1.5 bg-white border border-stone-300 text-stone-700 rounded-lg text-[11px] font-bold" data-testid={`elegir-${f.clave}`}>
+                  {abierta === f.clave ? 'Cerrar lista' : `Elegir usuarios (${activos})`}
+                </button>
+              </div>
+              {abierta === f.clave && (
+                <div className="space-y-1.5 pt-1">
+                  <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por nombre…" className="w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+                  <div className="max-h-64 overflow-y-auto space-y-1">
+                    {jugadores.filter(p => !q || String(p.name).toLowerCase().includes(q)).map(p => {
+                      const on = valorFuncionPanel(ap, p.id, f.clave);
+                      return (
+                        <div key={p.id} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-stone-200 px-2.5 py-1.5">
+                          <span className="text-xs font-bold text-stone-800 truncate">{p.name}{adminsClub.has(String(p.id).toLowerCase()) ? ' · admin' : ''}</span>
+                          <button
+                            data-testid={`toggle-${f.clave}-${p.id}`}
+                            disabled={ocupado}
+                            onClick={() => lanzar(() => onGuardarFuncion({ funcion: f.clave, alcance: 'USUARIOS', ids: [p.id], valor: !on }))}
+                            className={`shrink-0 w-11 h-6 rounded-full transition relative disabled:opacity-50 ${on ? 'bg-[#a9c4ad]' : 'bg-stone-300'}`}
+                            aria-pressed={on}
+                          >
+                            <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition" style={{ left: on ? '22px' : '2px' }} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// CAPACIDAD Y MIGRACIÓN (solo club, en Administración)
+// Convierte las métricas diarias del servidor (hoja SYS_METRICAS + contador de hoy) en una respuesta a esta pregunta:
+// "¿cabría la app en una base de datos gratuita, y cuánto margen tendría?". Cada opción se compara con SUS límites gratuitos.
+// Los límites son los publicados por cada proveedor, leídos el 2026-12-12. Cambian: revísalos antes de decidir (campo "fuente").
+// Lo que NO se pudo comprobar está en "sinVerificar" y se enseña tal cual, sin darlo por bueno.
+// ============================================================================
+const CAP_KB = 1024;
+const CAP_MB = 1024 * 1024;
+const CAP_GB = 1024 * 1024 * 1024;
+const CAP_BYTES_POR_CELDA = 12; // SUPUESTO: bytes medios por celda al pasarla a una base de datos (se enseña como estimación)
+const CAP_CUBOS_SERV = [250, 500, 1000, 2000, 4000, 8000];
+const CAP_CUBOS_CPU = [10, 50, 100, 250, 500, 1000];
+const CAP_CUBOS_LOCK = [0, 100, 500, 2000, 10000, 20000];
+const CAP_DIAS_MES = 30;
+const CAP_DIAS_FIABLE = 7;
+const CAP_VERDE = 50;
+const CAP_AMBAR = 80;
+const LIMITES_GRATIS = {
+  verificado: '2026-12-12',
+  opciones: [
+    {
+      id: 'supabase', nombre: 'Supabase (plan gratis)', fuente: 'supabase.com/pricing',
+      limites: [
+        { m: 'bytesMes', etiqueta: 'Datos que salen al mes', limite: 5 * CAP_GB, unidad: 'bytes', escala: true },
+        { m: 'bdBytes', etiqueta: 'Tamaño de la base de datos', limite: 500 * CAP_MB, unidad: 'bytes', escala: false }
+      ],
+      avisos: ['Se pausa tras 1 semana sin actividad.', 'Sin copias de seguridad automáticas en el plan gratis.'],
+      sinVerificar: ['Nº máximo de conexiones a la base de datos (no aparece en la página de precios).']
+    },
+    {
+      id: 'neon', nombre: 'Neon (plan gratis)', fuente: 'neon.com/docs/introduction/free-plan',
+      limites: [
+        { m: 'bytesMes', etiqueta: 'Datos que salen al mes', limite: 5 * CAP_GB, unidad: 'bytes', escala: true },
+        { m: 'bdBytes', etiqueta: 'Tamaño de la base de datos', limite: 1 * CAP_GB, unidad: 'bytes', escala: false }
+      ],
+      avisos: ['Se duerme a los 5 min sin uso (el primer acceso tarda más).', 'Si se pasa del límite de datos, el servicio se suspende.'],
+      sinVerificar: ['Horas de cómputo (100 h/mes): depende del uso de la base y no se puede medir desde aquí.', 'Límite de conexiones.']
+    },
+    {
+      id: 'turso', nombre: 'Turso (plan gratis)', fuente: 'turso.tech/pricing',
+      limites: [
+        { m: 'filasLeidasMes', etiqueta: 'Filas leídas al mes', limite: 500e6, unidad: 'n', escala: true },
+        { m: 'filasEscritasMes', etiqueta: 'Filas escritas al mes', limite: 10e6, unidad: 'n', escala: true },
+        { m: 'bdBytes', etiqueta: 'Tamaño de la base de datos', limite: 5 * CAP_GB, unidad: 'bytes', escala: false }
+      ],
+      avisos: ['Sin sobrecostes: si se supera un límite, la base se BLOQUEA.'],
+      sinVerificar: ['Hay quien dice que Turso ha cambiado de manos; la página oficial no lo confirma.']
+    },
+    {
+      id: 'd1', nombre: 'Cloudflare D1 (plan gratis)', fuente: 'developers.cloudflare.com/d1/platform/pricing',
+      limites: [
+        { m: 'filasLeidasDia', etiqueta: 'Filas leídas en el peor día', limite: 5e6, unidad: 'n', escala: true },
+        { m: 'filasEscritasDia', etiqueta: 'Filas escritas en el peor día', limite: 100e3, unidad: 'n', escala: true },
+        { m: 'bdBytes', etiqueta: 'Tamaño de la base de datos', limite: 500 * CAP_MB, unidad: 'bytes', escala: false }
+      ],
+      avisos: ['Desde 2026-09-01, al pasar el límite diario las consultas FALLAN hasta las 00:00 UTC.'],
+      sinVerificar: []
+    },
+    {
+      id: 'workers', nombre: 'Cloudflare Workers (plan gratis)', fuente: 'developers.cloudflare.com/workers/platform/limits',
+      limites: [
+        { m: 'reqDia', etiqueta: 'Peticiones en el peor día', limite: 100e3, unidad: 'n', escala: true },
+        { m: 'cpuP95Get', etiqueta: 'CPU de una lectura (p95, orientativo)', limite: 10, unidad: 'ms', escala: false }
+      ],
+      avisos: ['Máx. 10 ms de CPU por petición (no cuenta las esperas de red).'],
+      sinVerificar: ['La CPU medida es la de Apps Script (leer y ordenar hojas); en otra arquitectura sería distinta. Sirve solo como orden de magnitud.']
+    },
+    {
+      id: 'vercel', nombre: 'Vercel Hobby (funciones)', fuente: 'vercel.com/docs/plans/hobby',
+      limites: [
+        { m: 'reqMes', etiqueta: 'Invocaciones de función al mes', limite: 1e6, unidad: 'n', escala: true },
+        { m: 'bytesMes', etiqueta: 'Transferencia de datos al mes', limite: 100 * CAP_GB, unidad: 'bytes', escala: true }
+      ],
+      avisos: ['Si se supera un límite, hay que esperar 30 días y la cuenta puede pausarse.'],
+      sinVerificar: ['Uso comercial: las páginas de límites no dicen nada; hay que leer los Términos de servicio de Vercel antes de usarlo para un club.']
+    },
+    {
+      id: 'firestore', nombre: 'Firebase Firestore (plan Spark)', fuente: 'firebase.google.com/pricing',
+      limites: [
+        { m: 'filasLeidasDia', etiqueta: 'Lecturas de documento en el peor día', limite: 50e3, unidad: 'n', escala: true },
+        { m: 'filasEscritasDia', etiqueta: 'Escrituras en el peor día', limite: 20e3, unidad: 'n', escala: true },
+        { m: 'bytesMes', etiqueta: 'Datos que salen al mes', limite: 10 * CAP_GB, unidad: 'bytes', escala: true },
+        { m: 'bdBytes', etiqueta: 'Tamaño de los datos', limite: 1 * CAP_GB, unidad: 'bytes', escala: false }
+      ],
+      avisos: ['Al superar el límite, el producto se apaga el resto del mes.', 'Las Cloud Functions exigen el plan de pago (tarjeta).'],
+      sinVerificar: ['Se supone 1 fila de hoja = 1 documento.']
+    },
+    {
+      id: 'sheetsapi', nombre: 'Seguir con Google Sheets (API desde Vercel)', fuente: 'developers.google.com/workspace/sheets/api/limits',
+      limites: [
+        { m: 'picoMin', etiqueta: 'Pico de peticiones por minuto (límite: 300 lecturas/min)', limite: 300, unidad: 'n', escala: true },
+        { m: 'celdas', etiqueta: 'Celdas usadas (límite de Sheets: 10 millones)', limite: 10e6, unidad: 'n', escala: false }
+      ],
+      avisos: ['Cada lectura debe ir en UNA sola petición agrupada (batchGet) para no gastar la cuota por minuto.'],
+      sinVerificar: ['El límite de 10 millones de celdas no aparece en la página de cuotas.']
+    }
+  ]
+};
+// Salud de la app tal como está HOY (Google Sheets + Apps Script): no son límites de pago, son los umbrales a partir de los cuales molesta.
+const CAP_SALUD = [
+  { m: 'srvP95Get', etiqueta: 'Lectura: tiempo en el servidor (p95)', limite: 5000, unidad: 'ms', nota: 'Criterio propio: por encima de 5 s se nota.' },
+  { m: 'srvP95Post', etiqueta: 'Acción: tiempo en el servidor (p95)', limite: 5000, unidad: 'ms', nota: 'Criterio propio: por encima de 5 s se nota.' },
+  { m: 'lockP95', etiqueta: 'Espera por el candado (p95)', limite: 30000, unidad: 'ms', nota: 'La app espera como máximo 30 s al candado; si se agota, la acción falla.' },
+  { m: 'errPct', etiqueta: 'Peticiones con error', limite: 2, unidad: '%', nota: 'Criterio propio: más del 2 % es demasiado.' }
+];
+
+// Percentil aproximado a partir de un histograma por cubos. cubos = límites superiores; el último cubo es "más que el último límite".
+function capPercentil(hist, cubos, p) {
+  if (!Array.isArray(hist)) return null;
+  const total = hist.reduce((a, b) => a + (b || 0), 0);
+  if (!total) return null;
+  const objetivo = Math.ceil(total * p);
+  let acum = 0;
+  for (let i = 0; i < hist.length; i++) {
+    acum += hist[i] || 0;
+    if (acum >= objetivo) return i < cubos.length ? cubos[i] : cubos[cubos.length - 1] * 2;
+  }
+  return cubos[cubos.length - 1] * 2;
+}
+function capSumaHist(dias, sel, n) {
+  const out = new Array(n).fill(0);
+  dias.forEach(d => { const h = sel(d); if (Array.isArray(h)) h.forEach((v, i) => { if (i < n) out[i] += v || 0; }); });
+  return out;
+}
+function capEstadoPct(pct) {
+  if (pct == null || !Number.isFinite(pct)) return 'sd';
+  if (pct < CAP_VERDE) return 'verde';
+  if (pct < CAP_AMBAR) return 'ambar';
+  return 'rojo';
+}
+const CAP_ORDEN = { sd: 0, verde: 1, ambar: 2, rojo: 3 };
+function capPeor(estados) {
+  return estados.reduce((a, b) => (CAP_ORDEN[b] > CAP_ORDEN[a] ? b : a), 'sd');
+}
+// Convierte los datos del servidor (METRICAS_CLUB) en las magnitudes que limitan a cada opción.
+function capMetricas(datos) {
+  const cerrados = datos && Array.isArray(datos.dias) ? datos.dias.filter(d => d && d.get && d.post) : [];
+  const hoy = datos && datos.hoy && datos.hoy.get && datos.hoy.post ? datos.hoy : null;
+  const base = cerrados.length ? cerrados.slice(-14) : (hoy ? [hoy] : []);
+  const todos = cerrados.length && hoy ? [...base, hoy] : base;
+  if (!base.length) return null;
+  const nDias = base.length;
+  const suma = (lista, f) => lista.reduce((a, d) => a + (f(d) || 0), 0);
+  const reqDe = d => (d.get.n || 0) + (d.post.n || 0);
+  const leidasDe = d => (d.get.fL || 0) + (d.post.fL || 0);
+  const escritasDe = d => (d.get.fE || 0) + (d.post.fE || 0);
+  const bytesDe = d => (d.get.ch || 0) + (d.post.ch || 0);
+  const maxDe = (f) => todos.reduce((a, d) => Math.max(a, f(d) || 0), 0);
+  const mes = (f) => (suma(base, f) / nDias) * CAP_DIAS_MES;
+  const tam = datos && datos.tamanos && typeof datos.tamanos === 'object' ? datos.tamanos : {};
+  let celdas = 0; let filas = 0;
+  Object.keys(tam).forEach(k => { const t = tam[k]; if (Array.isArray(t)) { celdas += (t[0] || 0) * (t[1] || 0); filas += t[0] || 0; } });
+  const gets = suma(todos, d => d.get.n); const posts = suma(todos, d => d.post.n);
+  const errores = suma(todos, d => d.err);
+  const p95 = (sel, cubos) => capPercentil(capSumaHist(todos, sel, cubos.length + 1), cubos, 0.95);
+  const lockHist = capSumaHist(todos, d => d.lock && d.lock.hist, CAP_CUBOS_LOCK.length + 1);
+  const lockMax = maxDe(d => (d.lock && d.lock.mx) || 0);
+  return {
+    dias: nDias, soloHoy: !cerrados.length, fiable: nDias >= CAP_DIAS_FIABLE && cerrados.length > 0,
+    usuariosDia: maxDe(d => (Array.isArray(d.usu) ? d.usu.length : 0)),
+    getsDia: suma(base, d => d.get.n) / nDias, postsDia: suma(base, d => d.post.n) / nDias,
+    reqDia: maxDe(reqDe), reqMes: mes(reqDe),
+    filasLeidasDia: maxDe(leidasDe), filasLeidasMes: mes(leidasDe),
+    filasEscritasDia: maxDe(escritasDe), filasEscritasMes: mes(escritasDe),
+    bytesDia: maxDe(bytesDe), bytesMes: mes(bytesDe),
+    kbPorLectura: gets ? suma(todos, d => d.get.ch) / gets / CAP_KB : null,
+    filasPorLectura: gets ? suma(todos, d => d.get.fL) / gets : null,
+    picoMin: maxDe(d => d.pico), picoMinPost: maxDe(d => d.picoP),
+    cpuP95Get: p95(d => d.get.cpuH, CAP_CUBOS_CPU), cpuP95Post: p95(d => d.post.cpuH, CAP_CUBOS_CPU),
+    srvP95Get: p95(d => d.get.hist, CAP_CUBOS_SERV), srvP95Post: p95(d => d.post.hist, CAP_CUBOS_SERV),
+    lockP95: capPercentil(lockHist, CAP_CUBOS_LOCK, 0.95), lockMax,
+    errPct: gets + posts ? (errores / (gets + posts)) * 100 : null,
+    frios: suma(todos, d => d.frios), peticiones: gets + posts,
+    celdas, filas, bdBytes: celdas * CAP_BYTES_POR_CELDA,
+    topeAlcanzado: todos.some(d => d.tope)
+  };
+}
+function capComprobar(def, metricas, factor) {
+  const bruto = metricas[def.m];
+  const valor = bruto == null ? null : (def.escala ? bruto * factor : bruto);
+  const pct = valor == null ? null : (valor / def.limite) * 100;
+  return { m: def.m, etiqueta: def.etiqueta, valor, limite: def.limite, unidad: def.unidad, pct, estado: capEstadoPct(pct), escala: Boolean(def.escala), nota: def.nota || '' };
+}
+// Evaluación completa. factor = "¿y si hay N veces más uso?" (1, 2, 4, 10…).
+function evaluarCapacidad(datos, factor = 1) {
+  const metricas = capMetricas(datos);
+  if (!metricas) return null;
+  const f = Number.isFinite(factor) && factor > 0 ? factor : 1;
+  const opciones = LIMITES_GRATIS.opciones.map(o => {
+    const checks = o.limites.map(l => capComprobar(l, metricas, f));
+    const conPct = checks.filter(c => c.pct != null);
+    const mayor = conPct.reduce((a, c) => (!a || c.pct > a.pct ? c : a), null);
+    const escalables = conPct.filter(c => c.escala);
+    const mayorEscala = escalables.reduce((a, c) => (!a || c.pct > a.pct ? c : a), null);
+    // margen = por cuánto se podría multiplicar el uso actual (sin contar los límites que no dependen del uso) hasta tocar el primer límite
+    const margen = mayorEscala && mayorEscala.pct > 0 ? (100 / mayorEscala.pct) * f : null;
+    return { id: o.id, nombre: o.nombre, fuente: o.fuente, estado: capPeor(checks.map(c => c.estado)), checks, limitante: mayor, margen, avisos: o.avisos, sinVerificar: o.sinVerificar };
+  });
+  const salud = CAP_SALUD.map(s => capComprobar(s, metricas, 1)).map((c, i) => ({ ...c, nota: CAP_SALUD[i].nota }));
+  return { metricas, factor: f, opciones, salud, estadoSalud: capPeor(salud.map(s => s.estado)), topeOps: datos.topeOps || null, activas: datos.activas !== false, verificado: LIMITES_GRATIS.verificado };
+}
+function capFormato(valor, unidad) {
+  if (valor == null || !Number.isFinite(valor)) return '–';
+  if (unidad === 'bytes') {
+    if (valor >= CAP_GB) return `${(valor / CAP_GB).toFixed(2)} GB`;
+    if (valor >= CAP_MB) return `${(valor / CAP_MB).toFixed(1)} MB`;
+    return `${Math.round(valor / CAP_KB)} KB`;
+  }
+  if (unidad === 'ms') return `${Math.round(valor)} ms`;
+  if (unidad === '%') return `${valor.toFixed(1)} %`;
+  if (valor >= 1e6) return `${(valor / 1e6).toFixed(1)} M`;
+  if (valor >= 1e4) return `${Math.round(valor / 1e3)} k`;
+  return `${Math.round(valor).toLocaleString('es-ES')}`;
+}
+function capFormatoPct(pct) {
+  if (pct == null || !Number.isFinite(pct)) return 'sin datos';
+  if (pct < 0.1) return '<0,1 %';
+  return `${pct >= 100 ? Math.round(pct) : pct.toFixed(1).replace('.', ',')} %`;
+}
+const CAP_TXT_ESTADO = { verde: 'Cabe con holgura', ambar: 'Justo', rojo: 'No cabe', sd: 'Sin datos' };
+// Resumen en texto plano, para pegarlo en un correo o un chat (también lo usa la hoja de análisis).
+function textoCapacidad(ev) {
+  if (!ev) return 'Sin datos de capacidad todavía.';
+  const m = ev.metricas;
+  const l = [];
+  l.push(`Capacidad del club — ${m.dias} ${m.dias === 1 ? 'día' : 'días'} medidos${m.soloHoy ? ' (solo hoy, incompleto)' : ''}${m.fiable ? '' : ' · DATOS POCO FIABLES (hacen falta al menos 7 días)'} · escenario ×${ev.factor}`);
+  l.push(`Usuarios distintos en el día más movido: ${m.usuariosDia} · lecturas/día ${Math.round(m.getsDia)} · acciones/día ${Math.round(m.postsDia)} · pico ${m.picoMin} peticiones/min`);
+  l.push(`Por lectura: ${m.kbPorLectura == null ? '–' : m.kbPorLectura.toFixed(0)} KB y ${m.filasPorLectura == null ? '–' : Math.round(m.filasPorLectura)} filas leídas · celdas usadas ${m.celdas} (≈ ${capFormato(m.bdBytes, 'bytes')} estimado)`);
+  l.push('');
+  l.push(`Hoy (Google Sheets + Apps Script): ${CAP_TXT_ESTADO[ev.estadoSalud]}`);
+  ev.salud.forEach(s => l.push(`  - ${s.etiqueta}: ${capFormato(s.valor, s.unidad)} de ${capFormato(s.limite, s.unidad)} (${capFormatoPct(s.pct)})`));
+  l.push('');
+  l.push(`Opciones gratuitas (límites leídos el ${ev.verificado}):`);
+  ev.opciones.forEach(o => {
+    l.push(`${o.nombre}: ${CAP_TXT_ESTADO[o.estado]}${o.margen != null ? ` · aguanta ×${o.margen.toFixed(1)} el uso actual` : ''}`);
+    o.checks.forEach(c => l.push(`  - ${c.etiqueta}: ${capFormato(c.valor, c.unidad)} de ${capFormato(c.limite, c.unidad)} (${capFormatoPct(c.pct)})`));
+    o.sinVerificar.forEach(s => l.push(`  ? sin verificar: ${s}`));
+  });
+  return l.join('\n');
+}
+
+const CAP_COLOR = {
+  verde: { punto: 'bg-emerald-500', texto: 'text-emerald-800', fondo: 'bg-emerald-50 border-emerald-200' },
+  ambar: { punto: 'bg-amber-500', texto: 'text-amber-800', fondo: 'bg-amber-50 border-amber-200' },
+  rojo: { punto: 'bg-red-500', texto: 'text-red-800', fondo: 'bg-red-50 border-red-200' },
+  sd: { punto: 'bg-stone-400', texto: 'text-stone-600', fondo: 'bg-stone-50 border-stone-200' }
+};
+const CAP_FACTORES = [1, 2, 4, 10];
+
+function PanelCapacidad({ onCargar }) {
+  const [abierto, setAbierto] = useState(false);
+  const [datos, setDatos] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+  const [factor, setFactor] = useState(1);
+  const [detalle, setDetalle] = useState('');
+  const [copiado, setCopiado] = useState('');
+  const cargar = async () => {
+    setCargando(true); setError('');
+    try {
+      const r = await onCargar();
+      if (r && r.ok) setDatos(r); else setError((r && r.error) || 'No se han podido cargar las métricas.');
+    } catch { setError('No se han podido cargar las métricas.'); }
+    setCargando(false);
+  };
+  useEffect(() => { if (abierto && !datos && !cargando) cargar(); }, [abierto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ev = useMemo(() => (datos ? evaluarCapacidad(datos, factor) : null), [datos, factor]);
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(textoCapacidad(ev)); setCopiado('Copiado ✓'); } catch { setCopiado('No se pudo copiar'); }
+    setTimeout(() => setCopiado(''), 2500);
+  };
+  const m = ev && ev.metricas;
+  return (
+    <div data-testid="panel-capacidad" className="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+      <button type="button" data-testid="capacidad-abrir" onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between text-left">
+        <h3 className="text-sm font-black text-stone-800">📈 Capacidad y migración</h3>
+        <span className="text-[11px] font-bold text-stone-500">{ev ? `${m.dias} ${m.dias === 1 ? 'día' : 'días'}` : ''} {abierto ? '▲' : '▼'}</span>
+      </button>
+      {abierto && (
+        <div className="space-y-3">
+          <p className="text-[11px] text-stone-600">
+            Mide lo que usa la app cada día y lo compara con los límites GRATUITOS de cada alternativa a Google Sheets. Verde = cabe con holgura (menos del 50 % del límite), ámbar = justo, rojo = no cabe.
+          </p>
+          {cargando && <p data-testid="capacidad-cargando" className="text-[11px] font-semibold text-stone-500">Cargando métricas…</p>}
+          {error && <p data-testid="capacidad-error" className="text-[11px] font-bold text-red-700">{error}</p>}
+          {datos && !ev && !cargando && (
+            <p data-testid="capacidad-vacio" className="text-[11px] font-semibold text-stone-500">
+              {datos.activas === false ? 'La medición está desactivada en el servidor (METRICAS_ACTIVAS_ = false).' : 'Todavía no hay datos: la medición empieza con la primera petición tras publicar esta versión. Vuelve mañana.'}
+            </p>
+          )}
+          {ev && (
+            <>
+              {!m.fiable && (
+                <p data-testid="capacidad-aviso-datos" className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2">
+                  Datos todavía poco fiables: {m.soloHoy ? 'solo hay medidas de hoy' : `${m.dias} ${m.dias === 1 ? 'día' : 'días'} cerrados`}. Hacen falta al menos {CAP_DIAS_FIABLE} días de uso normal (incluido un día con partidos) antes de decidir nada.
+                </p>
+              )}
+              {m.topeAlcanzado && (
+                <p data-testid="capacidad-aviso-tope" className="text-[11px] font-bold text-red-800 bg-red-50 border border-red-200 rounded-xl p-2">
+                  Algún día se alcanzó el tope de medición ({ev.topeOps}) y se dejó de contar: las cifras de ese día son un mínimo.
+                </p>
+              )}
+              <div data-testid="capacidad-resumen" className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Usuarios en el día más movido</div><div className="font-black text-stone-800 text-sm">{m.usuariosDia}</div></div>
+                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Lecturas / acciones al día</div><div className="font-black text-stone-800 text-sm">{Math.round(m.getsDia)} / {Math.round(m.postsDia)}</div></div>
+                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Cada lectura</div><div className="font-black text-stone-800 text-sm">{m.kbPorLectura == null ? '–' : `${m.kbPorLectura.toFixed(0)} KB`} · {m.filasPorLectura == null ? '–' : Math.round(m.filasPorLectura)} filas</div></div>
+                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Pico de peticiones</div><div className="font-black text-stone-800 text-sm">{m.picoMin} / min</div></div>
+              </div>
+
+              <div data-testid="capacidad-salud" data-estado={ev.estadoSalud} className={`rounded-xl border p-2 space-y-1 ${CAP_COLOR[ev.estadoSalud].fondo}`}>
+                <div className={`text-[12px] font-black flex items-center gap-2 ${CAP_COLOR[ev.estadoSalud].texto}`}><span className={`inline-block w-2.5 h-2.5 rounded-full ${CAP_COLOR[ev.estadoSalud].punto}`} />Hoy (Google Sheets + Apps Script): {ev.estadoSalud === 'verde' ? 'sano' : ev.estadoSalud === 'ambar' ? 'vigilar' : ev.estadoSalud === 'rojo' ? 'se queda corto' : 'sin datos'}</div>
+                {ev.salud.map(s => (
+                  <div key={s.m} data-testid="capacidad-salud-fila" data-estado={s.estado} className="text-[11px] text-stone-700 flex justify-between gap-2">
+                    <span>{s.etiqueta}</span><span className="font-mono whitespace-nowrap">{capFormato(s.valor, s.unidad)} · {capFormatoPct(s.pct)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[11px] font-bold text-stone-600">¿Y con más uso?</span>
+                {CAP_FACTORES.map(x => (
+                  <button key={x} type="button" data-testid={`capacidad-factor-${x}`} aria-pressed={factor === x} onClick={() => setFactor(x)} className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${factor === x ? 'bg-[#2f5d50] text-white' : 'bg-stone-100 text-stone-700'}`}>×{x}</button>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                {ev.opciones.map(o => (
+                  <div key={o.id} data-testid="capacidad-opcion" data-id={o.id} data-estado={o.estado} className={`rounded-xl border p-2 ${CAP_COLOR[o.estado].fondo}`}>
+                    <button type="button" data-testid="capacidad-opcion-abrir" onClick={() => setDetalle(d => (d === o.id ? '' : o.id))} className="w-full text-left">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[12px] font-black flex items-center gap-2 ${CAP_COLOR[o.estado].texto}`}><span className={`inline-block w-2.5 h-2.5 rounded-full ${CAP_COLOR[o.estado].punto}`} />{o.nombre}</span>
+                        <span className="text-[11px] font-bold text-stone-600">{CAP_TXT_ESTADO[o.estado]}</span>
+                      </div>
+                      <div className="text-[11px] text-stone-600 mt-0.5">
+                        {o.limitante ? `Límite más cercano: ${o.limitante.etiqueta.toLowerCase()} (${capFormatoPct(o.limitante.pct)})` : 'Sin datos para esta opción'}
+                        {o.margen != null ? ` · aguanta ×${o.margen >= 100 ? Math.round(o.margen) : o.margen.toFixed(1).replace('.', ',')} el uso actual` : ''}
+                      </div>
+                    </button>
+                    {detalle === o.id && (
+                      <div data-testid="capacidad-detalle" className="mt-2 space-y-1">
+                        {o.checks.map(c => (
+                          <div key={c.m} data-testid="capacidad-check" data-estado={c.estado} className="text-[11px] text-stone-700 flex justify-between gap-2">
+                            <span>{c.etiqueta}</span><span className="font-mono whitespace-nowrap">{capFormato(c.valor, c.unidad)} / {capFormato(c.limite, c.unidad)} · {capFormatoPct(c.pct)}</span>
+                          </div>
+                        ))}
+                        {o.avisos.map(a => <p key={a} className="text-[11px] text-stone-600">• {a}</p>)}
+                        {o.sinVerificar.map(a => <p key={a} data-testid="capacidad-sin-verificar" className="text-[11px] font-semibold text-amber-800">? Sin verificar: {a}</p>)}
+                        <p className="text-[10px] text-stone-500">Fuente: {o.fuente} (leído el {ev.verificado}).</p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-stone-500">
+                «Filas leídas» y «datos que salen» suponen que la nueva base se consulta igual que hoy (leyendo todo en cada lectura): es el peor caso; con consultas por partes serían mucho menores. El tamaño se estima a {CAP_BYTES_POR_CELDA} bytes por celda. Migrar no es solo cambiar de base de datos: hay que reescribir también el servidor.
+              </p>
+            </>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" data-testid="capacidad-recargar" onClick={cargar} disabled={cargando} className="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-[11px] font-black disabled:opacity-40">Actualizar</button>
+            <button type="button" data-testid="capacidad-copiar" onClick={copiar} disabled={!ev} className="px-3 py-1.5 rounded-xl bg-[#2f5d50] text-white text-[11px] font-black disabled:opacity-40">Copiar resumen</button>
+            {copiado && <span data-testid="capacidad-copiado" className="text-[11px] font-bold text-stone-600">{copiado}</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Panel de velocidad (solo club, en Administración): las últimas operaciones con lo que tardó el móvil y lo que tardó el
+// servidor por dentro (lecturas de hoja, aciertos de memoria, escrituras), para localizar dónde se va el tiempo.
+function PanelVelocidad() {
+  const [lista, setLista] = useState(() => medidorTiempos.leer());
+  const [abierto, setAbierto] = useState(false);
+  const [copiado, setCopiado] = useState('');
+  useEffect(() => medidorTiempos.suscribir(() => setLista(medidorTiempos.leer())), []);
+  const copiar = async () => {
+    const texto = textoMedidas(lista);
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado('Copiado ✓');
+    } catch {
+      setCopiado('No se pudo copiar: selecciona la tabla a mano');
+    }
+    setTimeout(() => setCopiado(''), 2500);
+  };
+  const pintaMs = (v) => (v == null ? '–' : `${v}`);
+  const lento = (v, umbral) => v != null && v >= umbral;
+  return (
+    <div data-testid="panel-velocidad" className="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+      <button type="button" data-testid="velocidad-abrir" onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between text-left">
+        <h3 className="text-sm font-black text-stone-800">⏱️ Velocidad de la app</h3>
+        <span className="text-[11px] font-bold text-stone-500">{lista.length} {lista.length === 1 ? 'medida' : 'medidas'} {abierto ? '▲' : '▼'}</span>
+      </button>
+      {abierto && (
+        <div className="space-y-2">
+          <p className="text-[11px] text-stone-600">
+            Cada fila es algo que ha hecho esta app en este móvil. «Móvil» es lo que has esperado de punta a punta; «Servidor» es lo que ha tardado Google por dentro. La diferencia es la red y el arranque de Google.
+            L = lecturas de hoja, M = lecturas ahorradas por la memoria, E = escrituras.
+          </p>
+          {lista.length === 0 ? (
+            <p data-testid="velocidad-vacio" className="text-[11px] font-semibold text-stone-500">Aún no hay medidas: haz algo en la app (anotar un resultado, cambiar jugadores…) y vuelve aquí.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table data-testid="velocidad-tabla" className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-left text-stone-500">
+                    <th className="pr-2 py-1">Hora</th><th className="pr-2">Qué</th><th className="pr-2 text-right">Móvil ms</th><th className="pr-2 text-right">Servidor ms</th><th className="pr-2 text-right">L</th><th className="pr-2 text-right">M</th><th className="text-right">E</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.slice(0, 20).map(e => (
+                    <tr key={e.id} data-testid="velocidad-fila" className={`border-t border-stone-100 ${e.ok ? '' : 'text-red-700'}`}>
+                      <td className="pr-2 py-1 whitespace-nowrap">{e.hora instanceof Date ? e.hora.toLocaleTimeString('es-ES') : ''}</td>
+                      <td className="pr-2 font-semibold">{e.accion || e.tipo}{e.kb != null ? ` · ${e.kb} KB` : ''}</td>
+                      <td className={`pr-2 text-right font-mono ${lento(e.clienteMs, 3000) ? 'text-red-700 font-black' : ''}`}>{pintaMs(e.clienteMs)}</td>
+                      <td className={`pr-2 text-right font-mono ${lento(e.servidorMs, 2000) ? 'text-red-700 font-black' : ''}`}>{pintaMs(e.servidorMs)}</td>
+                      <td className="pr-2 text-right font-mono">{pintaMs(e.lecturas)}</td>
+                      <td className="pr-2 text-right font-mono">{pintaMs(e.aciertos)}</td>
+                      <td className="text-right font-mono">{pintaMs(e.escrituras)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" data-testid="velocidad-copiar" onClick={copiar} disabled={lista.length === 0} className="px-3 py-1.5 rounded-xl bg-[#2f5d50] text-white text-[11px] font-black disabled:opacity-40">Copiar medidas</button>
+            <button type="button" data-testid="velocidad-vaciar" onClick={() => medidorTiempos.vaciar()} disabled={lista.length === 0} className="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 text-[11px] font-black disabled:opacity-40">Vaciar</button>
+            {copiado && <span data-testid="velocidad-copiado" className="text-[11px] font-bold text-stone-600">{copiado}</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // NUEVO: pantalla de administración, solo visible para ADMIN_PLAYER_ID — reúne las dos tareas
 // de control que pidió Marcos: (1) validar altas nuevas de Chicos/Chicas antes de que entren a
 // la app, y (2) subir a un invitado de torneo al grupo real cuando corresponda, sin dejar que
 // esa decisión dependa del propio invitado.
-function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onReject, onPromote, idsDuplicados = [], solicitudesPin = [], allPlayers = [], onResetPin, onDiscardPinRequest }) {
+function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onReject, onPromote, idsDuplicados = [], solicitudesPin = [], allPlayers = [], onResetPin, onDiscardPinRequest, esGeneral = true, adminPermisos = null, onGuardarFuncion = async () => {}, onGuardarRol = async () => {}, onCargarMetricas = async () => null }) {
   // Restablecer el PIN de cualquier jugador (p. ej. si te llama por teléfono): se elige y se confirma en 2 pasos.
   const [idReset, setIdReset] = useState('');
   const [confirmandoReset, setConfirmandoReset] = useState(false);
@@ -4781,6 +7573,13 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
   return (
     <div className="space-y-5">
       <CabeceraPantalla onBack={onBack} titulo="🛡️ Administración" tituloAtras="Volver al inicio" />
+
+      {EDICION_CLUB && <PanelVelocidad />}
+      {EDICION_CLUB && <PanelCapacidad onCargar={onCargarMetricas} />}
+
+      {EDICION_CLUB && esGeneral && (
+        <PanelFuncionesClub adminPermisos={adminPermisos} players={allPlayers} onGuardarFuncion={onGuardarFuncion} onGuardarRol={onGuardarRol} />
+      )}
 
       {idsDuplicados.length > 0 && (
         <div className="bg-[#fbf1e8] rounded-2xl border border-[#e3b894] p-4 space-y-2">
@@ -4828,7 +7627,7 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
             className="w-full bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold"
           >
             <option value="">Elige un jugador…</option>
-            {[...allPlayers].filter(p => p.group !== 'torneo').sort((a, b) => String(a.name).localeCompare(String(b.name), 'es')).map(p => (
+            {[...allPlayers].filter(p => p.group !== 'torneo' && (esGeneral || p.id !== ADMIN_PLAYER_ID)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'es')).map(p => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
@@ -4904,7 +7703,7 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
   );
 }
 
-function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, reservationAlerts, onRefreshAlertPrefs, onUpdateAlertPreferences, onUpdateReservationAlerts, players = [], misFiltros = null, onFiltrosSaved = () => {} }) {
+function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, reservationAlerts, onRefreshAlertPrefs, onUpdateAlertPreferences, onUpdateReservationAlerts, players = [], misFiltros = null, onFiltrosSaved = () => {}, permitirReservas = true }) {
   // Orden pensado para dar protagonismo a lo importante: cabecera y estado de notificaciones en
   // dos filas compactas arriba; después tus pendientes por leer/hacer y, debajo, la
   // configuración de avisos del usuario, ambas con más aire que antes.
@@ -4955,6 +7754,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
           onRefresh={onRefreshAlertPrefs}
           onUpdateAlertPreferences={onUpdateAlertPreferences}
           onUpdateReservationAlerts={onUpdateReservationAlerts}
+          permitirReservas={permitirReservas}
         />
       )}
 
@@ -4972,7 +7772,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
 }
 
 // MODAL DE PERFIL DE JUGADOR CON SUBPANEL INTERACTIVO Y DETALLE DE BOTE/PUNTOS
-function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinnerGuests, onPhotoUploaded, onUpdateUserData, isCurrentUser, isThursdayMember, viewerUser, onRequestClubJoin, onValidateClubRequest, datosComp = null, onOpenMatch = null }) {
+function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinnerGuests, onPhotoUploaded, onUpdateUserData, isCurrentUser, isThursdayMember, viewerUser, onRequestClubJoin, onValidateClubRequest, datosComp = null, onOpenMatch = null, cargarEstClub = null, players = [], cargarHistorialPerfil = null }) {
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -4980,7 +7780,8 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
   // NUEVO: qué "vista" de Partidos/Victorias/Derrotas/Éxito se muestra — Liga regular (el dato
   // de siempre, intacto), Amistosos y Torneos, o Todo combinado. Por defecto se queda en "liga"
   // para que a nadie le cambien los números que ya conocía al abrir el perfil.
-  const [vistaPJ, setVistaPJ] = useState('liga');
+  const [vistaPJ, setVistaPJ] = useState(EDICION_CLUB ? 'todo' : 'liga');
+  const [estClub, setEstClub] = useState({ estado: 'cargando', datos: null });
 
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
@@ -4996,9 +7797,33 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
       setEditIsLeftHanded(Boolean(user.isLeftHanded));
       setEditing(false);
       setSelectedStatCategory(null);
-      setVistaPJ('liga');
+      setVistaPJ(EDICION_CLUB ? 'todo' : 'liga');
     }
   }, [user]);
+
+  // Club: Liga y Rankings salen del servidor (todo el historial); se piden al abrir el perfil.
+  const idPerfil = user ? user.id : '';
+  useEffect(() => {
+    if (!EDICION_CLUB || !isOpen || !idPerfil || !cargarEstClub) return undefined;
+    let vivo = true;
+    setEstClub({ estado: 'cargando', datos: null });
+    Promise.resolve(cargarEstClub(idPerfil)).then(r => { if (vivo) setEstClub(r && r.ok ? { estado: 'ok', datos: r } : { estado: 'error', datos: null }); }).catch(() => { if (vivo) setEstClub({ estado: 'error', datos: null }); });
+    return () => { vivo = false; };
+  }, [isOpen, idPerfil]);
+
+  // Historial a petición: al abrir un perfil se piden los partidos, cenas y torneos antiguos de esa persona (y, en el club,
+  // todos los torneos cerrados para su puesto en la clasificación). Mientras tanto las cifras son parciales y se avisa.
+  const [histPerfil, setHistPerfil] = useState({ estado: 'ok', intento: 0 });
+  useEffect(() => {
+    if (!isOpen || !idPerfil || !cargarHistorialPerfil) return undefined;
+    let vivo = true;
+    setHistPerfil(h => ({ ...h, estado: 'cargando' }));
+    Promise.resolve(cargarHistorialPerfil(idPerfil))
+      .then(r => { if (vivo) setHistPerfil(h => ({ ...h, estado: r && r.ok ? 'ok' : 'error' })); })
+      .catch(() => { if (vivo) setHistPerfil(h => ({ ...h, estado: 'error' })); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, idPerfil, histPerfil.intento]);
 
   if (!isOpen || !user) return null;
 
@@ -5520,8 +8345,26 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
     return { liga, amistosos: amistososTorneos, todo };
   })();
 
-  const vistaPJActual = vistasPJ[vistaPJ === 'amistosos' ? 'amistosos' : vistaPJ === 'todo' ? 'todo' : 'liga'];
-  const etiquetaVistaPJ = vistaPJ === 'amistosos' ? ' (Amistosos y Torneos)' : vistaPJ === 'todo' ? ' (Todo)' : ' (Liga)';
+  const vistasClub = EDICION_CLUB
+    ? vistasClubPerfil({ amistosos: vistasPJ.liga, servidor: estClub.datos, torneosLista: tournamentStats.tList, datosComp, userId: user.id })
+    : null;
+  // Club: puesto en las clasificaciones por puntos (año en curso e histórico). Liga viene del servidor; Torneos se calcula aquí.
+  const posicionesClub = (() => {
+    if (!EDICION_CLUB || !user) return null;
+    const anio = String(new Date().getFullYear());
+    const lg = estClub.datos && estClub.datos.liga && estClub.datos.liga.posicion ? estClub.datos.liga.posicion : null;
+    const tAct = clasificacionTorneos({ torneos: tournaments, datosComp, players, periodo: anio }).filas;
+    const tHis = clasificacionTorneos({ torneos: tournaments, datosComp, players, periodo: 'TODO' }).filas;
+    return {
+      anio,
+      liga: lg ? { actual: lg.actual, historico: lg.historico, anio: lg.periodo || anio } : null,
+      torneos: { actual: puestoEnClasificacion(tAct, user.id), historico: puestoEnClasificacion(tHis, user.id), anio }
+    };
+  })();
+  const vistaPJActual = EDICION_CLUB ? vistasClub[vistaPJ] || vistasClub.todo : vistasPJ[vistaPJ === 'amistosos' ? 'amistosos' : vistaPJ === 'todo' ? 'todo' : 'liga'];
+  const etiquetaVistaPJ = EDICION_CLUB
+    ? ({ todo: ' (Todo)', liga: ' (Liga)', rankings: ' (Rankings)', torneos: ' (Torneos)', amistosos: ' (Amistosos)' }[vistaPJ] || ' (Todo)')
+    : (vistaPJ === 'amistosos' ? ' (Amistosos y Torneos)' : vistaPJ === 'todo' ? ' (Todo)' : ' (Liga)');
 
   const getDetailTitle = () => {
     switch(selectedStatCategory) {
@@ -5554,6 +8397,15 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl text-left space-y-4">
+        {cargarHistorialPerfil && histPerfil.estado === 'cargando' && (
+          <p data-testid="perfil-hist-cargando" role="status" className="text-[11px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#d9b97c] rounded-xl px-3 py-2">⏳ Cargando el historial completo… las cifras se completarán en unos segundos.</p>
+        )}
+        {cargarHistorialPerfil && histPerfil.estado === 'error' && (
+          <p data-testid="perfil-hist-error" role="alert" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl px-3 py-2">
+            No se ha podido cargar todo el historial: las cifras pueden estar incompletas.{' '}
+            <button type="button" data-testid="perfil-hist-reintentar" onClick={() => setHistPerfil(h => ({ ...h, intento: h.intento + 1 }))} className="underline">Reintentar</button>
+          </p>
+        )}
         <div className="flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-3">
             <div className={`relative ${isCurrentUser ? 'group cursor-pointer' : ''}`} onClick={() => isCurrentUser && fileInputRef.current && fileInputRef.current.click()}>
@@ -5738,6 +8590,20 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
             {/* NUEVO: selector de vista — Liga regular es el dato de siempre, sin tocar; las
                 otras dos suman amistosos y/o torneos, a petición de Marcos ("una visión de
                 todo, una visión de liga regular y una visión de amistosos y torneos"). */}
+            {EDICION_CLUB && (
+              <div className="space-y-1">
+                <div data-testid="perfil-vistas" className="flex bg-stone-100 p-0.5 rounded-xl text-[9.5px] font-bold">
+                  {[
+                    { key: 'todo', label: 'Todo' }, { key: 'liga', label: 'Liga' }, { key: 'rankings', label: 'Rankings' }, { key: 'torneos', label: 'Torneos' }, { key: 'amistosos', label: 'Amistosos' }
+                  ].map(v => (
+                    <button key={v.key} type="button" data-testid={`perfil-vista-${v.key}`} onClick={() => { setVistaPJ(v.key); setSelectedStatCategory(null); }}
+                      className={`flex-1 py-1.5 rounded-lg transition ${vistaPJ === v.key ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-700'}`}>{v.label}</button>
+                  ))}
+                </div>
+                {estClub.estado === 'cargando' && (vistaPJ === 'todo' || vistaPJ === 'liga' || vistaPJ === 'rankings') && <p data-testid="perfil-vistas-cargando" className="text-[10px] text-stone-400 text-center">Cargando Liga y Rankings…</p>}
+                {estClub.estado === 'error' && (vistaPJ === 'todo' || vistaPJ === 'liga' || vistaPJ === 'rankings') && <p data-testid="perfil-vistas-error" className="text-[10px] text-[#6b3f29] text-center font-semibold">No se han podido cargar Liga y Rankings. Los totales de esta vista están incompletos.</p>}
+              </div>
+            )}
             {!EDICION_CLUB && (
             <div className="flex bg-stone-100 p-0.5 rounded-xl text-[9.5px] font-bold">
               {[
@@ -5755,6 +8621,14 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                 </button>
               ))}
             </div>
+            )}
+
+            {EDICION_CLUB && posicionesClub && (vistaPJ === 'liga' || vistaPJ === 'torneos') && posicionesClub[vistaPJ] && (
+              <div data-testid="perfil-posicion" className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5 space-y-0.5">
+                <span className="text-[9px] uppercase font-black text-[#2c4a66] block">Clasificación por puntos</span>
+                <span data-testid="perfil-posicion-actual" className="text-[11px] font-bold text-stone-800 block">{posicionesClub[vistaPJ].anio}: {textoPuesto(posicionesClub[vistaPJ].actual)}</span>
+                <span data-testid="perfil-posicion-historico" className="text-[11px] font-semibold text-stone-600 block">Histórico: {textoPuesto(posicionesClub[vistaPJ].historico)}</span>
+              </div>
             )}
 
             <div className="grid grid-cols-4 gap-2 text-center">
@@ -5862,7 +8736,6 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
           </div>
         )}
 
-        {EDICION_CLUB && datosComp && <ResumenCompeticionesPerfil user={user} datosComp={datosComp} />}
 
         {isCurrentUser && URL_OTRA_APP && <EstadisticasOtraAppCard />}
 
@@ -6031,7 +8904,16 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               ) : (
                 getDetailItems().map((item, idx) => (
                   <div key={idx} className="bg-stone-800 p-2 rounded-xl border border-stone-700/80 space-y-0.5">
-                    {'pts' in item || 'bote' in item ? (
+                    {item.clubItem ? (
+                      <>
+                        <div className="flex justify-between text-[10px] font-bold text-stone-300">
+                          <span>📅 {item.fecha ? item.fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}</span>
+                          <span className={item.won ? 'text-[#a9c4ad]' : 'text-[#d9a582]'}>{item.won ? 'Victoria 🏆' : 'Derrota ❌'}</span>
+                        </div>
+                        <p className="text-[11px] text-stone-100 font-semibold truncate">{item.titulo}</p>
+                        <p className="text-[9px] text-stone-400">{item.linea}{item.marcador ? ` · Marcador: ${item.marcador}` : ''}</p>
+                      </>
+                    ) : 'pts' in item || 'bote' in item ? (
                       <>
                         <div className="flex justify-between text-[10px] font-bold text-stone-300">
                           <span>📅 {fechaCompleta(item.date, item.fechaISO)}</span>
@@ -6170,6 +9052,9 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
   const [tDate, setTDate] = useState(pre && pre.fecha ? pre.fecha : todayStr);
   const [tStartTime, setTStartTime] = useState(pre && pre.hora ? pre.hora : '10:00');
+  // Todo torneo tiene fecha de inicio y de fin (por defecto el mismo día). Con ella se sabe cuándo se cierra (7 días después de acabar).
+  const [tEndDate, setTEndDate] = useState('');
+  const tFinEfectivo = tEndDate && tEndDate >= tDate ? tEndDate : tDate;
 
   const [tCourts, setTCourts] = useState(pre ? pre.courts : 3);
   const [targetPlayers, setTargetPlayers] = useState(pre ? pre.target : 12);
@@ -6445,6 +9330,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
       name: tName,
       mode: tournamentMode,
       startDate: tDate,
+      endDate: tFinEfectivo,
       startTime: tStartTime,
       date: `${tDate} ${tStartTime}`,
       courts: Number(tCourts) || 1,
@@ -6501,6 +9387,11 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
               <div>
                 <label className="block text-[10px] font-black text-[#4a3350] uppercase tracking-wide mb-1">⏰ Hora Inicio *</label>
                 <input type="time" required value={tStartTime} onChange={e => setTStartTime(e.target.value)} className="w-full bg-white border border-[#b893ba] rounded-xl p-2 font-bold text-stone-800 text-xs" />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[10px] font-black text-[#4a3350] uppercase tracking-wide mb-1">🏁 Fecha Fin</label>
+                <input type="date" data-testid="torneo-fecha-fin" min={tDate} value={tFinEfectivo} onChange={e => setTEndDate(e.target.value)} className="w-full bg-white border border-[#b893ba] rounded-xl p-2 font-bold text-stone-800 text-xs" />
+                <p className="text-[10px] text-stone-500 mt-1">El torneo se cierra solo 7 días después de esta fecha (aunque falten resultados).</p>
               </div>
             </div>
 
@@ -7446,6 +10337,37 @@ function SwapPlayerModal({ isOpen, onClose, match, sourcePlayerId, onConfirmSwap
 }
 // Pantalla de acceso general. No enseña a nadie: se entra escribiendo el nombre y el PIN, y el servidor
 // reconoce a la persona. Si varias encajan, pregunta cuál eres; si el perfil aún no tiene PIN, ofrece fijarlo.
+// Estética de la pantalla de acceso. Edición club: la del escudo del Real Club de Tenis Coruña
+// (verde #005123, tierra batida #b35517, fondo claro). Edición grupo: la de siempre.
+const LOGO_CLUB_SRC = 'data:image/png;base64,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';
+const TEMA_ACCESO = EDICION_CLUB ? {
+  pagina: 'min-h-screen bg-[#f5f2ea] text-stone-900 flex flex-col justify-center items-center p-4',
+  tarjeta: 'max-w-md w-full bg-white rounded-3xl p-6 border border-[#d5e2d9] shadow-xl',
+  titulo: 'text-2xl font-black text-center mb-1 text-[#005123]',
+  sub: 'text-stone-500', fuerte: 'text-stone-700',
+  campo: 'bg-white border border-stone-300 text-stone-900 placeholder-stone-400 focus:border-[#005123]',
+  primario: 'bg-[#005123] hover:bg-[#0b6a34] text-white',
+  secundario: 'bg-white hover:bg-[#fbf0e8] text-[#b35517] border border-dashed border-[#b35517]',
+  enlace: 'text-stone-500 hover:text-[#005123]', enlaceAcento: 'text-[#b35517] hover:text-[#8a3f0c]',
+  opcion: 'bg-[#f1f6f3] hover:bg-[#e0ece5] text-stone-900 border border-[#d5e2d9]',
+  error: 'text-[#b3261e]',
+  ok: 'text-[#005123] bg-[#e6f0ea] border-[#bcd5c5]',
+  volver: 'bg-stone-100 hover:bg-stone-200 text-stone-700',
+} : {
+  pagina: 'min-h-screen bg-stone-900 text-white flex flex-col justify-center items-center p-4',
+  tarjeta: 'max-w-md w-full bg-stone-800 rounded-3xl p-6 border border-stone-700 shadow-2xl',
+  titulo: 'text-2xl font-black text-center mb-1',
+  sub: 'text-stone-400', fuerte: 'text-stone-300',
+  campo: 'bg-stone-700 border border-stone-600 text-white placeholder-stone-400 focus:border-[#9fb4c7]',
+  primario: 'bg-[#2c4a66] hover:bg-[#9fb4c7] text-white',
+  secundario: 'bg-stone-700 hover:bg-stone-600 text-[#9fb4c7] hover:text-white border border-dashed border-stone-500',
+  enlace: 'text-stone-400 hover:text-white', enlaceAcento: 'text-[#9fb4c7] hover:text-white',
+  opcion: 'bg-stone-700/60 hover:bg-[#2c4a66] border border-stone-600/40',
+  error: 'text-[#d9a582]',
+  ok: 'text-[#bfd8cf] bg-[#2f5d50]/30 border-[#2f5d50]',
+  volver: 'bg-stone-700 text-stone-300',
+};
+
 function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegistro, eventoId = '' }) {
   const [vista, setVista] = useState('inicio'); // inicio | form | elige | sinpin | olvidoElige | olvidoOk
   const [nombre, setNombre] = useState('');
@@ -7514,30 +10436,35 @@ function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegi
     setError(data.error || 'No se ha podido enviar la solicitud.');
   };
 
-  const campo = 'w-full bg-stone-700 border border-stone-600 rounded-xl p-2.5 text-sm text-white placeholder-stone-400 focus:outline-none focus:border-[#9fb4c7] font-semibold';
+  const T = TEMA_ACCESO;
+  const campo = `w-full ${T.campo} rounded-xl p-2.5 text-sm focus:outline-none font-semibold`;
   const volver = () => { setVista('form'); setError(''); setPin(''); };
 
   return (
-    <div className="min-h-screen bg-stone-900 text-white flex flex-col justify-center items-center p-4">
-      <div className="max-w-md w-full bg-stone-800 rounded-3xl p-6 border border-stone-700 shadow-2xl" data-testid="acceso">
-        <div className="w-16 h-16 bg-[#2c4a66] rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">🎾</div>
-        <h1 className="text-2xl font-black text-center mb-1">{NOMBRE_APP}</h1>
+    <div className={T.pagina}>
+      <div className={T.tarjeta} data-testid="acceso">
+        {EDICION_CLUB ? (
+          <img data-testid="acceso-logo-club" src={LOGO_CLUB_SRC} alt="Real Club de Tenis Coruña" className="block w-28 h-auto mx-auto mb-3" draggable={false} />
+        ) : (
+          <div className="w-16 h-16 bg-[#2c4a66] rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">🎾</div>
+        )}
+        <h1 className={T.titulo}>{NOMBRE_APP}</h1>
 
         {registro ? (
           <>
-            <p className="text-stone-400 text-xs text-center mb-5">Regístrate para entrar al club</p>
+            <p className={`${T.sub} text-xs text-center mb-5`}>Regístrate para entrar al club</p>
             <RegisterPlayerForm onCancel={() => onRegistro(false)} onRegister={onRegister} syncing={syncing} />
           </>
         ) : vista === 'invitado' ? (
           <form onSubmit={(e) => { e.preventDefault(); registrarInvitado(); }} className="space-y-3" data-testid="acceso-invitado-form">
-            <p className="text-stone-300 text-xs text-center font-bold">Apúntate a «{infoEvento && infoEvento.titulo}»</p>
-            <p className="text-stone-400 text-[11px] text-center">Te das de alta como invitado: solo verás la parte de torneos. Tu PIN te servirá para volver a entrar.</p>
+            <p className={`${T.fuerte} text-xs text-center font-bold`}>Apúntate a «{infoEvento && infoEvento.titulo}»</p>
+            <p className={`${T.sub} text-[11px] text-center`}>Te das de alta como invitado: solo verás la parte de torneos. Tu PIN te servirá para volver a entrar.</p>
             <input data-testid="acceso-inv-nombre" type="text" autoFocus autoComplete="off" value={inv.nombre} onChange={e => { setInv({ ...inv, nombre: e.target.value }); setError(''); }} placeholder="Tu nombre y apellido" className={campo} />
             <input data-testid="acceso-inv-tel" type="tel" autoComplete="off" value={inv.telefono} onChange={e => { setInv({ ...inv, telefono: e.target.value }); setError(''); }} placeholder="Teléfono móvil" className={campo} />
             <input data-testid="acceso-inv-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={inv.pin} onChange={e => { setInv({ ...inv, pin: e.target.value.replace(/\D/g, '') }); setError(''); }} placeholder="Elige un PIN de 4 cifras" className={`${campo} text-center tracking-[0.5em] font-black`} />
-            {error && <p data-testid="acceso-error" className="text-xs text-[#d9a582] font-bold">{error}</p>}
+            {error && <p data-testid="acceso-error" className={`text-xs ${T.error} font-bold`}>{error}</p>}
             <button data-testid="acceso-inv-submit" type="submit" disabled={cargando} className="w-full py-3 bg-[#2f5d50] hover:bg-[#3b7565] text-white font-black rounded-2xl text-sm shadow-md transition disabled:opacity-60">{cargando ? 'Creando tu acceso…' : 'Crear acceso y apuntarme'}</button>
-            <button type="button" onClick={() => { setVista('inicio'); setError(''); }} className="w-full text-xs text-stone-400 hover:text-white font-semibold underline">Volver</button>
+            <button type="button" onClick={() => { setVista('inicio'); setError(''); }} className={`w-full text-xs ${T.enlace} font-semibold underline`}>Volver</button>
           </form>
         ) : vista === 'inicio' ? (
           <>
@@ -7551,67 +10478,67 @@ function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegi
             {eventoId && !EDICION_CLUB && infoEvento && !infoEvento.ok && (
               <p data-testid="acceso-evento-cerrado" className="text-[11px] text-stone-300 font-semibold bg-stone-700/50 border border-stone-600 rounded-2xl p-3 mb-4 text-center">Esta convocatoria no admite altas de invitados (o ya está cerrada). Si ya tienes cuenta, entra con tu nombre y tu PIN.</p>
             )}
-            <p className="text-stone-400 text-xs text-center mb-5">Acceso protegido con tu nombre y tu PIN</p>
+            <p className={`${T.sub} text-xs text-center mb-5`}>Acceso protegido con tu nombre y tu PIN</p>
             <div className="space-y-2.5">
               {eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok && (
                 <button data-testid="acceso-soy-invitado" onClick={() => { setVista('invitado'); setError(''); }} className="w-full py-3 bg-[#2f5d50] hover:bg-[#3b7565] text-white font-black rounded-2xl text-sm shadow-md transition">🎾 Aún no tengo cuenta: apuntarme</button>
               )}
-              <button data-testid="acceso-entrar" onClick={() => setVista('form')} className="w-full py-3 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white font-black rounded-2xl text-sm shadow-md transition">{eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok ? 'Ya tengo cuenta · Entrar' : 'Entrar'}</button>
-              <button data-testid="acceso-registro" onClick={() => onRegistro(true)} className="w-full py-3 bg-stone-700 hover:bg-stone-600 text-[#9fb4c7] hover:text-white rounded-2xl text-sm font-bold transition border border-dashed border-stone-500">➕ Registrarme (soy nuevo)</button>
+              <button data-testid="acceso-entrar" onClick={() => setVista('form')} className={`w-full py-3 ${T.primario} font-black rounded-2xl text-sm shadow-md transition`}>{eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok ? 'Ya tengo cuenta · Entrar' : 'Entrar'}</button>
+              <button data-testid="acceso-registro" onClick={() => onRegistro(true)} className={`w-full py-3 ${T.secundario} rounded-2xl text-sm font-bold transition`}>➕ Registrarme (soy nuevo)</button>
             </div>
           </>
         ) : vista === 'form' ? (
           <form onSubmit={(e) => { e.preventDefault(); entrar(); }} className="space-y-3">
-            <p className="text-stone-400 text-xs text-center mb-2">Escribe tu nombre y tu PIN y te reconozco</p>
+            <p className={`${T.sub} text-xs text-center mb-2`}>Escribe tu nombre y tu PIN y te reconozco</p>
             <input data-testid="acceso-nombre" type="text" autoFocus autoComplete="off" value={nombre} onChange={e => { setNombre(e.target.value); setError(''); }} placeholder="Tu nombre (y apellido)" className={campo} />
             <input data-testid="acceso-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={pin} onChange={e => { setPin(e.target.value.replace(/\D/g, '')); setError(''); }} placeholder="PIN de 4 cifras" className={`${campo} text-center tracking-[0.5em] font-black`} />
-            {error && <p data-testid="acceso-error" className="text-xs text-[#d9a582] font-bold">{error}</p>}
-            <button data-testid="acceso-submit" type="submit" disabled={cargando} className="w-full py-3 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white font-black rounded-2xl text-sm shadow-md transition disabled:opacity-60">{cargando ? 'Comprobando…' : 'Entrar'}</button>
+            {error && <p data-testid="acceso-error" className={`text-xs ${T.error} font-bold`}>{error}</p>}
+            <button data-testid="acceso-submit" type="submit" disabled={cargando} className={`w-full py-3 ${T.primario} font-black rounded-2xl text-sm shadow-md transition disabled:opacity-60`}>{cargando ? 'Comprobando…' : 'Entrar'}</button>
             <div className="flex items-center justify-between pt-1">
-              <button type="button" data-testid="acceso-atras" onClick={() => { setVista('inicio'); setError(''); setPin(''); }} className="text-xs text-stone-400 hover:text-white font-semibold underline">Volver</button>
-              <button type="button" data-testid="acceso-olvido" onClick={() => olvido()} className="text-xs text-[#9fb4c7] hover:text-white font-semibold underline">¿Olvidaste tu PIN?</button>
+              <button type="button" data-testid="acceso-atras" onClick={() => { setVista('inicio'); setError(''); setPin(''); }} className={`text-xs ${T.enlace} font-semibold underline`}>Volver</button>
+              <button type="button" data-testid="acceso-olvido" onClick={() => olvido()} className={`text-xs ${T.enlaceAcento} font-semibold underline`}>¿Olvidaste tu PIN?</button>
             </div>
           </form>
         ) : vista === 'elige' ? (
           <div className="space-y-2.5" data-testid="acceso-elige">
-            <p className="text-sm text-stone-200 text-center font-bold">Hay más de una persona que encaja. ¿Quién eres?</p>
+            <p className={`text-sm ${T.fuerte} text-center font-bold`}>Hay más de una persona que encaja. ¿Quién eres?</p>
             {opciones.map(o => (
-              <button key={o.id} data-testid={`opcion-${o.id}`} disabled={cargando} onClick={() => entrar({ idElegido: o.id })} className="w-full text-left bg-stone-700/60 hover:bg-[#2c4a66] p-3 rounded-2xl border border-stone-600/40 transition">
+              <button key={o.id} data-testid={`opcion-${o.id}`} disabled={cargando} onClick={() => entrar({ idElegido: o.id })} className={`w-full text-left ${T.opcion} p-3 rounded-2xl transition`}>
                 <span className="font-semibold text-sm block">{o.nombre}</span>
-                {!EDICION_CLUB && <span className="text-[10px] text-stone-400 uppercase font-bold">{o.grupo}</span>}
+                {!EDICION_CLUB && <span className={`text-[10px] ${T.sub} uppercase font-bold`}>{o.grupo}</span>}
               </button>
             ))}
-            {error && <p className="text-xs text-[#d9a582] font-bold">{error}</p>}
-            <button onClick={volver} className="w-full text-xs text-stone-400 hover:text-white font-semibold underline">No soy ninguno de ellos</button>
+            {error && <p className={`text-xs ${T.error} font-bold`}>{error}</p>}
+            <button onClick={volver} className={`w-full text-xs ${T.enlace} font-semibold underline`}>No soy ninguno de ellos</button>
           </div>
         ) : vista === 'sinpin' ? (
           <div className="space-y-2.5" data-testid="acceso-sinpin">
-            <p className="text-sm text-stone-200 text-center font-bold">Tu perfil todavía no tiene PIN</p>
-            <p className="text-[11px] text-stone-400 text-center">Si eres tú, usaré el PIN que acabas de escribir como tu PIN a partir de ahora.</p>
+            <p className={`text-sm ${T.fuerte} text-center font-bold`}>Tu perfil todavía no tiene PIN</p>
+            <p className={`text-[11px] ${T.sub} text-center`}>Si eres tú, usaré el PIN que acabas de escribir como tu PIN a partir de ahora.</p>
             {opciones.map(o => (
-              <button key={o.id} data-testid={`opcion-${o.id}`} disabled={cargando} onClick={() => entrar({ idElegido: o.id, fijarPin: true })} className="w-full text-left bg-stone-700/60 hover:bg-[#2c4a66] p-3 rounded-2xl border border-stone-600/40 transition">
+              <button key={o.id} data-testid={`opcion-${o.id}`} disabled={cargando} onClick={() => entrar({ idElegido: o.id, fijarPin: true })} className={`w-full text-left ${T.opcion} p-3 rounded-2xl transition`}>
                 <span className="font-semibold text-sm block">Soy {o.nombre}</span>
-                <span className="text-[10px] text-stone-400 uppercase font-bold">Fijar este PIN y entrar</span>
+                <span className={`text-[10px] ${T.sub} uppercase font-bold`}>Fijar este PIN y entrar</span>
               </button>
             ))}
-            {error && <p className="text-xs text-[#d9a582] font-bold">{error}</p>}
-            <button onClick={volver} className="w-full text-xs text-stone-400 hover:text-white font-semibold underline">No soy yo</button>
+            {error && <p className={`text-xs ${T.error} font-bold`}>{error}</p>}
+            <button onClick={volver} className={`w-full text-xs ${T.enlace} font-semibold underline`}>No soy yo</button>
           </div>
         ) : vista === 'olvidoElige' ? (
           <div className="space-y-2.5" data-testid="acceso-olvido-elige">
-            <p className="text-sm text-stone-200 text-center font-bold">¿A quién restablezco el PIN?</p>
+            <p className={`text-sm ${T.fuerte} text-center font-bold`}>¿A quién restablezco el PIN?</p>
             {opciones.map(o => (
-              <button key={o.id} data-testid={`olvido-${o.id}`} disabled={cargando} onClick={() => olvido({ idJugador: o.id })} className="w-full text-left bg-stone-700/60 hover:bg-[#2c4a66] p-3 rounded-2xl border border-stone-600/40 transition">
+              <button key={o.id} data-testid={`olvido-${o.id}`} disabled={cargando} onClick={() => olvido({ idJugador: o.id })} className={`w-full text-left ${T.opcion} p-3 rounded-2xl transition`}>
                 <span className="font-semibold text-sm">{o.etiqueta}</span>
               </button>
             ))}
-            {error && <p className="text-xs text-[#d9a582] font-bold">{error}</p>}
-            <button onClick={volver} className="w-full text-xs text-stone-400 hover:text-white font-semibold underline">Volver</button>
+            {error && <p className={`text-xs ${T.error} font-bold`}>{error}</p>}
+            <button onClick={volver} className={`w-full text-xs ${T.enlace} font-semibold underline`}>Volver</button>
           </div>
         ) : (
           <div className="space-y-3" data-testid="acceso-olvido-ok">
-            <p className="text-xs text-[#bfd8cf] font-bold bg-[#2f5d50]/30 border border-[#2f5d50] rounded-xl p-3">✓ {aviso} Cuando lo haga, vuelve aquí, pulsa «Entrar» y crea un PIN nuevo con tu nombre.</p>
-            <button onClick={volver} className="w-full py-2.5 bg-stone-700 text-stone-300 rounded-xl text-xs font-bold">Volver</button>
+            <p className={`text-xs ${T.ok} font-bold border rounded-xl p-3`}>✓ {aviso} Cuando lo haga, vuelve aquí, pulsa «Entrar» y crea un PIN nuevo con tu nombre.</p>
+            <button onClick={volver} className={`w-full py-2.5 ${T.volver} rounded-xl text-xs font-bold`}>Volver</button>
           </div>
         )}
       </div>
@@ -7661,16 +10588,16 @@ function RegisterPlayerForm({ onCancel, onRegister, syncing }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
-        <label className="block text-xs font-bold text-stone-300 mb-1">Nombre y Apellido *</label>
-        <input type="text" required value={newUserName} onChange={(e) => setNewUserName(e.target.value)} placeholder="Ej: Marcos Iglesias" className="w-full bg-stone-700 border border-stone-600 rounded-xl p-2.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-[#9fb4c7] font-semibold" />
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>Nombre y Apellido *</label>
+        <input type="text" required value={newUserName} onChange={(e) => setNewUserName(e.target.value)} placeholder="Ej: Marcos Iglesias" className={`w-full ${TEMA_ACCESO.campo} rounded-xl p-2.5 text-xs focus:outline-none font-semibold`} />
       </div>
       <div>
-        <label className="block text-xs font-bold text-stone-300 mb-1">Teléfono Móvil (WhatsApp) *</label>
-        <input type="tel" required value={newUserPhone} onChange={(e) => setNewUserPhone(e.target.value)} placeholder="Ej: 600123456" className="w-full bg-stone-700 border border-stone-600 rounded-xl p-2.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-[#9fb4c7] font-semibold" />
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>Teléfono Móvil (WhatsApp) *</label>
+        <input type="tel" required value={newUserPhone} onChange={(e) => setNewUserPhone(e.target.value)} placeholder="Ej: 600123456" className={`w-full ${TEMA_ACCESO.campo} rounded-xl p-2.5 text-xs focus:outline-none font-semibold`} />
       </div>
       {!EDICION_CLUB && (
       <div>
-        <label className="block text-xs font-bold text-stone-300 mb-1">¿A qué grupo perteneces? (orientativo)</label>
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>¿A qué grupo perteneces? (orientativo)</label>
         <div className="flex gap-2">
           {[{ key: 'Chicos', label: 'Chicos (Jueves)' }, { key: 'Chicas', label: 'Chicas (Martes)' }].map(g => (
             <button type="button" key={g.key} onClick={() => setNewUserGroup(g.key)} className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${newUserGroup === g.key ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-700 text-stone-300 border-stone-600'}`}>
@@ -7684,19 +10611,19 @@ function RegisterPlayerForm({ onCancel, onRegister, syncing }) {
       </div>
       )}
       {EDICION_CLUB && (
-        <p className="text-[10px] text-stone-400">El gestor del club revisará y confirmará tu alta antes de que puedas entrar.</p>
+        <p className={`text-[10px] ${TEMA_ACCESO.sub}`}>El gestor del club revisará y confirmará tu alta antes de que puedas entrar.</p>
       )}
       <div>
-        <label className="block text-xs font-bold text-stone-300 mb-1">Crea tu PIN de 4 cifras (seguridad) *</label>
-        <input type="password" maxLength={4} required value={newUserPin} onChange={(e) => setNewUserPin(e.target.value.replace(/\D/g, ''))} placeholder="Ej: 1234" className="w-full bg-stone-700 border border-stone-600 rounded-xl p-2.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-[#9fb4c7] font-bold tracking-widest text-center" />
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>Crea tu PIN de 4 cifras (seguridad) *</label>
+        <input type="password" maxLength={4} required value={newUserPin} onChange={(e) => setNewUserPin(e.target.value.replace(/\D/g, ''))} placeholder="Ej: 1234" className={`w-full ${TEMA_ACCESO.campo} rounded-xl p-2.5 text-xs focus:outline-none font-bold tracking-widest text-center`} />
       </div>
       <div>
-        <label className="block text-xs font-bold text-stone-300 mb-1">Usuario de Playtomic (opcional)</label>
-        <input type="text" value={newUserPlaytomic} onChange={(e) => setNewUserPlaytomic(e.target.value)} placeholder="Ej: marcos-padel" className="w-full bg-stone-700 border border-stone-600 rounded-xl p-2.5 text-xs text-white placeholder-stone-400 focus:outline-none focus:border-[#9fb4c7]" />
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>Usuario de Playtomic (opcional)</label>
+        <input type="text" value={newUserPlaytomic} onChange={(e) => setNewUserPlaytomic(e.target.value)} placeholder="Ej: marcos-padel" className={`w-full ${TEMA_ACCESO.campo} rounded-xl p-2.5 text-xs focus:outline-none`} />
       </div>
       <div className="flex gap-2 pt-2">
-        <button type="button" onClick={onCancel} className="flex-1 py-2.5 bg-stone-700 hover:bg-stone-600 text-stone-300 rounded-xl text-xs font-bold transition">Volver</button>
-        <button type="submit" disabled={syncing} className="flex-1 py-2.5 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white rounded-xl text-xs font-bold shadow-lg transition">{syncing ? 'Guardando...' : 'Crear y Entrar'}</button>
+        <button type="button" onClick={onCancel} className={`flex-1 py-2.5 ${TEMA_ACCESO.volver} rounded-xl text-xs font-bold transition`}>Volver</button>
+        <button type="submit" disabled={syncing} className={`flex-1 py-2.5 ${TEMA_ACCESO.primario} rounded-xl text-xs font-bold shadow-lg transition`}>{syncing ? 'Guardando...' : 'Crear y Entrar'}</button>
       </div>
     </form>
   );
@@ -7899,6 +10826,75 @@ function rehidratarFotos(json) {
   }
 }
 
+// ---- HISTORIAL A PETICIÓN ----
+// El servidor manda solo lo reciente (próximos y últimos días); lo antiguo se pide aparte («Cargar más», perfil, tickets…).
+// Lo que ya se ha pedido se queda mezclado en las mismas listas (para que editar, buscar por id, etc. funcione igual) y
+// sobrevive a los refrescos: este helper junta la respuesta nueva con lo antiguo ya cargado (sin duplicar; manda lo nuevo).
+const claveInvitadoCena = (g) => `${g && g.id}|${g && g.target}|${g && g.name}`;
+function fusionarHistorial(actual, previo, idsHist, clave) {
+  const nuevos = Array.isArray(actual) ? actual : [];
+  if (!idsHist || !idsHist.size || !Array.isArray(previo) || !previo.length) return nuevos;
+  const vistos = new Set(nuevos.map(clave));
+  const extra = previo.filter(x => { const k = clave(x); return idsHist.has(k) && !vistos.has(k); });
+  return extra.length ? [...nuevos, ...extra] : nuevos;
+}
+// Competiciones (club): lo antiguo que ya se ha pedido se queda mezclado en datosComp y sobrevive a los refrescos.
+// Las claves llevan prefijo (c: competición, p: participante, m: partido) para guardarlas todas en un mismo Set.
+const _minCl = (v) => String(v == null ? '' : v).trim().toLowerCase();
+const claveCompC = (x) => `c:${_minCl(x && x.id)}`;
+const claveCompP = (x) => `p:${_minCl(x && x.compId)}|${_minCl(x && x.id)}`;
+const claveCompM = (x) => `m:${_minCl(x && x.id)}`;
+function fusionarCompeticiones(actual, previo, idsHist) {
+  const a = actual && typeof actual === 'object' ? actual : { competiciones: [], participantes: [], partidos: [] };
+  const p = previo && typeof previo === 'object' ? previo : null;
+  return {
+    competiciones: fusionarHistorial(a.competiciones, p && p.competiciones, idsHist, claveCompC),
+    participantes: fusionarHistorial(a.participantes, p && p.participantes, idsHist, claveCompP),
+    partidos: fusionarHistorial(a.partidos, p && p.partidos, idsHist, claveCompM)
+  };
+}
+// histInfo nuevo + el anterior: el refresco ligero no trae lo de las competiciones, así que se conserva lo que ya se sabía.
+function fusionarHistInfo(nuevo, previo) {
+  return { ...nuevo, competiciones: nuevo.competiciones || (previo && previo.competiciones) || undefined };
+}
+// Trimestre «2026-T3» → «3.er trimestre de 2026» (para los botones de «Cargar más»).
+function etiquetaTramo(t) {
+  const m = /^(\d{4})-T([1-4])$/.exec(String(t || ''));
+  if (!m) return String(t || '');
+  return `${m[2]}.º trimestre de ${m[1]}`;
+}
+// Trimestre «aaaa-Tq» de una fecha «aaaa-mm-dd».
+function tramoDeFecha(iso) {
+  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(iso || ''));
+  if (!m) return '';
+  const mes = parseInt(m[2], 10);
+  return mes >= 1 && mes <= 12 ? `${m[1]}-T${Math.floor((mes - 1) / 3) + 1}` : '';
+}
+// Botón «Cargar más» del historial: pide el trimestre anterior que falta (partidos, torneos…).
+function BloqueCargarHistorial({ tramos, esCargado, cargando = false, onCargar, unidad = ['partido', 'partidos'], testid = 'cargar-mas-historial', nota = '' }) {
+  const [error, setError] = useState('');
+  const lista = Array.isArray(tramos) ? tramos : [];
+  const pendientes = lista.filter(x => x && x.t && !esCargado(x.t));
+  const siguiente = pendientes[0];
+  if (!siguiente) return null;
+  const restantes = pendientes.reduce((n, x) => n + (Number(x.n) || 0), 0);
+  return (
+    <div data-testid={testid} className="bg-white rounded-2xl p-3 border border-dashed border-stone-300 text-center space-y-1.5">
+      <button
+        type="button"
+        disabled={cargando}
+        onClick={async () => { setError(''); const r = await onCargar(siguiente.t); if (r && r.ok === false) setError(r.error || 'No se ha podido cargar.'); }}
+        className="w-full bg-[#2c4a66] disabled:opacity-60 text-white font-bold py-2 px-3 rounded-xl text-xs"
+      >
+        {cargando ? 'Cargando…' : `⬇ Cargar más · ${etiquetaTramo(siguiente.t)} (${siguiente.n} ${siguiente.n === 1 ? unidad[0] : unidad[1]})`}
+      </button>
+      <p className="text-[11px] font-semibold text-stone-500">{`${restantes === 1 ? 'Queda' : 'Quedan'} ${restantes} ${restantes === 1 ? unidad[0] : unidad[1]} sin cargar.`}</p>
+      {nota && <p className="text-[10px] font-semibold text-stone-400">{nota}</p>}
+      {error && <p role="alert" className="text-[11px] font-bold text-[#6b3f29]">{error}</p>}
+    </div>
+  );
+}
+
 // Guarda en el navegador una copia de los datos para arrancar rápido. Si no cabe (los navegadores
 // limitan el espacio) se sigue sin copia: antes un fallo aquí cortaba el resto de la actualización.
 function guardarCacheLocal(clave, valor) {
@@ -7920,6 +10916,41 @@ function leerCachePropia(clave, idJugador, valido) {
 }
 const valoracionesValidas = d => Boolean(d && Array.isArray(d.personas) && Array.isArray(d.partidos));
 const filtrosValidos = d => Boolean(d && d.org && d.rec);
+
+// ---- Club: roles y funciones por usuario (el servidor es quien manda; aquí solo se pinta) ----
+// «Qué puede hacer cada usuario»: el administrador general las activa a todos, a ninguno o a usuarios concretos.
+const CLAVE_CACHE_PERMISOS = 'padel_cached_mis_permisos';
+const FUNCIONES_CLUB = [
+  { clave: 'ALERTAS_PLAYTOMIC', icono: '🎾', nombre: 'Avisos de reserva en Playtomic', desc: 'Poder configurar avisos justo antes de que se abra la reserva de pista.' },
+  { clave: 'CREAR_TORNEOS', icono: '🏆', nombre: 'Crear torneos', desc: 'Poder crear torneos nuevos. Los torneos ya creados se siguen jugando igual.' }
+];
+const permisosValidos = d => Boolean(d && d.rol && d.funciones && typeof d.funciones === 'object');
+// Valor efectivo de una función para un jugador en el panel del administrador: excepción ?? valor por defecto.
+function valorFuncionPanel(ap, idJugador, funcion) {
+  const k = String(idJugador || '').toLowerCase();
+  const exc = ap && ap.excepciones && ap.excepciones[k];
+  if (exc && typeof exc[funcion] === 'boolean') return exc[funcion];
+  return Boolean(ap && ap.defaults && ap.defaults[funcion]);
+}
+// Misma regla que el servidor, para que el panel responda al instante (después manda lo que devuelva el servidor).
+function aplicarFuncionPanel(ap, { funcion, alcance, ids = [], valor }) {
+  const base = ap || { adminsClub: [], defaults: {}, excepciones: {} };
+  const defaults = { ...(base.defaults || {}) };
+  const exc = {};
+  Object.keys(base.excepciones || {}).forEach(k => { exc[k] = { ...base.excepciones[k] }; });
+  if (alcance === 'TODOS' || alcance === 'NINGUNO') {
+    defaults[funcion] = alcance === 'TODOS';
+    Object.keys(exc).forEach(k => { delete exc[k][funcion]; if (!Object.keys(exc[k]).length) delete exc[k]; });
+  } else {
+    ids.forEach(id => {
+      const k = String(id).toLowerCase();
+      if (!exc[k]) exc[k] = {};
+      if (Boolean(valor) === Boolean(defaults[funcion])) delete exc[k][funcion]; else exc[k][funcion] = Boolean(valor);
+      if (!Object.keys(exc[k]).length) delete exc[k];
+    });
+  }
+  return { ...base, defaults, excepciones: exc };
+}
 
 // Los avisos de «falta el resultado» y «falta confirmar la cena» de un partido ya jugado caducan
 // a la semana: pasado ese plazo dejan de aparecer en Avisos (el partido sigue sin resultado y se
@@ -8146,6 +11177,61 @@ function ladoDePartidoComp(partido, participantes, idJugador) {
   if (participanteEsMiembroComp(pb, idJugador)) return 'B';
   return '';
 }
+
+// ---- Clasificación por puntos por módulo (Liga de equipos y Torneos) ----
+// 4 puntos por partido ganado, 1 por jugarlo y perderlo. Desempate: más victorias. Empatados comparten posición.
+const PTS_GANAR_CLAS = 4, PTS_PERDER_CLAS = 1;
+function clasificarPuntos(filas) {
+  const l = filas.map(f => ({ ...f, pts: f.pg * PTS_GANAR_CLAS + f.pp * PTS_PERDER_CLAS }));
+  l.sort((a, b) => (b.pts - a.pts) || (b.pg - a.pg) || (b.pj - a.pj) || String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }));
+  l.forEach((f, i) => { const ant = l[i - 1]; f.pos = ant && ant.pts === f.pts && ant.pg === f.pg && ant.pj === f.pj ? ant.pos : i + 1; });
+  return l;
+}
+const anioDeFecha = f => { const a = String(f || '').slice(0, 4); return /^\d{4}$/.test(a) ? a : ''; };
+// periodo: 'TODO' o un año ('2026'). Torneos del club (partidos con jugadores identificados) + partidos de las competiciones
+// de la pestaña Clasificación. La fecha de un torneo es la de inicio; la de un partido de competición, la suya.
+function clasificacionTorneos({ torneos = [], datosComp = null, players = [], periodo = 'TODO' }) {
+  const mapa = {}, anios = new Set();
+  const sumar = (id, gana, anio) => {
+    if (anio) anios.add(anio);
+    if (periodo !== 'TODO' && anio !== periodo) return;
+    const j = (players || []).find(x => mismoIdEq(x.id, id));
+    if (!j) return;
+    const k = String(j.id).toLowerCase();
+    if (!mapa[k]) mapa[k] = { id: j.id, nombre: j.name, pj: 0, pg: 0, pp: 0 };
+    mapa[k].pj++; if (gana) mapa[k].pg++; else mapa[k].pp++;
+  };
+  (torneos || []).forEach(t => {
+    const anio = anioDeFecha(t.startDate);
+    (t.rounds || []).forEach(r => (r.matches || []).forEach(m => {
+      if (m.status !== 'FINALIZADO' || (m.winner !== 1 && m.winner !== 2)) return;
+      (m.team1Ids || []).forEach(id => sumar(id, m.winner === 1, anio));
+      (m.team2Ids || []).forEach(id => sumar(id, m.winner === 2, anio));
+    }));
+  });
+  if (datosComp) {
+    (datosComp.partidos || []).forEach(m => {
+      if (!m || m.estado === 'ANULADO' || (m.ganador !== 'A' && m.ganador !== 'B')) return;
+      const pa = (datosComp.participantes || []).find(p => mismoIdComp(p.compId, m.compId) && mismoIdComp(p.id, m.a));
+      const pb = (datosComp.participantes || []).find(p => mismoIdComp(p.compId, m.compId) && mismoIdComp(p.id, m.b));
+      if (!pa || !pb) return;
+      const anio = anioDeFecha(m.fecha);
+      [pa.jugador1, pa.jugador2].filter(Boolean).forEach(id => sumar(id, m.ganador === 'A', anio));
+      [pb.jugador1, pb.jugador2].filter(Boolean).forEach(id => sumar(id, m.ganador === 'B', anio));
+    });
+  }
+  return { filas: clasificarPuntos(Object.values(mapa)), anios: [...anios] };
+}
+// Puesto de un jugador en una clasificación calculada ({ pos, de, pts }) o null si no ha jugado.
+function puestoEnClasificacion(filas, id) {
+  const f = (filas || []).find(x => mismoIdEq(x.id, id));
+  return f ? { pos: f.pos, de: filas.length, pts: f.pts } : null;
+}
+// Años para el selector: los que tienen datos + el año en curso, del más reciente al más antiguo.
+function aniosSelector(anios, anioActual) {
+  return [...new Set([...(anios || []), anioActual])].sort((a, b) => (a < b ? 1 : -1));
+}
+const textoPuesto = (p, periodo) => (p ? `Puesto ${p.pos} de ${p.de} · ${p.pts} ${p.pts === 1 ? 'punto' : 'puntos'}` : 'Sin partidos');
 
 // Tabla de clasificación. Devuelve las filas ordenadas, con "pos" (empatados comparten posición).
 function calcularClasificacionComp(participantes, partidos, players) {
@@ -8390,6 +11476,9 @@ function PanelGestorComp({ comp, datos, players, trabajando, error, onAccion }) 
   const [sel1, setSel1] = useState('');
   const [sel2, setSel2] = useState('');
   const [grupo, setGrupo] = useState('');
+  const [finNuevo, setFinNuevo] = useState(comp.fechaFin || '');
+  useEffect(() => { setFinNuevo(comp.fechaFin || ''); }, [comp.id, comp.fechaFin]);
+  const finCambiada = Boolean(finNuevo) && finNuevo !== (comp.fechaFin || '') && (!comp.fechaInicio || finNuevo >= comp.fechaInicio);
   const partsComp = datos.participantes.filter(p => mismoIdComp(p.compId, comp.id));
   const ocupados = new Set(partsComp.flatMap(p => [p.jugador1, p.jugador2].filter(Boolean).map(x => String(x).toLowerCase())));
   const disponibles = players
@@ -8431,11 +11520,20 @@ function PanelGestorComp({ comp, datos, players, trabajando, error, onAccion }) 
         </div>
       )}
 
+      <div className="space-y-1.5 pt-1 border-t border-stone-100">
+        <span className="text-[10px] font-bold text-stone-600 block">Fecha de fin{comp.fechaInicio ? ` (empezó el ${comp.fechaInicio})` : ''}</span>
+        <div className="flex gap-2">
+          <input data-testid="gest-fecha-fin" type="date" value={finNuevo} min={comp.fechaInicio || undefined} onChange={e => setFinNuevo(e.target.value)} className="flex-1 border border-stone-300 rounded-xl p-2 text-xs font-semibold" />
+          <button data-testid="gest-guardar-fin" disabled={trabajando || !finCambiada} onClick={() => onAccion('EDITAR_COMPETICION', { id: comp.id, fechaFin: finNuevo })} className="px-3 py-2 bg-stone-100 text-stone-700 rounded-xl font-bold text-[11px] disabled:opacity-50">Guardar fecha</button>
+        </div>
+        <span className="text-[10px] text-stone-400 block">Se cierra sola 7 días después de esta fecha. Para reabrir una ya cerrada, pon antes una fecha de fin posterior.</span>
+      </div>
+
       <div className="flex gap-2 pt-1 border-t border-stone-100">
         {comp.estado === 'ACTIVA' ? (
           <button data-testid="gest-cerrar" disabled={trabajando} onClick={() => onAccion('EDITAR_COMPETICION', { id: comp.id, estado: 'CERRADA' })} className="px-3 py-2 bg-stone-100 text-stone-700 rounded-xl font-bold text-[11px]">Cerrar competición</button>
         ) : (
-          <button disabled={trabajando} onClick={() => onAccion('EDITAR_COMPETICION', { id: comp.id, estado: 'ACTIVA' })} className="px-3 py-2 bg-stone-100 text-stone-700 rounded-xl font-bold text-[11px]">Reabrir</button>
+          <button data-testid="gest-reabrir" disabled={trabajando} onClick={() => onAccion('EDITAR_COMPETICION', { id: comp.id, estado: 'ACTIVA', ...(finCambiada ? { fechaFin: finNuevo } : {}) })} className="px-3 py-2 bg-stone-100 text-stone-700 rounded-xl font-bold text-[11px]">Reabrir</button>
         )}
         <button disabled={trabajando} onClick={() => onAccion('EDITAR_COMPETICION', { id: comp.id, estado: 'ANULADA' })} className="px-3 py-2 bg-[#f6ede6] text-[#6b3f29] rounded-xl font-bold text-[11px]">Anular competición</button>
       </div>
@@ -8448,6 +11546,9 @@ function CrearCompeticionForm({ trabajando, error, onCrear, onCancelar }) {
   const [nombre, setNombre] = useState('');
   const [modalidad, setModalidad] = useState('PAREJAS');
   const [descripcion, setDescripcion] = useState('');
+  const [fechaInicio, setFechaInicio] = useState(hoyISOComp());
+  const [fechaFin, setFechaFin] = useState('');
+  const fechasOk = Boolean(fechaInicio) && Boolean(fechaFin) && fechaFin >= fechaInicio;
   return (
     <div className="bg-white border border-[#c3d3e0] rounded-2xl p-3.5 space-y-2 text-xs" data-testid="form-crear-comp">
       <span className="text-[10px] font-black text-[#2c4a66] uppercase tracking-wider block">Nueva competición</span>
@@ -8458,16 +11559,117 @@ function CrearCompeticionForm({ trabajando, error, onCrear, onCancelar }) {
         ))}
       </div>
       <input value={descripcion} onChange={e => setDescripcion(e.target.value)} maxLength={200} placeholder="Descripción (opcional)" className="w-full border border-stone-300 rounded-xl p-2 text-xs" />
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[10px] font-bold text-stone-600 mb-1">Empieza</label>
+          <input data-testid="comp-fecha-inicio" type="date" value={fechaInicio} onChange={e => { const v = e.target.value; setFechaInicio(v); if (v && fechaFin && fechaFin < v) setFechaFin(v); }} className="w-full border border-stone-300 rounded-xl p-2 text-xs font-semibold" />
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold text-stone-600 mb-1">Termina</label>
+          <input data-testid="comp-fecha-fin" type="date" value={fechaFin} min={fechaInicio || undefined} onChange={e => setFechaFin(e.target.value)} className="w-full border border-stone-300 rounded-xl p-2 text-xs font-semibold" />
+        </div>
+      </div>
+      <p className="text-[10px] text-stone-500">La competición se cierra sola 7 días después de la fecha en que termina.</p>
       {error && <p className="text-[11px] font-bold text-[#6b3f29]">{error}</p>}
       <div className="flex gap-2">
-        <button data-testid="comp-crear" disabled={trabajando || !nombre.trim()} onClick={() => onCrear({ nombre: nombre.trim(), modalidad, descripcion: descripcion.trim() })} className="px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Crear</button>
+        <button data-testid="comp-crear" disabled={trabajando || !nombre.trim() || !fechasOk} onClick={() => onCrear({ nombre: nombre.trim(), modalidad, descripcion: descripcion.trim(), fechaInicio, fechaFin })} className="px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Crear</button>
         <button onClick={onCancelar} className="px-3 py-2 bg-stone-100 text-stone-600 rounded-xl font-bold text-[11px]">Cancelar</button>
       </div>
     </div>
   );
 }
 
-function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, onRefrescar, onBack }) {
+// Tabla por puntos de un módulo (Liga de equipos o Torneos) con selector de temporada. Por defecto, el año en curso.
+function ClasificacionModulo({ modulo, currentUser, players, datosComp, torneos, onCargarLiga, onCargarTorneos = null }) {
+  const anioActual = String(new Date().getFullYear());
+  const [periodo, setPeriodo] = useState(anioActual);
+  const [liga, setLiga] = useState({ estado: 'cargando', datos: null });
+  // Historial a petición: la clasificación de torneos cuenta TODOS los torneos cerrados, así que los pide al entrar.
+  const [torEstado, setTorEstado] = useState(onCargarTorneos ? 'cargando' : 'ok');
+  useEffect(() => {
+    if (modulo !== 'torneos' || !onCargarTorneos) return undefined;
+    let vivo = true;
+    setTorEstado('cargando');
+    (async () => {
+      const r = await onCargarTorneos();
+      if (vivo) setTorEstado(r && r.ok ? 'ok' : 'error');
+    })();
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modulo]);
+  useEffect(() => {
+    if (modulo !== 'liga') return undefined;
+    let vivo = true;
+    setLiga(l => ({ ...l, estado: 'cargando' }));
+    (async () => {
+      const r = onCargarLiga ? await onCargarLiga(periodo) : null;
+      if (!vivo) return;
+      setLiga(r && r.ok ? { estado: 'ok', datos: r } : { estado: 'error', datos: null });
+    })();
+    return () => { vivo = false; };
+  }, [modulo, periodo]);
+  const tor = useMemo(() => (modulo === 'torneos' ? clasificacionTorneos({ torneos, datosComp, players, periodo }) : null), [modulo, torneos, datosComp, players, periodo]);
+  const torAnios = useMemo(() => (modulo === 'torneos' ? clasificacionTorneos({ torneos, datosComp, players, periodo: 'TODO' }).anios : []), [modulo, torneos, datosComp, players]);
+  const filas = modulo === 'liga' ? (liga.datos ? liga.datos.filas : []) : (tor ? tor.filas : []);
+  const periodos = modulo === 'liga' ? (liga.datos ? liga.datos.periodos : [anioActual]) : aniosSelector(torAnios, anioActual);
+  const cargando = (modulo === 'liga' && liga.estado === 'cargando') || (modulo === 'torneos' && torEstado === 'cargando');
+  const errorCarga = (modulo === 'liga' && liga.estado === 'error') || (modulo === 'torneos' && torEstado === 'error');
+  const titulo = modulo === 'liga' ? 'Liga de equipos' : 'Torneos y competiciones';
+  const nota = modulo === 'liga'
+    ? 'Cuenta cada pareja de los partidos de equipo con resultado anotado.'
+    : 'Cuenta los partidos de los torneos del club y de las competiciones de esta pestaña. Los torneos antiguos que no guardan quién jugó cada partido no entran.';
+  return (
+    <div className="space-y-3" data-testid={`clas-${modulo}`}>
+      <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-black text-stone-900">{titulo}</h3>
+          <span className="text-[10px] text-stone-500 font-semibold shrink-0" data-testid="clas-periodo-actual">{periodo === 'TODO' ? 'Histórico' : `Temporada ${periodo}`}</span>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto" data-testid="clas-periodos">
+          {[...periodos, 'TODO'].map(a => (
+            <button key={a} type="button" data-testid={`clas-periodo-${a}`} onClick={() => setPeriodo(a)} className={`shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold ${periodo === a ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'}`}>{a === 'TODO' ? 'Histórico' : a}</button>
+          ))}
+        </div>
+        {cargando && <p data-testid="clas-cargando" className="text-[11px] text-stone-400 text-center py-3">Cargando…</p>}
+        {errorCarga && <p data-testid="clas-error" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">No se ha podido cargar la clasificación. Inténtalo de nuevo.</p>}
+        {!cargando && !errorCarga && filas.length === 0 && <p data-testid="clas-vacia" className="text-[11px] text-stone-400 text-center py-3">Todavía no hay partidos {periodo === 'TODO' ? '' : `en ${periodo}`}.</p>}
+        {!cargando && !errorCarga && filas.length > 0 && (
+          <table className="w-full text-xs" data-testid="tabla-puntos">
+            <thead>
+              <tr className="text-[9px] uppercase text-stone-400 font-black">
+                <th className="text-left py-1 w-7">#</th>
+                <th className="text-left py-1">Jugador</th>
+                <th className="text-center py-1 w-8">PJ</th>
+                <th className="text-center py-1 w-8">PG</th>
+                <th className="text-center py-1 w-8">PP</th>
+                <th className="text-center py-1 w-9">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map(f => {
+                const soyYo = mismoIdEq(f.id, currentUser.id);
+                return (
+                  <tr key={f.id} data-testid={`fila-pts-${f.id}`} className={`border-t border-stone-100 ${soyYo ? 'bg-[#eef2f6] font-black' : ''}`}>
+                    <td className="py-2 text-stone-400 font-black">{f.pos === 1 ? '🥇' : f.pos === 2 ? '🥈' : f.pos === 3 ? '🥉' : f.pos}</td>
+                    <td className="py-2 text-stone-900 truncate max-w-[140px]">{nombreCortoJugadorComp(f.nombre) || f.nombre}</td>
+                    <td className="py-2 text-center text-stone-600">{f.pj}</td>
+                    <td className="py-2 text-center text-[#2f5d50] font-black">{f.pg}</td>
+                    <td className="py-2 text-center text-[#6b3f29] font-black">{f.pp}</td>
+                    <td className="py-2 text-center text-stone-900 font-black">{f.pts}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        <p className="text-[9px] text-stone-400">4 puntos por ganar y 1 por jugar y perder. Desempate: más victorias. {nota}</p>
+      </div>
+    </div>
+  );
+}
+
+function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, onRefrescar, onBack, torneos = [], onCargarLiga = null, onCargarTorneos = null, tramosAnteriores = [], esCargadoTramo = null, cargandoAnteriores = false, onCargarAnteriores = null }) {
+  const [modo, setModo] = useState('comp');
   const comps = (datos.competiciones || []).filter(c => c.estado !== 'ANULADA');
   const [compId, setCompId] = useState('');
   const [grupoFiltro, setGrupoFiltro] = useState('');
@@ -8533,6 +11735,15 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
         </div>
       )}
 
+      <div className="flex bg-stone-100 p-0.5 rounded-xl text-[10px] font-bold" data-testid="clas-modos">
+        {[{ key: 'comp', label: 'Competiciones' }, { key: 'liga', label: 'Liga de equipos' }, { key: 'torneos', label: 'Torneos' }].map(m => (
+          <button key={m.key} type="button" data-testid={`clas-modo-${m.key}`} onClick={() => setModo(m.key)} className={`flex-1 py-1.5 rounded-lg transition ${modo === m.key ? 'bg-white shadow-xs text-stone-900' : 'text-stone-500 hover:text-stone-700'}`}>{m.label}</button>
+        ))}
+      </div>
+
+      {modo !== 'comp' && <ClasificacionModulo key={modo} modulo={modo} currentUser={currentUser} players={players} datosComp={datos} torneos={torneos} onCargarLiga={onCargarLiga} onCargarTorneos={onCargarTorneos} />}
+
+      {modo === 'comp' && (<>
       {comps.length === 0 ? (
         <div className="bg-white border border-stone-200 rounded-2xl p-5 text-center space-y-2" data-testid="sin-competiciones">
           <span className="text-3xl block">🏆</span>
@@ -8616,6 +11827,18 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
         </>
       )}
 
+      {onCargarAnteriores && (
+        <BloqueCargarHistorial
+          tramos={tramosAnteriores}
+          esCargado={esCargadoTramo || (() => false)}
+          cargando={cargandoAnteriores}
+          onCargar={onCargarAnteriores}
+          unidad={['competición anterior', 'competiciones anteriores']}
+          nota="Las competiciones se cierran 7 días después de acabar; las anteriores se cargan aquí."
+          testid="cargar-mas-competiciones"
+        />
+      )}
+
       {error && !verPanel && !creando && <p className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2" data-testid="error-comp">{error}</p>}
 
       {esGestor && (
@@ -8633,6 +11856,8 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
           )}
         </div>
       )}
+
+      </>)}
 
       {anotando && compActual && (
         <AnotarResultadoModal
@@ -8869,6 +12094,208 @@ function textoInvitacionEvento(ev) {
 }
 
 // Datos con los que el asistente de torneos arranca desde una convocatoria.
+// ============================================================================
+// PROPUESTAS DE TORNEO DEL CLUB (edición club)
+// Quien tiene la función «Crear torneos» propone un torneo con fecha única y pistas (plazas = pistas × 4).
+// Todo el club responde Sí / No. Quien propone elige quién entra; el resto queda en reserva y, si alguien
+// elegido se baja, sube el primero de la reserva (lo hace el servidor). Al final se crea el torneo con los elegidos.
+// ============================================================================
+const tpLista = d => (Array.isArray(d) ? d : []);
+// Mi situación en una propuesta: '' (sin responder) · 'NO' · 'APUNTADO' · 'ENTRA' · 'RESERVA'.
+function tpMiEstado(p, yoId) {
+  const r = ((p && p.respuestas) || []).find(x => mismoIdEq(x.idJugador, yoId));
+  return r ? r.estado : '';
+}
+// Reparto de una propuesta: quién entra, la reserva por orden de respuesta, los apuntados sin elegir aún y los que no van.
+function tpReparto(p) {
+  const rs = (p && p.respuestas) || [];
+  const porFecha = (a, b) => String(a.fecha).localeCompare(String(b.fecha));
+  return {
+    entran: rs.filter(r => r.estado === 'ENTRA').sort(porFecha),
+    reservas: rs.filter(r => r.estado === 'RESERVA').sort(porFecha),
+    apuntados: rs.filter(r => r.estado === 'APUNTADO').sort(porFecha),
+    noVan: rs.filter(r => r.estado === 'NO'),
+    siTotal: rs.filter(r => r.respuesta === 'SI').length
+  };
+}
+// Propuestas abiertas, futuras o de hoy, de otro, en las que aún no he contestado.
+function tpPorResponder(propuestas, yoId, hoy = hoyISOLocal()) {
+  return tpLista(propuestas).filter(p => p.estado === 'ABIERTA' && String(p.fecha) >= hoy && !mismoIdEq(p.creador, yoId) && !tpMiEstado(p, yoId));
+}
+const tpPuedeGestionar = (p, yoId, esGestor) => Boolean(p) && (mismoIdEq(p.creador, yoId) || Boolean(esGestor));
+const tpFormatoEtiqueta = f => { const m = MODOS_TORNEO.find(x => x.key === f); return m ? m.label : '🎲 Formato por decidir'; };
+// Datos con los que se abre el asistente de torneos a partir de una propuesta (los elegidos ya cargados).
+function tpPrefillTorneo(p) {
+  const ids = tpReparto(p).entran.map(r => r.idJugador);
+  const dinner = {}; ids.forEach(id => { dinner[id] = 'NO'; });
+  return { eventoId: p.id, nombre: p.titulo, fecha: p.fecha, hora: p.hora, mode: null, ids, dinner,
+    courts: Math.min(12, Math.max(1, p.pistas || Math.floor(ids.length / 4) || 1)), target: Math.min(64, Math.max(4, p.plazas || ids.length)) };
+}
+// Texto de la casilla Torneos del Inicio.
+function tpInfoInicio(propuestas, yoId, hoy = hoyISOLocal()) {
+  const pend = tpPorResponder(propuestas, yoId, hoy).length;
+  if (pend > 0) return { detalle: `${pend} ${pend === 1 ? 'propuesta por responder' : 'propuestas por responder'}`, aviso: true };
+  const abiertas = tpLista(propuestas).filter(p => (p.estado === 'ABIERTA' || p.estado === 'CERRADA') && String(p.fecha) >= hoy).length;
+  if (abiertas > 0) return { detalle: `${abiertas} ${abiertas === 1 ? 'propuesta abierta' : 'propuestas abiertas'}`, aviso: false };
+  return null;
+}
+
+function NuevaPropuestaTorneoModal({ isOpen, onClose, onSubmit }) {
+  const [titulo, setTitulo] = useState('');
+  const [descripcion, setDescripcion] = useState('');
+  const [fecha, setFecha] = useState('');
+  const [hora, setHora] = useState('10:00');
+  const [lugar, setLugar] = useState('');
+  const [formato, setFormato] = useState('POR_DECIDIR');
+  const [pistas, setPistas] = useState(5);
+  const [voy, setVoy] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  if (!isOpen) return null;
+  const valido = titulo.trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && /^\d{2}:\d{2}$/.test(hora);
+  const enviar = async () => {
+    setEnviando(true); setError('');
+    const r = await onSubmit({ titulo: titulo.trim(), descripcion: descripcion.trim(), fecha, hora, lugar: lugar.trim(), formato, pistas, miRespuesta: voy ? 'SI' : '' });
+    setEnviando(false);
+    if (r && r.ok) { setTitulo(''); setDescripcion(''); setFecha(''); setLugar(''); setFormato('POR_DECIDIR'); setPistas(5); setVoy(true); onClose(); }
+    else setError((r && r.error) || 'No se ha podido crear.');
+  };
+  const campo = 'w-full border border-stone-300 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 bg-white';
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div data-testid="tp-nueva" className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+        <h3 className="text-base font-black text-stone-900">🏆 Proponer un torneo</h3>
+        <input data-testid="tp-nueva-titulo" value={titulo} maxLength={80} onChange={e => setTitulo(e.target.value)} placeholder="Título (p. ej. Americano de Navidad)" className={campo} />
+        <div className="grid grid-cols-2 gap-2">
+          <input data-testid="tp-nueva-fecha" type="date" value={fecha} onChange={e => setFecha(e.target.value)} className={campo} />
+          <input data-testid="tp-nueva-hora" type="time" value={hora} onChange={e => setHora(e.target.value)} className={campo} />
+        </div>
+        <input data-testid="tp-nueva-lugar" value={lugar} maxLength={80} onChange={e => setLugar(e.target.value)} placeholder="Lugar (opcional)" className={campo} />
+        <select data-testid="tp-nueva-formato" value={formato} onChange={e => setFormato(e.target.value)} className={campo}>
+          <option value="POR_DECIDIR">🎲 Formato por decidir</option>
+          {MODOS_TORNEO.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+        </select>
+        <label className="block text-[11px] font-bold text-stone-600">Pistas que se usarán
+          <select data-testid="tp-nueva-pistas" value={pistas} onChange={e => setPistas(Number(e.target.value))} className={`${campo} mt-1`}>
+            {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} {n === 1 ? 'pista' : 'pistas'} · {n * 4} plazas</option>)}
+          </select>
+        </label>
+        <textarea data-testid="tp-nueva-descripcion" value={descripcion} maxLength={300} onChange={e => setDescripcion(e.target.value)} placeholder="Descripción (opcional)" rows={2} className={campo} />
+        <label className="flex items-center gap-2 text-xs font-bold text-stone-700"><input data-testid="tp-nueva-voy" type="checkbox" checked={voy} onChange={e => setVoy(e.target.checked)} /> Yo voy</label>
+        {error && <p data-testid="tp-nueva-error" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 py-2.5 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
+          <button data-testid="tp-nueva-crear" disabled={!valido || enviando} onClick={enviar} className="flex-1 py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">{enviando ? 'Creando…' : 'Proponer'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PropuestaTorneoCard({ p, players, currentUser, esGestor, ocupado, resaltado, onResponder, onAccion, onElegir, onCrearTorneo }) {
+  const [editando, setEditando] = useState(false);
+  const [sel, setSel] = useState([]);
+  const [confirmaCancelar, setConfirmaCancelar] = useState(false);
+  const [error, setError] = useState('');
+  const nombre = id => { const j = (players || []).find(x => mismoIdEq(x.id, id)); return j ? j.name : id; };
+  const mio = tpMiEstado(p, currentUser.id);
+  const r = tpReparto(p);
+  const gestiona = tpPuedeGestionar(p, currentUser.id, esGestor);
+  const abierta = p.estado === 'ABIERTA', cerrada = p.estado === 'CERRADA', convertida = p.estado === 'CONVERTIDA';
+  const puedeSi = abierta && mio !== 'SI' && mio !== 'APUNTADO' && mio !== 'ENTRA' && mio !== 'RESERVA';
+  const puedeNo = (abierta && mio !== 'NO') || (cerrada && (mio === 'APUNTADO' || mio === 'ENTRA' || mio === 'RESERVA'));
+  const faltan = (players || []).filter(j => !(p.respuestas || []).some(x => mismoIdEq(x.idJugador, j.id)) && !mismoIdEq(j.id, p.creador)).length;
+  const textoMio = { APUNTADO: '✅ Apuntado · el creador elegirá quién entra', ENTRA: '🎉 Estás dentro', RESERVA: '⏳ En reserva: si alguien se baja, subes tú', NO: '❌ Has dicho que no' }[mio] || 'Aún no has respondido';
+  const apuntadosSi = (p.respuestas || []).filter(x => x.respuesta === 'SI');
+  const abrirEditor = () => { setSel(r.entran.length ? r.entran.map(x => x.idJugador) : apuntadosSi.slice(0, p.plazas).map(x => x.idJugador)); setError(''); setEditando(true); };
+  const alternar = id => setSel(prev => (prev.some(x => mismoIdEq(x, id)) ? prev.filter(x => !mismoIdEq(x, id)) : (prev.length < p.plazas ? [...prev, id] : prev)));
+  const guardar = async () => { setError(''); const res = await onElegir(p, sel); if (res && res.ok) setEditando(false); else setError((res && res.error) || 'No se ha podido guardar.'); };
+  const fila = (x, etiqueta) => <li key={x.idJugador} data-testid={`tp-${p.id}-${x.idJugador}`} className="flex justify-between text-[11px] text-stone-700"><span className="font-semibold truncate">{nombre(x.idJugador)}</span><span className="text-stone-400 shrink-0">{etiqueta}</span></li>;
+  return (
+    <div data-testid={`tp-${p.id}`} className={`bg-white border rounded-2xl p-3.5 space-y-2.5 ${resaltado ? 'border-[#2c4a66] ring-2 ring-[#c3d3e0]' : 'border-stone-200'}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h4 className="text-sm font-black text-stone-900 truncate">{p.titulo}</h4>
+          <span className="text-[11px] text-stone-500 font-semibold block">{textoFechaConv(p.fecha, p.hora)}{p.lugar ? ` · ${p.lugar}` : ''}</span>
+          <span className="text-[10px] text-stone-400 font-semibold block">{tpFormatoEtiqueta(p.formato)} · {p.pistas} {p.pistas === 1 ? 'pista' : 'pistas'} · Propone {p.creadorNombre || nombre(p.creador)}</span>
+        </div>
+        <span data-testid={`tp-estado-${p.id}`} className={`shrink-0 text-[9px] font-black rounded-full px-2 py-0.5 ${abierta ? 'bg-[#eef4f0] text-[#2f5d50]' : convertida ? 'bg-[#eef2f6] text-[#2c4a66]' : 'bg-stone-100 text-stone-600'}`}>{abierta ? 'Abierta' : cerrada ? 'Cerrada' : 'Torneo creado'}</span>
+      </div>
+      {p.descripcion && <p className="text-[11px] text-stone-500">{p.descripcion}</p>}
+      <div className="flex items-center justify-between text-[11px]">
+        <span data-testid={`tp-cuenta-${p.id}`} className="font-black text-stone-800">{r.siTotal} {r.siTotal === 1 ? 'apuntado' : 'apuntados'} · {p.plazas} plazas</span>
+        {r.siTotal > p.plazas && <span className="text-[10px] font-bold text-[#6b4d1c]">Hay más apuntados que plazas</span>}
+      </div>
+      <span data-testid={`tp-mio-${p.id}`} className="text-[11px] font-bold text-stone-600 block">{textoMio}</span>
+      {(puedeSi || puedeNo) && !editando && (
+        <div className="flex gap-2">
+          {puedeSi && <button data-testid={`tp-si-${p.id}`} disabled={ocupado} onClick={() => onResponder(p, 'SI')} className="flex-1 py-2 bg-[#2f5d50] text-white font-black rounded-xl text-xs disabled:opacity-50">Voy</button>}
+          {puedeNo && <button data-testid={`tp-no-${p.id}`} disabled={ocupado} onClick={() => onResponder(p, 'NO')} className="flex-1 py-2 bg-white border border-stone-300 text-stone-700 font-black rounded-xl text-xs disabled:opacity-50">{mio === 'NO' ? 'No voy' : (mio ? 'Me bajo' : 'No voy')}</button>}
+        </div>
+      )}
+      {(r.entran.length > 0 || r.reservas.length > 0 || r.apuntados.length > 0) && (
+        <div data-testid={`tp-lista-${p.id}`} className="space-y-1.5">
+          {r.entran.length > 0 && <div><span className="text-[9px] uppercase font-black text-[#2f5d50] block">Entran ({r.entran.length}/{p.plazas})</span><ul className="space-y-0.5">{r.entran.map(x => fila(x, '✓'))}</ul></div>}
+          {r.reservas.length > 0 && <div><span className="text-[9px] uppercase font-black text-[#6b4d1c] block">Reserva</span><ul className="space-y-0.5">{r.reservas.map((x, i) => fila(x, `#${i + 1}`))}</ul></div>}
+          {r.apuntados.length > 0 && <div><span className="text-[9px] uppercase font-black text-stone-400 block">Apuntados</span><ul className="space-y-0.5">{r.apuntados.map((x, i) => fila(x, `#${i + 1}`))}</ul></div>}
+        </div>
+      )}
+      {gestiona && (abierta || cerrada) && (
+        <div className="border-t border-stone-100 pt-2.5 space-y-2">
+          <span className="text-[10px] font-black text-stone-400 uppercase tracking-wide block">Para quien organiza{abierta ? ` · faltan ${faltan} por contestar` : ''}</span>
+          {editando ? (
+            <div data-testid={`tp-editor-${p.id}`} className="space-y-1.5">
+              <span data-testid={`tp-editor-cuenta-${p.id}`} className="text-[11px] font-black text-stone-800 block">Elegidos: {sel.length}/{p.plazas}</span>
+              {apuntadosSi.length === 0 && <p className="text-[11px] text-stone-400">Todavía no hay nadie apuntado.</p>}
+              <ul className="space-y-1">
+                {apuntadosSi.map(x => {
+                  const marcado = sel.some(y => mismoIdEq(y, x.idJugador));
+                  return <li key={x.idJugador}><label className="flex items-center gap-2 text-xs font-semibold text-stone-700"><input data-testid={`tp-chk-${p.id}-${x.idJugador}`} type="checkbox" checked={marcado} disabled={!marcado && sel.length >= p.plazas} onChange={() => alternar(x.idJugador)} />{nombre(x.idJugador)}</label></li>;
+                })}
+              </ul>
+              {error && <p data-testid={`tp-error-${p.id}`} className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
+              <div className="flex gap-2">
+                <button onClick={() => setEditando(false)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
+                <button data-testid={`tp-elegir-guardar-${p.id}`} disabled={ocupado || sel.length === 0} onClick={guardar} className="flex-1 py-2 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar elección</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              <button data-testid={`tp-elegir-abrir-${p.id}`} disabled={ocupado} onClick={abrirEditor} className="px-2.5 py-1.5 bg-[#2c4a66] text-white rounded-lg font-black text-[11px]">{p.seleccionHecha ? 'Cambiar elegidos' : 'Elegir quién entra'}</button>
+              {abierta && <button data-testid={`tp-recordar-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'RECORDAR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9] rounded-lg font-black text-[11px]">Recordar</button>}
+              {abierta && <button data-testid={`tp-cerrar-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'CERRAR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px]">Cerrar</button>}
+              {cerrada && <button data-testid={`tp-reabrir-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'REABRIR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px]">Reabrir</button>}
+              {confirmaCancelar
+                ? <button data-testid={`tp-cancelar-ok-${p.id}`} disabled={ocupado} onClick={() => { setConfirmaCancelar(false); onAccion(p, 'CANCELAR_PROPUESTA_TORNEO'); }} className="px-2.5 py-1.5 bg-[#6b3f29] text-white rounded-lg font-black text-[11px]">Sí, cancelar y avisar</button>
+                : <button data-testid={`tp-cancelar-${p.id}`} disabled={ocupado} onClick={() => setConfirmaCancelar(true)} className="px-2.5 py-1.5 bg-[#f6ede6] text-[#6b3f29] rounded-lg font-black text-[11px]">Cancelar torneo</button>}
+            </div>
+          )}
+          {!editando && (
+            <button data-testid={`tp-crear-torneo-${p.id}`} disabled={ocupado || !p.seleccionHecha || r.entran.length < 4} onClick={() => onCrearTorneo(p)} className="w-full py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">🏆 Crear torneo con los {r.entran.length} elegidos</button>
+          )}
+          {!editando && (!p.seleccionHecha || r.entran.length < 4) && <p className="text-[10px] text-stone-400">{!p.seleccionHecha ? 'Elige primero quién entra.' : 'Hacen falta al menos 4 elegidos.'}</p>}
+        </div>
+      )}
+      {convertida && <p className="text-[11px] font-bold text-[#2c4a66]">El torneo ya está creado: míralo más abajo.</p>}
+    </div>
+  );
+}
+
+function PropuestasTorneoPanel({ propuestas, players, currentUser, esGestor, puedeCrear, trabajando, resaltarId, onNueva, onResponder, onAccion, onElegir, onCrearTorneo }) {
+  const vivas = tpLista(propuestas).slice().sort((a, b) => (String(a.fecha) + String(a.hora)).localeCompare(String(b.fecha) + String(b.hora)));
+  if (vivas.length === 0 && !puedeCrear) return null;
+  return (
+    <div data-testid="tp-panel" className="space-y-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider">Propuestas de torneo</span>
+        {puedeCrear && <button data-testid="tp-nueva-abrir" onClick={onNueva} className="px-3 py-1.5 bg-[#2c4a66] text-white rounded-xl font-black text-[11px]">➕ Proponer torneo</button>}
+      </div>
+      {vivas.length === 0 && <p data-testid="tp-vacio" className="text-[11px] text-stone-400 text-center py-2">Ahora mismo no hay propuestas de torneo.</p>}
+      {vivas.map(p => <PropuestaTorneoCard key={p.id} p={p} players={players} currentUser={currentUser} esGestor={esGestor} ocupado={Boolean(trabajando && trabajando[p.id])} resaltado={resaltarId === p.id} onResponder={onResponder} onAccion={onAccion} onElegir={onElegir} onCrearTorneo={onCrearTorneo} />)}
+    </div>
+  );
+}
+
 function prefillTorneoDeEvento(ev) {
   const r = repartoEvento(ev);
   const dinner = {};
@@ -9309,6 +12736,10 @@ function AppPrincipal() {
   const [modalError, setModalError] = useState('');
 
   const [showScoreModal, setShowScoreModal] = useState(false);
+  const [amRechazando, setAmRechazando] = useState('');
+  const [amMotivo, setAmMotivo] = useState('');
+  const [amTrabajando, setAmTrabajando] = useState(false);
+  const [amError, setAmError] = useState('');
   const [linkingSlot, setLinkingSlot] = useState(null);
   const [swapModalData, setSwapModalData] = useState(null); // NUEVO ESTADO PARA EL MODAL DE INTERCAMBIO
   const [allDinnerGuests, setAllDinnerGuests] = useState(() => {
@@ -9332,6 +12763,16 @@ function AppPrincipal() {
       return [];
     }
   });
+
+  // Historial a petición: qué queda por pedir (histInfo), el resumen personal calculado por el servidor sobre TODO el
+  // historial (miResumen: rachas, recomendaciones y «mi balance» no necesitan los partidos antiguos) y qué se está pidiendo.
+  const [histInfo, setHistInfo] = useState(null);
+  const [miResumen, setMiResumen] = useState(null);
+  const [histCargando, setHistCargando] = useState({});
+  const [histTick, setHistTick] = useState(0);
+  const histRef = useRef({ partidos: new Set(), torneos: new Set(), invitados: new Set(), tickets: new Set(), comp: new Set(), hecho: {}, enCurso: {} });
+  const playersRef = useRef(players);
+  playersRef.current = players;
 
   const [showTournamentWizard, setShowTournamentWizard] = useState(false);
   // NUEVO: el modal de creación de torneo permanece siempre montado (solo hace
@@ -9360,6 +12801,17 @@ function AppPrincipal() {
   const [idsDuplicados, setIdsDuplicados] = useState([]);
   // Solicitudes de PIN pendientes (jugadores que han pulsado «¿Olvidaste tu PIN?»).
   const [solicitudesPin, setSolicitudesPin] = useState([]);
+  // Club: mi rol y mis funciones activas (copia local por usuario) y, solo para el administrador general, el panel completo.
+  const [permisos, setPermisos] = useState(() => (EDICION_CLUB && currentUser && leerCachePropia(CLAVE_CACHE_PERMISOS, currentUser.id, permisosValidos)) || null);
+  const [adminPermisos, setAdminPermisos] = useState(null);
+  // Club: equipos, plantillas, invitaciones e interés (copia local por usuario hasta que responde el servidor).
+  // Edición club: nivel declarado propio y (solo gestores) lista con la valoración oculta. NO se guarda en el navegador.
+  const [nivelesClub, setNivelesClub] = useState(null);
+  const [nivelTab, setNivelTab] = useState('mi');
+  const [nivelPrimeraVez, setNivelPrimeraVez] = useState(false);
+  const nudgeNivelHecho = useRef(false);
+  const [rankingsClub, setRankingsClub] = useState(() => (EDICION_CLUB && currentUser && leerCachePropia(CLAVE_CACHE_RANKINGS, currentUser.id, rankingsValidos)) || null);
+  const [equiposClub, setEquiposClub] = useState(() => (EDICION_CLUB && currentUser && leerCachePropia(CLAVE_CACHE_EQUIPOS, currentUser.id, equiposValidos)) || null);
   // Filtros de avisos del propio jugador (privados; vienen del servidor solo para él).
   const [misFiltros, setMisFiltros] = useState(() => (currentUser && leerCachePropia(CLAVE_CACHE_FILTROS, currentUser.id, filtrosValidos)) || null);
   // Edición club: ligas/rankings con sus participantes y resultados (viene en la sincronización).
@@ -9429,6 +12881,12 @@ function AppPrincipal() {
   const [eventoTrabajando, setEventoTrabajando] = useState({});
   const [showNuevoEvento, setShowNuevoEvento] = useState(false);
   const [eventoFormato, setEventoFormato] = useState(null);
+  // Propuestas de torneo del club (solo edición club; llegan en cada lectura, sin caché).
+  const [propuestasTorneo, setPropuestasTorneo] = useState([]);
+  const [propTrabajando, setPropTrabajando] = useState({});
+  const [showNuevaPropuesta, setShowNuevaPropuesta] = useState(false);
+  const [propFormato, setPropFormato] = useState(null);
+  const [propResaltada, setPropResaltada] = useState(null);
   const enlaceEventoRef = useRef('');
   const [eventoResaltado, setEventoResaltado] = useState(null);
   const [tournamentPrefill, setTournamentPrefill] = useState(null);
@@ -9485,7 +12943,12 @@ function AppPrincipal() {
 
   // NUEVO: quién es el administrador (ver ADMIN_PLAYER_ID) — decide si se ve el menú de
   // administración (altas pendientes + ascender invitados de torneo a Chicos/Chicas).
-  const isAdmin = Boolean(currentUser && currentUser.id === ADMIN_PLAYER_ID);
+  const esAdminGeneral = Boolean(currentUser && currentUser.id === ADMIN_PLAYER_ID);
+  // Gestor = administrador general o administrador del club (el servidor lo comprueba de nuevo en cada acción).
+  const esAdminClub = Boolean(EDICION_CLUB && permisos && permisos.rol === 'ADMIN_CLUB');
+  const isAdmin = esAdminGeneral || esAdminClub;
+  // ¿Tiene este usuario activada una función? En el grupo todo está activo; en el club manda lo que diga el servidor.
+  const tieneFuncion = (funcion) => !EDICION_CLUB || esAdminGeneral || Boolean(permisos && permisos.funciones && permisos.funciones[funcion] === true);
 
   // Qué hace el "atrás" del móvil: cierra lo que haya encima, de arriba abajo. Devuelve true si
   // cerró algo; false si ya estamos en la pantalla raíz (entonces GestorAtras gestiona la salida).
@@ -9504,6 +12967,8 @@ function AppPrincipal() {
     if (showEditPlayersModal) { if (!modalTrabajando) setShowEditPlayersModal(false); return true; }
     if (showReloadPlaytomicModal) { if (!modalTrabajando) setShowReloadPlaytomicModal(false); return true; }
     if (eventoFormato) { setEventoFormato(null); return true; }
+    if (propFormato) { setPropFormato(null); return true; }
+    if (showNuevaPropuesta) { setShowNuevaPropuesta(false); return true; }
     if (showNuevoEvento) { setShowNuevoEvento(false); return true; }
     if (showConvModal) { setShowConvModal(false); return true; }
     if (showAddModal) { setShowAddModal(false); return true; }
@@ -9571,13 +13036,22 @@ function AppPrincipal() {
     }
   }, [currentUser, isThursdayMember, accesoBloqueadoPorAprobacion]);
 
-  // En el club no existen estas pestañas (cenas, rankings por puntos, bote, torneos): si algo apunta a ellas, al inicio.
+  // Club: la primera vez que se entra sin nivel declarado, se abre la pantalla para indicarlo (con «Ahora no»).
   useEffect(() => {
-    if (EDICION_CLUB && ['cenas', 'rankings', 'bote', 'torneos'].includes(activeTab)) setActiveTab('inicio');
+    if (!EDICION_CLUB || !currentUser || !nivelesClub || nudgeNivelHecho.current) return;
+    nudgeNivelHecho.current = true;
+    if (nivelesClub.yo === null) { setNivelPrimeraVez(true); setNivelTab('mi'); setActiveTab('nivel'); }
+  }, [nivelesClub, currentUser]);
+
+  // En el club no existen estas pestañas heredadas del grupo (cenas, bote): si algo apunta a ellas, al inicio. («rankings» sí existe: es el módulo nuevo del club.)
+  useEffect(() => {
+    if (EDICION_CLUB && ['cenas', 'bote'].includes(activeTab)) setActiveTab('inicio');
   }, [activeTab]);
 
   // "reintento" cuenta las veces seguidas que se ha descartado la respuesta por llegar "vieja".
-  const fetchData = async (silent = false, reintento = 0) => {
+  // "ligero" (solo club): tras una acción de partidos solo hace falta traer partidos y jugadores; el servidor se salta los
+  // módulos del club (equipos, rankings, niveles, torneos, competiciones) y la respuesta llega antes.
+  const fetchData = async (silent = false, reintento = 0, ligero = false) => {
     // Si mientras esperamos estos datos se guarda algo (o ya había algo guardándose), la respuesta
     // puede no incluir ese cambio y, al pintarla, haría "desaparecer" lo que el usuario acaba de ver.
     // En ese caso se descarta y se vuelve a pedir un instante después (como máximo 2 veces).
@@ -9590,19 +13064,20 @@ function AppPrincipal() {
       if (!silent) setSyncing(true);
       // El servidor deduce quién eres del token (filtra propuestas, filtros y valoraciones para ti).
       // "jugador" solo lo usan las versiones antiguas del servidor durante la transición.
-      const urlConBypass = `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}compacto=1&nocache=${Date.now()}&token=${encodeURIComponent(tokenFetch)}${currentUser ? `&jugador=${encodeURIComponent(currentUser.id)}` : ''}`;
+      const urlConBypass = `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}compacto=1&nocache=${Date.now()}&token=${encodeURIComponent(tokenFetch)}${currentUser ? `&jugador=${encodeURIComponent(currentUser.id)}` : ''}${EDICION_CLUB && ligero ? '&ligero=1' : ''}&hist=1`;
       const inicioPeticion = Date.now();
       const res = await fetch(urlConBypass, { method: 'GET', redirect: 'follow' });
       const textoRespuesta = await res.text();
       const json = JSON.parse(textoRespuesta);
       if (json && json.ok) {
-        console.info('[CTC] datos recibidos', { totalMs: Date.now() - inicioPeticion, servidorMs: json.diagMs, kb: Math.round(textoRespuesta.length / 1024), compacto: Boolean(json.compacto) });
+        console.info('[CTC] datos recibidos', { totalMs: Date.now() - inicioPeticion, servidorMs: json.diagMs, kb: Math.round(textoRespuesta.length / 1024), compacto: Boolean(json.compacto), ligero: Boolean(json.ligero) });
+        medidorTiempos.registrar({ tipo: 'GET', accion: json.ligero ? 'refresco ligero' : 'refresco completo', ligero: Boolean(json.ligero), clienteMs: Date.now() - inicioPeticion, kb: Math.round(textoRespuesta.length / 1024), t: json._t, servidorMs: json.diagMs });
         rehidratarFotos(json);
       }
       if (json && json.codigo === 'SESION_INVALIDA') { avisarSesionInvalida(); return; }
       const puedeEstarVieja = habiaCambiosEnCurso || actividadRed.huboInicioDesde(marcaActividad) || actividadRed.hayCambiosEnCurso();
       if (json.ok && puedeEstarVieja && reintento < 2) {
-        setTimeout(() => fetchData(true, reintento + 1), 1500);
+        setTimeout(() => fetchData(true, reintento + 1, ligero), 1500);
         return;
       }
       if (json.ok) {
@@ -9623,8 +13098,10 @@ function AppPrincipal() {
             }
           }
         }
+        // Historial a petición: lo que ya se pidió antes se mantiene (la copia local guarda solo lo reciente).
+        const H = histRef.current;
         if (json.partidos) {
-          setMatches(json.partidos);
+          setMatches(prev => fusionarHistorial(json.partidos, prev, H.partidos, m => m.id));
           guardarCacheLocal('padel_cached_matches', json.partidos);
         }
         if (json.torneos) {
@@ -9639,11 +13116,11 @@ function AppPrincipal() {
             idsVistos.add(t.id);
             torneosSinDuplicados.push(t);
           });
-          setActiveTournaments(torneosSinDuplicados);
+          setActiveTournaments(prev => fusionarHistorial(torneosSinDuplicados, prev, H.torneos, t => t.id));
           guardarCacheLocal('padel_ctc_tournaments', torneosSinDuplicados);
         }
         if (json.invitadosCena) {
-          setAllDinnerGuests(json.invitadosCena);
+          setAllDinnerGuests(prev => fusionarHistorial(json.invitadosCena, prev, H.invitados, claveInvitadoCena));
           guardarCacheLocal('padel_cached_dinners', json.invitadosCena);
         }
         if (json.preferenciasAlertas) {
@@ -9668,16 +13145,37 @@ function AppPrincipal() {
         }
         setIdsDuplicados(Array.isArray(json.idsDuplicados) ? json.idsDuplicados : []);
         setSolicitudesPin(Array.isArray(json.solicitudesPin) ? json.solicitudesPin : []);
+        if (EDICION_CLUB) {
+          if (permisosValidos(json.permisos)) {
+            setPermisos(json.permisos);
+            if (currentUser) guardarCacheLocal(CLAVE_CACHE_PERMISOS, { idJugador: currentUser.id, datos: json.permisos });
+          }
+          // En un refresco ligero el servidor no manda el panel del administrador: se deja el que ya había.
+          if (json.ligero !== true) setAdminPermisos(json.adminPermisos && json.adminPermisos.defaults ? json.adminPermisos : null);
+          if (equiposValidos(json.equipos)) {
+            setEquiposClub(json.equipos);
+            if (currentUser) guardarCacheLocal(CLAVE_CACHE_EQUIPOS, { idJugador: currentUser.id, datos: json.equipos });
+          }
+          if (rankingsValidos(json.rankings)) {
+            setRankingsClub(json.rankings);
+            if (currentUser) guardarCacheLocal(CLAVE_CACHE_RANKINGS, { idJugador: currentUser.id, datos: json.rankings });
+          }
+          if (nivelesValidos(json.niveles)) setNivelesClub(json.niveles);
+          if (Array.isArray(json.propuestasTorneo)) setPropuestasTorneo(json.propuestasTorneo);
+        }
         if (json.competiciones && Array.isArray(json.competiciones.competiciones) && Array.isArray(json.competiciones.participantes) && Array.isArray(json.competiciones.partidos)) {
-          setDatosComp(json.competiciones);
+          setDatosComp(prev => fusionarCompeticiones(json.competiciones, prev, H.comp));
           try { guardarCacheLocal('padel_cached_competiciones', json.competiciones); } catch { /* sin caché */ }
         }
         if (filtrosValidos(json.misFiltrosAvisos)) setMisFiltros(json.misFiltrosAvisos);
         if (valoracionesValidas(json.misValoraciones)) { setMisValoraciones(json.misValoraciones); setValoracionesListas(true); }
         if (json.ticketsCena) {
-          setDinnerTickets(json.ticketsCena);
+          setDinnerTickets(prev => fusionarHistorial(json.ticketsCena, prev, H.tickets, tk => tk.ticketId));
           guardarCacheLocal('padel_cached_dinner_tickets', json.ticketsCena);
         }
+        // El refresco ligero no trae lo de las competiciones: se conserva lo que ya se sabía.
+        if (json.histInfo && typeof json.histInfo === 'object') setHistInfo(prev => fusionarHistInfo(json.histInfo, prev));
+        if (json.miResumen && typeof json.miResumen === 'object') setMiResumen(json.miResumen);
       }
     } catch (e) {
       console.warn('Sync error:', e);
@@ -9729,10 +13227,90 @@ function AppPrincipal() {
   const fetchDataRef = useRef(fetchData);
   fetchDataRef.current = fetchData;
   useEffect(() => {
-    const alResincronizar = () => { fetchDataRef.current(true); };
+    // (detail.ligero: pide el refresco ligero, el de después de una acción de partidos; sin detalle, el de siempre)
+    const alResincronizar = (ev) => { fetchDataRef.current(true, 0, Boolean(ev && ev.detail && ev.detail.ligero)); };
     window.addEventListener('ctc:resincronizar', alResincronizar);
     return () => window.removeEventListener('ctc:resincronizar', alResincronizar);
   }, []);
+
+  // Historial a petición. Al cambiar de persona se olvida lo que se había pedido (y su resumen personal).
+  useEffect(() => {
+    histRef.current = { partidos: new Set(), torneos: new Set(), invitados: new Set(), tickets: new Set(), comp: new Set(), hecho: {}, enCurso: {} };
+    setMiResumen(null);
+    setHistInfo(null);
+    setHistCargando({});
+    setHistTick(t => t + 1);
+  }, [idUsuarioActual]);
+
+  // Pide al servidor un trozo de historial y lo mezcla en las listas de siempre. Devuelve { ok, error }.
+  //  tipo 'partidos' | 'torneos' | 'competiciones' (tramo «2026-T2», o «TODOS» para torneos y competiciones) | 'tickets' | 'jugador' (todo lo antiguo de una persona).
+  const claveHistorial = (tipo, tramo, idJugador) => tipo === 'jugador' ? `j:${String(idJugador || '').toLowerCase()}` : tipo === 'tickets' ? 'tk' : `${tipo === 'torneos' ? 't' : tipo === 'competiciones' ? 'c' : 'p'}:${tramo}`;
+  const historialHecho = (tipo, tramo, idJugador) => {
+    const hecho = histRef.current.hecho || {};
+    if (tipo === 'torneos' && hecho['t:TODOS']) return true;
+    if (tipo === 'competiciones' && hecho['c:TODOS']) return true;
+    return Boolean(hecho[claveHistorial(tipo, tramo, idJugador)]);
+  };
+  const cargarHistorial = (tipo, tramo = '', idJugador = '') => {
+    const H = histRef.current;
+    const k = claveHistorial(tipo, tramo, idJugador);
+    if (historialHecho(tipo, tramo, idJugador)) return Promise.resolve({ ok: true, yaCargado: true });
+    if (H.enCurso[k]) return H.enCurso[k];
+    setHistCargando(prev => ({ ...prev, [k]: true }));
+    const p = (async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 40000);
+      try {
+        const cuerpo = tipo === 'jugador' ? { action: 'HISTORIAL_JUGADOR', idJugador } : { action: 'HISTORIAL', tipo, tramo };
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo), signal: controller.signal });
+        const json = await res.json().catch(() => null);
+        if (json && json.codigo === 'SESION_INVALIDA') { avisarSesionInvalida(); return { ok: false, error: 'Tu sesión ha caducado.' }; }
+        if (!json || !json.ok || !json.historial) return { ok: false, error: (json && json.error) || 'No se ha podido cargar el historial.' };
+        const h = json.historial;
+        const obj = { jugadores: playersRef.current, partidos: h.partidos || [], invitadosCena: h.invitadosCena || [], torneos: h.torneos || [] };
+        rehidratarFotos(obj);
+        const tickets = Array.isArray(h.tickets) ? h.tickets : [];
+        const cur = histRef.current;
+        obj.partidos.forEach(m => cur.partidos.add(m.id));
+        obj.torneos.forEach(t => cur.torneos.add(t.id));
+        obj.invitadosCena.forEach(g => cur.invitados.add(claveInvitadoCena(g)));
+        tickets.forEach(tk => cur.tickets.add(tk.ticketId));
+        const anadir = (lista, antiguos, clave) => {
+          if (!antiguos.length) return lista;
+          const vistos = new Set(lista.map(clave));
+          const nuevos = antiguos.filter(x => !vistos.has(clave(x)));
+          return nuevos.length ? [...lista, ...nuevos] : lista;
+        };
+        setMatches(prev => anadir(prev, obj.partidos, m => m.id));
+        setActiveTournaments(prev => anadir(prev, obj.torneos, t => t.id));
+        setAllDinnerGuests(prev => anadir(prev, obj.invitadosCena, claveInvitadoCena));
+        setDinnerTickets(prev => anadir(prev, tickets, tk => tk.ticketId));
+        const hc = h.comp && typeof h.comp === 'object' ? h.comp : null;
+        if (hc) {
+          const cc = Array.isArray(hc.competiciones) ? hc.competiciones : [], pp = Array.isArray(hc.participantes) ? hc.participantes : [], mm = Array.isArray(hc.partidos) ? hc.partidos : [];
+          cc.forEach(x => cur.comp.add(claveCompC(x)));
+          pp.forEach(x => cur.comp.add(claveCompP(x)));
+          mm.forEach(x => cur.comp.add(claveCompM(x)));
+          setDatosComp(prev => ({
+            competiciones: anadir(prev.competiciones || [], cc, claveCompC),
+            participantes: anadir(prev.participantes || [], pp, claveCompP),
+            partidos: anadir(prev.partidos || [], mm, claveCompM)
+          }));
+        }
+        cur.hecho[k] = true;
+        return { ok: true, partidos: obj.partidos.length, torneos: obj.torneos.length, competiciones: hc && Array.isArray(hc.competiciones) ? hc.competiciones.length : 0 };
+      } catch (e) {
+        return { ok: false, error: 'No se ha podido cargar el historial. Comprueba la conexión.' };
+      } finally {
+        clearTimeout(timeoutId);
+        delete histRef.current.enCurso[k];
+        setHistCargando(prev => { const n = { ...prev }; delete n[k]; return n; });
+        setHistTick(t => t + 1);
+      }
+    })();
+    H.enCurso[k] = p;
+    return p;
+  };
 
   const handleUserClick = (user) => setTargetPinUser(user);
 
@@ -9774,6 +13352,11 @@ function AppPrincipal() {
       setMisValoraciones(v || { personas: [], partidos: [] });
       setValoracionesListas(Boolean(v));
       setMisFiltros(leerCachePropia(CLAVE_CACHE_FILTROS, limpio.id, filtrosValidos));
+      setPermisos(EDICION_CLUB ? leerCachePropia(CLAVE_CACHE_PERMISOS, limpio.id, permisosValidos) : null);
+      setAdminPermisos(null);
+      setEquiposClub(EDICION_CLUB ? leerCachePropia(CLAVE_CACHE_EQUIPOS, limpio.id, equiposValidos) : null);
+      setRankingsClub(EDICION_CLUB ? leerCachePropia(CLAVE_CACHE_RANKINGS, limpio.id, rankingsValidos) : null);
+      setNivelesClub(null); nudgeNivelHecho.current = false;
     }
     setCurrentUser(limpio);
     localStorage.setItem('padel_current_user', JSON.stringify(limpio));
@@ -9789,7 +13372,13 @@ function AppPrincipal() {
     setSesionToken('');
     setCurrentUser(null);
     localStorage.removeItem('padel_current_user');
-    try { localStorage.removeItem(CLAVE_CACHE_VALORACIONES); localStorage.removeItem(CLAVE_CACHE_FILTROS); } catch { /* sin almacenamiento */ }
+    try { localStorage.removeItem(CLAVE_CACHE_VALORACIONES); localStorage.removeItem(CLAVE_CACHE_FILTROS); localStorage.removeItem(CLAVE_CACHE_PERMISOS); localStorage.removeItem(CLAVE_CACHE_EQUIPOS); localStorage.removeItem(CLAVE_CACHE_RANKINGS); } catch { /* sin almacenamiento */ }
+    setEquiposClub(null);
+    setRankingsClub(null);
+    setPropuestasTorneo([]);
+    setNivelesClub(null); nudgeNivelHecho.current = false; setNivelPrimeraVez(false);
+    setPermisos(null);
+    setAdminPermisos(null);
     setMisValoraciones({ personas: [], partidos: [] });
     setValoracionesListas(false);
     setMisFiltros(null);
@@ -9948,6 +13537,123 @@ function AppPrincipal() {
     }).catch(e => console.warn('Error restableciendo PIN:', e));
   };
 
+  // Club: cualquier acción de equipos. Devuelve { ok } o { ok:false, error }; tras guardar se vuelve a sincronizar.
+  const handleAccionEquipo = async (action, payload = {}) => {
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error en equipos:', e); }
+    if (json && json.ok) { await fetchData(true); return { ok: true, rotacionBorrada: Boolean(json.rotacionBorrada) }; }
+    return { ok: false, error: (json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.' };
+  };
+
+  // Club: estadísticas de Liga y Rankings de un jugador (el servidor las calcula sobre todo el historial).
+  const handleEstadisticasClub = async (idJugador) => {
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ESTADISTICAS_POR_TIPO_CLUB', idJugador }) });
+      const json = await res.json().catch(() => null);
+      return json && json.ok ? json : { ok: false };
+    } catch (e) { return { ok: false }; }
+  };
+
+  // Club: clasificación por puntos de la Liga de equipos (el servidor la calcula con todos los partidos de equipo).
+  const handleClasificacionLiga = async (periodo) => {
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'CLASIFICACION_LIGA_CLUB', periodo }) });
+      const json = await res.json().catch(() => null);
+      return json && json.ok ? json : { ok: false };
+    } catch (e) { return { ok: false }; }
+  };
+
+  // Club (amistosos): confirmar o rechazar el resultado que ha anotado otro jugador.
+  const handleAccionPartidoConf = async (action, payload = {}) => {
+    setAmTrabajando(true); setAmError('');
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error en amistosos:', e); }
+    setAmTrabajando(false);
+    if (json && json.ok) { setAmRechazando(''); setAmMotivo(''); await fetchData(true); return { ok: true }; }
+    setAmError((json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.');
+    return { ok: false };
+  };
+
+  // Club: cualquier acción de rankings. Devuelve { ok } o { ok:false, error }; tras guardar se vuelve a sincronizar.
+  const handleAccionRanking = async (action, payload = {}) => {
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error en rankings:', e); }
+    if (json && json.ok) { await fetchData(true); return { ok: true, estado: json.estado, revertido: Boolean(json.revertido), id: json.id, anuladas: json.anuladas, resp: json }; }
+    return { ok: false, error: (json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.' };
+  };
+
+  const handleAccionNivel = async (action, payload = {}) => {
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error en nivel:', e); }
+    if (json && json.ok) {
+      if (action === 'DECLARAR_NIVEL' && typeof json.nivel === 'number') {
+        setCurrentUser(prev => (prev ? { ...prev, level: json.nivel } : prev));
+        setNivelesClub(prev => ({ ...(prev || {}), yo: { declarado: json.nivel, origen: json.origen, fecha: new Date().toISOString().slice(0, 10) } }));
+      }
+      await fetchData(true);
+      return { ok: true, nivel: json.nivel, cambio: Boolean(json.cambio) };
+    }
+    return { ok: false, error: (json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.' };
+  };
+
+  // Club (administrador general): activar/desactivar funciones y nombrar administradores del club.
+  // El panel responde al instante; si el servidor lo rechaza, se deshace y se avisa.
+  const handleGuardarFuncion = async ({ funcion, alcance, ids = [], valor }) => {
+    const antes = adminPermisos;
+    setAdminPermisos(prev => aplicarFuncionPanel(prev, { funcion, alcance, ids, valor }));
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'GUARDAR_FUNCION', funcion, alcance, ids, valor }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error guardando la función:', e); }
+    if (json && json.ok && json.permisos) { setAdminPermisos(json.permisos); return true; }
+    setAdminPermisos(antes);
+    alert((json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.');
+    return false;
+  };
+
+  const handleGuardarRolAdminClub = async (idJugador, activo) => {
+    const antes = adminPermisos;
+    const k = String(idJugador).toLowerCase();
+    setAdminPermisos(prev => prev ? { ...prev, adminsClub: activo ? [...new Set([...(prev.adminsClub || []), k])] : (prev.adminsClub || []).filter(x => x !== k) } : prev);
+    let json = null;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'GUARDAR_ROL_ADMIN_CLUB', idJugador, activo }) });
+      json = await res.json().catch(() => null);
+    } catch (e) { console.warn('Error guardando el administrador:', e); }
+    if (json && json.ok && Array.isArray(json.adminsClub)) { setAdminPermisos(prev => prev ? { ...prev, adminsClub: json.adminsClub } : prev); return true; }
+    setAdminPermisos(antes);
+    alert((json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.');
+    return false;
+  };
+
+  // Club: métricas de capacidad (días volcados + contador de hoy). Solo gestores; el servidor lo comprueba.
+  const handleCargarMetricasClub = async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'METRICAS_CLUB' }), signal: controller.signal });
+      const json = await res.json().catch(() => null);
+      return json && json.ok ? json : { ok: false, error: (json && json.error) || 'No se han podido cargar las métricas.' };
+    } catch (e) {
+      return { ok: false, error: 'No se han podido cargar las métricas.' };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
   const handleDiscardPinRequest = (idJugador) => {
     setSolicitudesPin(prev => prev.filter(x => String(x.id).toLowerCase() !== String(idJugador).toLowerCase()));
     fetch(apiUrl, {
@@ -10056,12 +13762,12 @@ function AppPrincipal() {
       // CONTROL ANTI-DUPLICADOS (2/2): el backend (con candado, así que ve también lo que otra
       // persona acaba de subir) también comprueba enlace y, sin enlace, fecha+jugadores.
       if (responseData.ok && responseData.duplicado) {
-        fetchData(true);
+        fetchData(true, 0, true);
         return { status: 'duplicado', id: responseData.idExistente, fecha: responseData.fechaExistente };
       }
       if (responseData.ok) {
         setShowAddModal(false);
-        fetchData();
+        fetchData(false, 0, true);
         return { status: 'ok' };
       }
       return { status: 'error', message: responseData.error || 'El servidor no ha podido crear el partido.' };
@@ -10403,6 +14109,14 @@ function AppPrincipal() {
       }
       return;
     }
+    if (EDICION_CLUB) {
+      // Club: el formulario se cierra en cuanto el servidor confirma; los datos nuevos llegan en un refresco ligero detrás.
+      setModalTrabajando('');
+      setShowReloadPlaytomicModal(false);
+      setReloadPlaytomicText('');
+      fetchData(false, 0, true);
+      return;
+    }
     setModalTrabajando('actualizando');
     await fetchData(true);
     setModalTrabajando('');
@@ -10458,7 +14172,7 @@ function AppPrincipal() {
       return;
     }
     setShowEditPlayersModal(false);
-    fetchData(true);
+    fetchData(true, 0, true);
   };
 
   const handleConfirmLinkSlot = async (matchId, officialId, rawSlotName, officialName) => {
@@ -10692,6 +14406,8 @@ function AppPrincipal() {
       });
       // Recién guardado el resultado: es el mejor momento para valorar (si jugó y hay a quién valorar).
       if ((currentMatch.players || []).some(p => p.id === currentUser.id) ) setValorandoId(currentMatch.id);
+      // Club: el servidor decide si el resultado queda por confirmar; se trae el estado para mostrarlo.
+      if (EDICION_CLUB) fetchData(true, 0, true);
     } catch (e) {
       // 4. ROLLBACK: Si falla, restauramos la interfaz y avisamos al usuario
       // El aviso ("No se ha podido guardar el resultado…") lo enseña el indicador global de actividad.
@@ -10722,6 +14438,7 @@ function AppPrincipal() {
         ganadorNombres: [],
         reiniciar: true
       });
+      if (EDICION_CLUB) fetchData(true, 0, true);
     } catch (e) {
       console.error('Fallo al reiniciar el partido. Revirtiendo...', e);
       setMatches(previousMatches);
@@ -10812,6 +14529,54 @@ function AppPrincipal() {
     setShowTournamentWizard(true);
   };
 
+  // ---- Propuestas de torneo del club ----
+  const marcarPropTrabajando = (id, v) => setPropTrabajando(prev => ({ ...prev, [id]: v }));
+  const handleCrearPropuesta = async (datos) => {
+    const res = await postConvocatoria({ action: 'CREAR_PROPUESTA_TORNEO', ...datos }, 45000);
+    if (res.ok) { if (res.id) setPropResaltada(res.id); await refrescarTrasEvento(); }
+    return res;
+  };
+  const handleResponderPropuesta = async (p, respuesta) => {
+    if (propTrabajando[p.id]) return;
+    marcarPropTrabajando(p.id, true);
+    const res = await postConvocatoria({ action: 'RESPONDER_PROPUESTA_TORNEO', idProp: p.id, respuesta }, 30000);
+    marcarPropTrabajando(p.id, false);
+    if (!res.ok) alert(res.error || 'No se ha podido guardar tu respuesta.');
+    await refrescarTrasEvento();
+  };
+  const handleAccionPropuesta = async (p, accion) => {
+    if (propTrabajando[p.id]) return;
+    marcarPropTrabajando(p.id, true);
+    const res = await postConvocatoria({ action: accion, idProp: p.id }, 30000);
+    marcarPropTrabajando(p.id, false);
+    if (!res.ok) alert(res.error || 'No se ha podido hacer.');
+    else if (accion === 'RECORDAR_PROPUESTA_TORNEO') alert(res.avisados ? `Recordatorio enviado a las ${res.avisados} ${res.avisados === 1 ? 'persona que falta' : 'personas que faltan'} (les llega si tienen los avisos activados).` : 'No falta nadie por contestar.');
+    await refrescarTrasEvento();
+  };
+  const handleElegirJugadoresPropuesta = async (p, ids) => {
+    if (propTrabajando[p.id]) return { ok: false, error: 'Espera un momento.' };
+    marcarPropTrabajando(p.id, true);
+    const res = await postConvocatoria({ action: 'ELEGIR_JUGADORES_TORNEO', idProp: p.id, ids }, 30000);
+    marcarPropTrabajando(p.id, false);
+    if (res.ok) await refrescarTrasEvento();
+    return res;
+  };
+  const abrirAsistenteDePropuesta = (p, modo) => {
+    setTournamentPrefill({ ...tpPrefillTorneo(p), mode: modo });
+    setTournamentWizardKey(k => k + 1);
+    setShowTournamentWizard(true);
+  };
+  // Con formato ya elegido se abre el asistente directamente; si estaba «por decidir», se pregunta antes.
+  const handleCrearTorneoDePropuesta = (p) => {
+    if (MODOS_TORNEO.some(m => m.key === p.formato)) abrirAsistenteDePropuesta(p, p.formato);
+    else setPropFormato(p);
+  };
+  const handleElegirFormatoPropuesta = (modo) => {
+    const p = propFormato;
+    setPropFormato(null);
+    if (p) abrirAsistenteDePropuesta(p, modo);
+  };
+
   const handleTournamentCreated = async (newT, eventoOrigenId = null) => {
     // Evitamos duplicar localmente si por lo que sea ya existiera un torneo con ese id.
     const updated = [newT, ...activeTournaments.filter(t => t.id !== newT.id)];
@@ -10829,7 +14594,7 @@ function AppPrincipal() {
     if (eventoOrigenId) {
       let guardado = false;
       try { guardado = Boolean(respGuardado) && (await respGuardado.clone().json()).ok !== false; } catch { guardado = false; }
-      if (guardado) await postConvocatoria({ action: 'CONVERTIR_EVENTO', idEvento: eventoOrigenId, idTorneo: newT.id }, 30000);
+      if (guardado) await postConvocatoria(EDICION_CLUB ? { action: 'CONVERTIR_PROPUESTA_TORNEO', idProp: eventoOrigenId, idTorneo: newT.id } : { action: 'CONVERTIR_EVENTO', idEvento: eventoOrigenId, idTorneo: newT.id }, 30000);
       setTournamentPrefill(null);
     }
     setActiveTab('torneos');
@@ -11185,6 +14950,15 @@ function AppPrincipal() {
   // histórico y se ignoran las pestañas "Esta semana / Próximos" — si no, buscar a alguien o una
   // fecha concreta daría "sin resultados" solo por estar fuera de la pestaña elegida.
   const hayBusquedaPartidos = searchPlayer.trim() !== '' || searchStatus !== 'todos' || searchDate !== '';
+  // Historial a petición: los partidos de hace más de ~3 semanas no vienen solos. Si se busca una fecha antigua se pide su trimestre.
+  const tramosPartidosPend = histInfo && histInfo.partidos && Array.isArray(histInfo.partidos.tramos)
+    ? histInfo.partidos.tramos.filter(x => !historialHecho('partidos', x.t)) : [];
+  useEffect(() => {
+    if (!searchDate || !histInfo || !histInfo.ventanaDesde || searchDate >= histInfo.ventanaDesde) return;
+    const tr = tramoDeFecha(searchDate);
+    if (tr && tramosPartidosPend.some(x => x.t === tr)) cargarHistorial('partidos', tr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchDate, histInfo, histTick]);
 
   const filteredMatches = useMemo(() => {
     // "marcos juan" → hace falta que cada palabra aparezca en el nombre de algún jugador del
@@ -11279,6 +15053,12 @@ function AppPrincipal() {
     });
   }, [activeTournaments, currentUser]);
 
+  // Club: Torneos solo se ve si tienes la función de crearlos o participas/organizas alguno. Si no, al inicio.
+  const accesoTorneosClub = !EDICION_CLUB || tieneFuncion('CREAR_TORNEOS') || visibleTournaments.length > 0 || propuestasTorneo.length > 0 || Boolean(histInfo && histInfo.torneos && histInfo.torneos.mios && histInfo.torneos.mios.n > 0);
+  useEffect(() => {
+    if (EDICION_CLUB && activeTab === 'torneos' && currentUser && !accesoTorneosClub) setActiveTab('inicio');
+  }, [activeTab, accesoTorneosClub, currentUser]);
+
   // Enlace de una convocatoria que ya se ha convertido en torneo: lleva directamente a ese torneo.
   useEffect(() => {
     const id = enlaceEventoRef.current;
@@ -11315,8 +15095,8 @@ function AppPrincipal() {
   }, [idUsuarioActual, misFiltros]);
 
   const recomendaciones = useMemo(
-    () => calcularRecomendaciones({ yo: currentUser, players, matches, misValoraciones, filtros: misFiltros }),
-    [currentUser, players, matches, misValoraciones, misFiltros]
+    () => calcularRecomendaciones({ yo: currentUser, players, matches, misValoraciones, filtros: misFiltros, historiaSrv: miResumen && miResumen.h ? miResumen.h : null }),
+    [currentUser, players, matches, misValoraciones, misFiltros, miResumen]
   );
   const partidosSinValorar = useMemo(
     () => (valoracionesListas
@@ -11349,7 +15129,7 @@ function AppPrincipal() {
     });
 
     // 1b. Cena de un torneo (3º Tiempo) sin confirmar
-    (activeTournaments || []).forEach(t => {
+    (EDICION_CLUB ? [] : (activeTournaments || [])).forEach(t => {
       if (t.status !== 'ACTIVO' && t.status !== 'BOCETO_EQUIPOS' && t.status !== 'BOCETO_CUADRO') return;
       const myParticipant = (t.participants || []).find(
         p => p.id === currentUser.id || normalizeName(p.name) === myNameNorm
@@ -11492,7 +15272,7 @@ function AppPrincipal() {
           action: () => setActiveTab('liga')
         });
       }
-      if (currentUser.id === ADMIN_PLAYER_ID) {
+      if (isAdmin) {
         const disputas = disputasPendientesComp(datosComp);
         if (disputas.length > 0) {
           alerts.push({
@@ -11503,6 +15283,69 @@ function AppPrincipal() {
             action: () => setActiveTab('liga')
           });
         }
+      }
+    }
+
+    // 5b. Club: invitaciones a equipos y equipos por aprobar
+    if (EDICION_CLUB) {
+      invitacionesDe(equiposClub, currentUser.id).forEach(e => {
+        alerts.push({
+          id: `equipo-invitacion-${e.id}`,
+          icon: '👥',
+          title: 'Te han invitado a un equipo',
+          description: `${e.nombre} · Acepta o rechaza en Equipos`,
+          action: () => setActiveTab('equipos')
+        });
+      });
+      convPorResponder(equiposClub, currentUser.id).forEach(c => {
+        alerts.push({
+          id: `convocatoria-equipo-${c.id}`,
+          icon: c.tipo === 'PARTIDO' ? '🏆' : '🎾',
+          title: c.tipo === 'PARTIDO' ? 'Te han convocado a un partido' : 'Te han convocado a un entrenamiento',
+          description: `${etiquetaConv(c, equiposClub)} · ${textoFechaConv(c.fecha, c.hora)} · ¿Puedes?`,
+          action: () => setActiveTab('equipos')
+        });
+      });
+      (matches || []).forEach(m => {
+        if (!confAmistosoDe(m, currentUser.id, false).puedeConfirmar) return;
+        alerts.push({ id: `amistoso-confirmar-${m.id}`, icon: '🎾', title: 'Confirma el resultado de un amistoso', description: `${fechaCompleta(m.date, m.fechaISO)} · ${m.score || 'Resultado'} · ${(players.find(q => mismoIdEq(q.id, m.confirmacion.anotadoPor)) || {}).name || 'Un compañero'} lo ha anotado`, action: () => { setActiveTab('partidos'); setSelectedMatchId(m.id); } });
+      });
+      rkPorConfirmar(rankingsClub, currentUser.id).forEach(({ r, e }) => {
+        alerts.push({ id: `ranking-confirmar-${e.id}`, icon: '🏅', title: 'Confirma un resultado', description: `${r.nombre} · ${rkFechaCorta(e.fecha, e.hora)} · ${(players.find(q => mismoIdEq(q.id, e.anotadoPor)) || {}).name || 'Un rival'} lo ha anotado`, action: () => setActiveTab('rankings') });
+      });
+      rkPorResponder(rankingsClub, currentUser.id).forEach(({ r, e }) => {
+        alerts.push({ id: `ranking-responder-${e.id}`, icon: '📅', title: 'Fecha propuesta en un ranking', description: `${r.nombre} · ${rkFechaCorta(e.fecha, e.hora)} · ¿Puedes?`, action: () => setActiveTab('rankings') });
+      });
+      rkSinMarcar(rankingsClub, currentUser.id).forEach(r => {
+        alerts.push({ id: `ranking-dispo-${r.id}`, icon: '🗓️', title: 'Marca tu disponibilidad de esta semana', description: `${r.nombre} · Dinos cuándo puedes jugar`, action: () => setActiveTab('rankings') });
+      });
+      tpPorResponder(propuestasTorneo, currentUser.id).forEach(pr => {
+        alerts.push({ id: `torneo-propuesto-${pr.id}`, icon: '🏆', title: 'Torneo propuesto', description: `${pr.titulo} · ${textoFechaConv(pr.fecha, pr.hora)} · ¿Te apuntas?`, action: () => { setPropResaltada(pr.id); setActiveTab('torneos'); } });
+      });
+      if (nivelesClub && nivelesClub.yo === null) {
+        alerts.push({ id: 'nivel-indicar', icon: '📊', title: 'Indica tu nivel', description: 'Escribe tu nivel de Playtomic o haz el cuestionario', action: () => { setNivelTab('mi'); setActiveTab('nivel'); } });
+      }
+      const revNv = isAdmin ? nvPorRevisar(nivelesClub).length : 0;
+      if (revNv > 0) {
+        alerts.push({ id: 'nivel-revisar', icon: '📊', title: revNv === 1 ? 'Un jugador ha cambiado su nivel' : `${revNv} jugadores han cambiado su nivel`, description: 'Jugadores y niveles · Revisa tu valoración', action: () => { setNivelTab('jug'); setActiveTab('nivel'); } });
+      }
+      const propNv = isAdmin ? nvPropuestasDe(nivelesClub).length : 0;
+      if (propNv > 0) {
+        alerts.push({ id: 'nivel-propuestas', icon: '🔎', title: propNv === 1 ? 'Una valoración de nivel por revisar' : `${propNv} valoraciones de nivel por revisar`, description: 'Según resultados, divisiones y parejas', action: () => { setNivelTab('rev'); setActiveTab('nivel'); } });
+      }
+      const solRk = isAdmin ? rkSolicitudes(rankingsClub).length : 0;
+      if (solRk > 0) {
+        alerts.push({ id: 'rankings-solicitudes', icon: '🏅', title: solRk === 1 ? 'Hay una solicitud para un ranking' : `Hay ${solRk} solicitudes para rankings`, description: 'Rankings · Confírmalas o recházalas', action: () => setActiveTab('rankings') });
+      }
+      const porAprobarN = isAdmin ? equiposPorAprobar(equiposClub).length : 0;
+      if (porAprobarN > 0) {
+        alerts.push({
+          id: 'equipos-por-aprobar',
+          icon: '🛡️',
+          title: porAprobarN === 1 ? 'Hay un equipo por aprobar' : `Hay ${porAprobarN} equipos por aprobar`,
+          description: 'Equipos · Apruébalos y nombra al capitán',
+          action: () => setActiveTab('equipos')
+        });
       }
     }
 
@@ -11518,7 +15361,7 @@ function AppPrincipal() {
     });
 
     return alerts;
-  }, [matches, activeTournaments, currentUser, convocatorias, partidosSinValorar, datosComp, eventos]);
+  }, [matches, activeTournaments, currentUser, convocatorias, partidosSinValorar, datosComp, eventos, isAdmin, equiposClub, rankingsClub, nivelesClub, propuestasTorneo, players]);
 
   // Propuestas de partido vivas que veo yo (para el contador del Inicio).
   const convocatoriasAbiertas = useMemo(() => {
@@ -11941,7 +15784,16 @@ function AppPrincipal() {
                 {currentUser.name}
               </h1>
               <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider truncate">
-                {EDICION_CLUB ? `Nivel ${Number(currentUser.level || 3.5).toFixed(1)}` : (isThursdayMember ? `${currentUser.group} · ${currentUser.titulo}` : 'Invitado a Torneos CTC')}
+                {EDICION_CLUB ? (
+                  <span
+                    role="button" tabIndex={0} data-testid="cabecera-nivel" title="Ver o cambiar mi nivel"
+                    onClick={ev => { ev.stopPropagation(); setNivelTab('mi'); setNivelPrimeraVez(false); setActiveTab('nivel'); }}
+                    onKeyDown={ev => { if (ev.key === 'Enter') { ev.stopPropagation(); setNivelTab('mi'); setNivelPrimeraVez(false); setActiveTab('nivel'); } }}
+                    className="underline decoration-dotted underline-offset-2 hover:text-[#2c4a66]"
+                  >
+                    {nivelesClub && nivelesClub.yo === null ? 'Indica tu nivel' : `Nivel ${Number(nivelesClub && nivelesClub.yo ? nivelesClub.yo.declarado : (currentUser.level || 3.5)).toFixed(1)}`}
+                  </span>
+                ) : (isThursdayMember ? `${currentUser.group} · ${currentUser.titulo}` : 'Invitado a Torneos CTC')}
               </p>
             </div>
           </div>
@@ -12031,6 +15883,11 @@ function AppPrincipal() {
             allPlayers={players}
             onResetPin={handleResetPin}
             onDiscardPinRequest={handleDiscardPinRequest}
+            esGeneral={esAdminGeneral}
+            adminPermisos={adminPermisos}
+            onGuardarFuncion={handleGuardarFuncion}
+            onGuardarRol={handleGuardarRolAdminClub}
+            onCargarMetricas={handleCargarMetricasClub}
           />
         ) : activeTab === 'avisos' ? (
           <AlertsScreen
@@ -12043,6 +15900,7 @@ function AppPrincipal() {
             onRefreshAlertPrefs={() => fetchData(true)}
             onUpdateAlertPreferences={setAlertPreferences}
             onUpdateReservationAlerts={setReservationAlerts}
+            permitirReservas={tieneFuncion('ALERTAS_PLAYTOMIC')}
             players={players}
             misFiltros={misFiltros}
             onFiltrosSaved={setMisFiltros}
@@ -12069,6 +15927,54 @@ function AppPrincipal() {
             onAnadirAPartido={handleAnadirAPartido}
             onAbrirPartido={(id) => { setActiveTab('partidos'); setSelectedMatchId(id); }}
           />
+        ) : activeTab === 'equipos' && isThursdayMember && EDICION_CLUB ? (
+          <EquiposScreen
+            currentUser={currentUser}
+            players={players}
+            datos={equiposClub}
+            esGestor={isAdmin}
+            onBack={() => setActiveTab('inicio')}
+            onAccion={handleAccionEquipo}
+          />
+        ) : activeTab === 'nivel' && isThursdayMember && EDICION_CLUB ? (
+          <NivelScreen
+            currentUser={currentUser}
+            players={players}
+            datos={nivelesClub}
+            esGestor={isAdmin}
+            tabInicial={nivelTab}
+            primeraVez={nivelPrimeraVez}
+            onBack={() => { setNivelPrimeraVez(false); setActiveTab('inicio'); }}
+            onAccion={handleAccionNivel}
+          />
+        ) : activeTab === 'rankings' && isThursdayMember && EDICION_CLUB ? (
+          <RankingsScreen
+            currentUser={currentUser}
+            players={players}
+            datos={rankingsClub}
+            esGestor={isAdmin}
+            onBack={() => setActiveTab('inicio')}
+            onAccion={handleAccionRanking}
+          />
+        ) : activeTab === 'inicio' && isThursdayMember && EDICION_CLUB ? (
+          <InicioClub
+            currentUser={currentUser}
+            matches={matches}
+            datosComp={datosComp}
+            pendingAlerts={pendingAlerts}
+            convocatoriasAbiertas={convocatoriasAbiertas}
+            equiposInfo={detalleEquiposInicio(equiposClub, currentUser.id, isAdmin)}
+            rankingsInfo={detalleRankingsInicio(rankingsClub, currentUser.id, isAdmin)}
+            torneosDisponible={accesoTorneosClub}
+            misTorneos={visibleTournaments.length}
+            puedeCrearTorneos={tieneFuncion('CREAR_TORNEOS')}
+            torneosInfo={tpInfoInicio(propuestasTorneo, currentUser.id)}
+            esGestor={isAdmin}
+            miResumen={miResumen}
+            onNavigate={(tab) => setActiveTab(tab)}
+            onOpenMatch={(id) => { setActiveTab('partidos'); setSelectedMatchId(id); }}
+            onProponer={abrirNuevaConvocatoria}
+          />
         ) : activeTab === 'inicio' && isThursdayMember ? (
           <HomeScreen
             currentUser={currentUser}
@@ -12083,6 +15989,7 @@ function AppPrincipal() {
             onOpenMatch={(id) => { setActiveTab('partidos'); setSelectedMatchId(id); }}
             onProponer={abrirNuevaConvocatoria}
             datosComp={datosComp}
+            miResumen={miResumen}
           />
         ) : selectedMatchId && currentMatch && isThursdayMember ? (
           /* DETALLE DEL PARTIDO REGULAR */
@@ -12095,6 +16002,10 @@ function AppPrincipal() {
               const { canReport } = parseMatchTiming(currentMatch.date, currentMatch.fechaISO);
               const isMatchReady = (dynamicStatus === 'EN JUEGO' || dynamicStatus === 'SIN RESULTADO' || canReport) && currentMatch.status !== 'CANCELADO';
 
+              const puedeAnotarPartido = !EDICION_CLUB || isAdmin || (currentMatch.players || []).some(p => mismoIdEq(p.id, currentUser.id));
+              if (isMatchReady && currentMatch.status !== 'FINALIZADO' && !puedeAnotarPartido) {
+                return <p data-testid="am-solo-jugadores" className="text-[11px] text-stone-500 text-center">Falta el resultado. Solo lo anotan quienes juegan este partido o un gestor.</p>;
+              }
               if (isMatchReady && currentMatch.status !== 'FINALIZADO') {
                 return (
                   <div
@@ -12144,6 +16055,7 @@ function AppPrincipal() {
                       <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeColors[dynamicStatus] || badgeColors['PROGRAMADO']}`}>
                         {dynamicStatus === 'EN JUEGO' ? '🎾 EN JUEGO' : dynamicStatus}
                       </span>
+                      {EDICION_CLUB && <span data-testid="am-insignia" className="text-[10px] font-extrabold uppercase tracking-wide bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-2 py-0.5 rounded-full">Amistoso</span>}
                       {!isOfficial && (
                         <span className="text-[10px] font-extrabold uppercase tracking-wide bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-2 py-0.5 rounded-full">
                           Amistoso (No computable)
@@ -12182,14 +16094,14 @@ function AppPrincipal() {
               {currentMatch.status === 'FINALIZADO' && (
                 <div className="bg-[#f2eef2] border border-[#ddc9de] rounded-2xl p-4 text-center my-3.5 space-y-2">
                   <span className="text-[10px] font-black uppercase tracking-wider text-[#4a3350] block">
-                    MARCADOR FINAL OFICIAL
+                    {EDICION_CLUB ? 'MARCADOR FINAL' : 'MARCADOR FINAL OFICIAL'}
                   </span>
                   
                   <div className="inline-block bg-[#4a3350] text-white font-mono font-black text-base px-4 py-1.5 rounded-xl shadow-xs">
                     {currentMatch.score || 'Ganador Registrado'}
                   </div>
 
-                  <div className="flex justify-center gap-2 pt-1">
+                  {(!EDICION_CLUB || isAdmin || (currentMatch.players || []).some(p => mismoIdEq(p.id, currentUser.id))) && <div className="flex justify-center gap-2 pt-1">
                     <button
                       onClick={() => setShowScoreModal(true)}
                       className="px-3 py-1.5 bg-[#4a3350] text-white font-bold text-xs rounded-xl hover:bg-[#4a3350] transition"
@@ -12202,7 +16114,36 @@ function AppPrincipal() {
                     >
                       🔄 Reiniciar Partido
                     </button>
-                  </div>
+                  </div>}
+                  {EDICION_CLUB && (() => {
+                    const cf = confAmistosoDe(currentMatch, currentUser.id, isAdmin);
+                    const quien = (players.find(q => mismoIdEq(q.id, cf.anotadoPor)) || {}).name || 'Un compañero';
+                    if (cf.estado === 'CONFIRMADO') return <span data-testid="am-confirmado" className="text-[11px] font-bold text-[#2f5d50] block pt-1">✅ Resultado confirmado</span>;
+                    if (!cf.pendiente) return null;
+                    return (
+                      <div data-testid="am-pendiente" className="bg-[#faf3e7] border border-[#d9b97c] rounded-xl p-2.5 text-left space-y-1.5 mt-1">
+                        <span className="text-[11px] font-black text-[#6b4d1c] block">⏳ Pendiente de confirmar</span>
+                        <span className="text-[11px] text-stone-600 block">{quien} ha anotado este resultado. Ya cuenta, pero un rival puede confirmarlo o decir que no es correcto.</span>
+                        {cf.puedeConfirmar && amRechazando !== currentMatch.id && (
+                          <div className="flex flex-wrap gap-1.5">
+                            <button data-testid="am-confirmar" disabled={amTrabajando} onClick={() => handleAccionPartidoConf('CONFIRMAR_RESULTADO_PARTIDO', { idPartido: currentMatch.id })} className="px-3 py-1.5 bg-[#2f5d50] text-white rounded-lg font-bold text-[11px] disabled:opacity-50">Confirmar resultado</button>
+                            {cf.puedeRechazar && <button data-testid="am-rechazar" disabled={amTrabajando} onClick={() => { setAmRechazando(currentMatch.id); setAmMotivo(''); setAmError(''); }} className="px-3 py-1.5 bg-[#f6ede6] text-[#6b3f29] rounded-lg font-bold text-[11px] disabled:opacity-50">No es correcto</button>}
+                          </div>
+                        )}
+                        {amRechazando === currentMatch.id && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] text-[#6b3f29] font-bold block">Si no estás de acuerdo, el resultado se borra y el partido vuelve a quedar pendiente. Se avisa a quien lo anotó y al gestor.</span>
+                            <input data-testid="am-motivo" value={amMotivo} maxLength={120} onChange={e => setAmMotivo(e.target.value)} placeholder="Motivo (opcional)" className="w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" />
+                            <div className="flex gap-1.5">
+                              <button data-testid="am-rechazar-ok" disabled={amTrabajando} onClick={() => handleAccionPartidoConf('RECHAZAR_RESULTADO_PARTIDO', { idPartido: currentMatch.id, motivo: amMotivo.trim() })} className="px-3 py-1.5 bg-[#6b3f29] text-white rounded-lg font-bold text-[11px] disabled:opacity-50">Sí, borrar el resultado</button>
+                              <button disabled={amTrabajando} onClick={() => setAmRechazando('')} className="px-3 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-bold text-[11px]">Cancelar</button>
+                            </div>
+                          </div>
+                        )}
+                        {amError && <span data-testid="am-error" className="text-[11px] text-[#6b3f29] font-bold block">{amError}</span>}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -12230,7 +16171,7 @@ function AppPrincipal() {
                 // Ofrecer plaza: solo en partidos que aún no han empezado, y a quien juega el partido (o al administrador).
                 if (computeMatchStatus(currentMatch) !== 'PROGRAMADO') return null;
                 const juegaAqui = (currentMatch.players || []).some(p => p.id === currentUser.id || normalizeName(p.name) === normalizeName(currentUser.name));
-                if (!juegaAqui && currentUser.id !== ADMIN_PLAYER_ID) return null;
+                if (!juegaAqui && !isAdmin) return null;
                 const abierta = (convocatorias || []).find(c => c.partidoId === currentMatch.id && (c.estado === 'ABIERTA' || c.estado === 'COMPLETA'));
                 return abierta ? (
                   <button
@@ -12469,7 +16410,7 @@ function AppPrincipal() {
               <div className="flex bg-stone-100 p-1 rounded-2xl text-[11px] font-black gap-0.5">
                 {(EDICION_CLUB ? [
                   { key: 'partidos', label: 'Partidos', icon: '🎾', active: 'bg-white shadow-xs text-stone-900' },
-                  { key: 'liga', label: 'Clasificación', icon: '🏆', active: 'bg-white shadow-xs text-[#2c4a66]', badge: partidosPorConfirmarComp(datosComp, currentUser.id).length + (currentUser.id === ADMIN_PLAYER_ID ? disputasPendientesComp(datosComp).length : 0) }
+                  { key: 'liga', label: 'Clasificación', icon: '🏆', active: 'bg-white shadow-xs text-[#2c4a66]', badge: partidosPorConfirmarComp(datosComp, currentUser.id).length + (isAdmin ? disputasPendientesComp(datosComp).length : 0) }
                 ] : [
                   { key: 'partidos', label: 'Partidos', icon: '🎾', active: 'bg-white shadow-xs text-stone-900' },
                   { key: 'cenas', label: 'Cena', icon: '🍻', active: 'bg-white shadow-xs text-[#2f5d50]' },
@@ -12516,6 +16457,16 @@ function AppPrincipal() {
                 apiUrl={apiUrl}
                 onRefrescar={() => fetchData(true)}
                 onBack={() => setActiveTab('inicio')}
+                torneos={activeTournaments}
+                onCargarLiga={handleClasificacionLiga}
+                onCargarTorneos={async () => {
+                  const rs = await Promise.all([cargarHistorial('torneos', 'TODOS'), cargarHistorial('competiciones', 'TODOS')]);
+                  return rs.every(r => r && r.ok) ? { ok: true } : (rs.find(r => !r || !r.ok) || { ok: false });
+                }}
+                tramosAnteriores={histInfo && histInfo.competiciones ? histInfo.competiciones.tramos : []}
+                esCargadoTramo={t => historialHecho('competiciones', t)}
+                cargandoAnteriores={Object.keys(histCargando).some(k => k.startsWith('c:'))}
+                onCargarAnteriores={t => cargarHistorial('competiciones', t)}
               />
             )}
 
@@ -12582,7 +16533,7 @@ function AppPrincipal() {
                   {hayBusquedaPartidos && (
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="text-stone-500 font-semibold">
-                        {filteredMatches.length} {filteredMatches.length === 1 ? 'partido' : 'partidos'} · buscando en todo el histórico
+                        {filteredMatches.length} {filteredMatches.length === 1 ? 'partido' : 'partidos'} · buscando en {tramosPartidosPend.length > 0 ? 'lo cargado' : 'todo el histórico'}
                       </span>
                       <button
                         type="button"
@@ -12639,6 +16590,7 @@ function AppPrincipal() {
                     return (
                       <div
                         key={m.id}
+                        data-testid={`partido-${m.id}`}
                         onClick={() => setSelectedMatchId(m.id)}
                         className={`bg-white rounded-2xl p-4 border shadow-xs hover:border-[#9fb4c7] cursor-pointer transition ${
                           isFinalizado ? 'border-[#ddc9de]' : 'border-stone-200'
@@ -12650,6 +16602,7 @@ function AppPrincipal() {
                               {!EDICION_CLUB && <span className="text-[10px] font-black uppercase tracking-wider bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
                                 {m.grupo}
                               </span>}
+                              {EDICION_CLUB && <span className="text-[9px] font-extrabold uppercase bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-1.5 py-0.2 rounded">Amistoso{confAmistosoDe(m, currentUser.id).pendiente ? ' · por confirmar' : ''}</span>}
                               {!isOfficial && (
                                 <span className="text-[9px] font-extrabold uppercase bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-1.5 py-0.2 rounded">
                                   Amistoso
@@ -12717,6 +16670,16 @@ function AppPrincipal() {
                     );
                   })
                 )}
+
+                {(filterTime === 'todos' || hayBusquedaPartidos) && (
+                  <BloqueCargarHistorial
+                    tramos={histInfo && histInfo.partidos ? histInfo.partidos.tramos : []}
+                    esCargado={t => historialHecho('partidos', t)}
+                    cargando={Object.keys(histCargando).some(k => k.startsWith('p:'))}
+                    onCargar={t => cargarHistorial('partidos', t)}
+                    testid="cargar-mas-partidos"
+                  />
+                )}
               </div>
             )}
 
@@ -12747,6 +16710,15 @@ function AppPrincipal() {
                       </option>
                     ))}
                   </select>
+                  {showDinnerHistory && (
+                    <BloqueCargarHistorial
+                      tramos={histInfo && histInfo.partidos ? histInfo.partidos.tramos : []}
+                      esCargado={t => historialHecho('partidos', t)}
+                      cargando={Object.keys(histCargando).some(k => k.startsWith('p:'))}
+                      onCargar={t => cargarHistorial('partidos', t)}
+                      testid="cargar-mas-cenas"
+                    />
+                  )}
                 </div>
 
                 <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-4 text-center">
@@ -12932,7 +16904,12 @@ function AppPrincipal() {
                 />
 
                 {/* NUEVO: acumulado de gasto por cena del grupo (comida / bebida / alcohol). */}
-                <GastoCenasCard tickets={dinnerTickets} grupo={myGroup} />
+                <GastoCenasCard
+                  tickets={dinnerTickets}
+                  grupo={myGroup}
+                  hayAntiguos={Boolean(histInfo && histInfo.tickets && histInfo.tickets.n > 0 && !historialHecho('tickets'))}
+                  onCargarAntiguos={() => cargarHistorial('tickets')}
+                />
               </div>
             )}
 
@@ -13032,6 +17009,22 @@ function AppPrincipal() {
             {/* TAB 5: MÓDULO TORNEOS CTC */}
             {activeTab === 'torneos' && (
               <div className="space-y-3">
+                {EDICION_CLUB && currentUser && (
+                  <PropuestasTorneoPanel
+                    propuestas={propuestasTorneo}
+                    players={players}
+                    currentUser={currentUser}
+                    esGestor={isAdmin}
+                    puedeCrear={tieneFuncion('CREAR_TORNEOS')}
+                    trabajando={propTrabajando}
+                    resaltarId={propResaltada}
+                    onNueva={() => setShowNuevaPropuesta(true)}
+                    onResponder={handleResponderPropuesta}
+                    onAccion={handleAccionPropuesta}
+                    onElegir={handleElegirJugadoresPropuesta}
+                    onCrearTorneo={handleCrearTorneoDePropuesta}
+                  />
+                )}
                 {!EDICION_CLUB && (isThursdayMember || isTournamentGuestSession) && (
                   <EventosPanel
                     puedeCrear={isThursdayMember}
@@ -13058,7 +17051,7 @@ function AppPrincipal() {
                     </div>
                     <LogoTorneo plano className="w-24 shrink-0" />
                   </div>
-                  {!isTournamentGuestSession && <button
+                  {!isTournamentGuestSession && tieneFuncion('CREAR_TORNEOS') && <button
                     onClick={() => { setTournamentPrefill(null); setTournamentWizardKey(k => k + 1); setShowTournamentWizard(true); }}
                     className="w-full mt-3 py-2.5 bg-[#2c4a66] text-white hover:bg-[#244058] font-black rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5"
                   >
@@ -13362,12 +17355,12 @@ function AppPrincipal() {
                           >
                             📲 Invitar
                           </button>
-                          <button
+                          {!EDICION_CLUB && <button
                             onClick={() => setTournamentSubTab(prev => ({ ...prev, [t.id]: 'cena' }))}
                             className={`flex-1 py-1.5 rounded-lg transition ${curSubTab === 'cena' ? 'bg-white shadow text-[#6b4d1c]' : 'text-stone-600'}`}
                           >
                             🍻 3º Tiempo
-                          </button>
+                          </button>}
                         </div>
 
                         {curSubTab === 'partidos' && (
@@ -13552,7 +17545,7 @@ function AppPrincipal() {
                           </div>
                         )}
 
-                        {curSubTab === 'cena' && (() => {
+                        {!EDICION_CLUB && curSubTab === 'cena' && (() => {
                           const myParticipant = (t.participants || []).find(
                             p => p.id === currentUser?.id || normalizeName(p.name) === normalizeName(currentUser?.name || '')
                           );
@@ -13646,6 +17639,21 @@ function AppPrincipal() {
                     );
                   })}
                 </div>
+
+                {(() => {
+                  const info = histInfo && histInfo.torneos ? (histInfo.torneos.mios || histInfo.torneos) : null;
+                  return info ? (
+                    <BloqueCargarHistorial
+                      tramos={info.tramos}
+                      esCargado={t => historialHecho('torneos', t)}
+                      cargando={Object.keys(histCargando).some(k => k.startsWith('t:'))}
+                      onCargar={t => cargarHistorial('torneos', t)}
+                      unidad={['torneo anterior', 'torneos anteriores']}
+                      nota="Los torneos se cierran 7 días después de acabar; los anteriores se cargan aquí."
+                      testid="cargar-mas-torneos"
+                    />
+                  ) : null;
+                })()}
               </div>
             )}
           </div>
@@ -13813,6 +17821,8 @@ function AppPrincipal() {
       />
 
       {!EDICION_CLUB && <ElegirFormatoModal ev={eventoFormato} onElegir={handleElegirFormatoEvento} onCancelar={() => setEventoFormato(null)} />}
+      {EDICION_CLUB && <ElegirFormatoModal ev={propFormato ? { ...propFormato, formato: '' } : null} onElegir={handleElegirFormatoPropuesta} onCancelar={() => setPropFormato(null)} />}
+      {EDICION_CLUB && <NuevaPropuestaTorneoModal isOpen={showNuevaPropuesta} onClose={() => setShowNuevaPropuesta(false)} onSubmit={handleCrearPropuesta} />}
 
       {!EDICION_CLUB && (
         <NuevoEventoModal
@@ -13844,6 +17854,7 @@ function AppPrincipal() {
         user={inspectedUser}
         matches={matches}
         tournaments={activeTournaments}
+        players={players}
         allDinnerGuests={allDinnerGuests}
         onPhotoUploaded={handlePhotoUploaded}
         onUpdateUserData={handleUpdateUserData}
@@ -13853,6 +17864,11 @@ function AppPrincipal() {
         onRequestClubJoin={handleRequestClubJoin}
         onValidateClubRequest={handleValidateClubRequest}
         datosComp={datosComp}
+        cargarEstClub={EDICION_CLUB ? handleEstadisticasClub : null}
+        cargarHistorialPerfil={async (idJ) => {
+          const rs = await Promise.all([cargarHistorial('jugador', '', idJ), EDICION_CLUB ? cargarHistorial('torneos', 'TODOS') : Promise.resolve({ ok: true }), EDICION_CLUB ? cargarHistorial('competiciones', 'TODOS') : Promise.resolve({ ok: true })]);
+          return rs.every(r => r && r.ok) ? { ok: true } : (rs.find(r => !r || !r.ok) || { ok: false });
+        }}
         onOpenMatch={(id) => { setInspectedUser(null); setActiveTab('partidos'); setSelectedMatchId(id); }}
       />
 
