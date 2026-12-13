@@ -75,6 +75,8 @@ const ETIQUETAS_ACCION = {
   DECLARAR_NIVEL: ['Guardando tu nivel', 'tu nivel'],
   VALORAR_NIVEL: ['Guardando la valoración', 'la valoración'],
   REGISTRAR_JUGADOR: ['Creando tu cuenta', 'el alta'],
+  GUARDAR_GENERO: ['Guardando tu género', 'tu género'],
+  GESTIONAR_GENERO: ['Guardando el género', 'el género'],
   CREAR_COMPETICION: ['Creando la competición', 'la competición'],
   EDITAR_COMPETICION: ['Guardando la competición', 'la competición'],
   ANADIR_PARTICIPANTE_COMP: ['Apuntando al participante', 'el participante'],
@@ -163,7 +165,15 @@ const ETIQUETAS_ACCION = {
   REABRIR_PROPUESTA_TORNEO: ['Reabriendo la propuesta', 'la reapertura'],
   CANCELAR_PROPUESTA_TORNEO: ['Cancelando la propuesta', 'la cancelación'],
   RECORDAR_PROPUESTA_TORNEO: ['Enviando el recordatorio', 'el recordatorio'],
-  CONVERTIR_PROPUESTA_TORNEO: ['Enlazando el torneo', 'el enlace con el torneo']
+  CONVERTIR_PROPUESTA_TORNEO: ['Enlazando el torneo', 'el enlace con el torneo'],
+  CREAR_GT: ['Creando el torneo', 'la creación del torneo'],
+  EDITAR_GT: ['Guardando el torneo', 'el torneo'],
+  CANCELAR_GT: ['Cancelando el torneo', 'la cancelación'],
+  INSCRIBIR_PAREJA_GT: ['Apuntando a la pareja', 'la inscripción'],
+  BAJA_PAREJA_GT: ['Dando de baja a la pareja', 'la baja'],
+  GESTIONAR_PAREJA_GT: ['Guardando el cambio', 'el cambio'],
+  GUARDAR_CONFIG_GT: ['Guardando pistas y horarios', 'la configuración'],
+  PUBLICAR_GT: ['Publicando el calendario', 'la publicación']
 };
 // Acciones de fondo que no merecen ningún aviso.
 const ACCIONES_SILENCIOSAS = {
@@ -178,10 +188,11 @@ const ACCIONES_CON_AVISO_PROPIO = {
   GUARDAR_DISPONIBILIDAD: 1,
   CREAR_EVENTO: 1, RESPONDER_EVENTO: 1, CERRAR_EVENTO: 1, REABRIR_EVENTO: 1, CANCELAR_EVENTO: 1, RECORDAR_EVENTO: 1, CONVERTIR_EVENTO: 1,
   CREAR_PROPUESTA_TORNEO: 1, RESPONDER_PROPUESTA_TORNEO: 1, ELEGIR_JUGADORES_TORNEO: 1, CERRAR_PROPUESTA_TORNEO: 1, REABRIR_PROPUESTA_TORNEO: 1, CANCELAR_PROPUESTA_TORNEO: 1, RECORDAR_PROPUESTA_TORNEO: 1, CONVERTIR_PROPUESTA_TORNEO: 1,
+  CREAR_GT: 1, EDITAR_GT: 1, CANCELAR_GT: 1, INSCRIBIR_PAREJA_GT: 1, BAJA_PAREJA_GT: 1, GESTIONAR_PAREJA_GT: 1, GUARDAR_CONFIG_GT: 1, PUBLICAR_GT: 1,
   CREAR_COMPETICION: 1, EDITAR_COMPETICION: 1, ANADIR_PARTICIPANTE_COMP: 1, QUITAR_PARTICIPANTE_COMP: 1,
   REGISTRAR_RESULTADO_TORNEO: 1, RESPONDER_RESULTADO_TORNEO: 1,
   REGISTRAR_PARTIDO_COMP: 1, VALIDAR_PARTIDO_COMP: 1, IMPUGNAR_PARTIDO_COMP: 1, RESOLVER_PARTIDO_COMP: 1, ANULAR_PARTIDO_COMP: 1,
-  DECLARAR_NIVEL: 1, VALORAR_NIVEL: 1
+  DECLARAR_NIVEL: 1, VALORAR_NIVEL: 1, GUARDAR_GENERO: 1, GESTIONAR_GENERO: 1
 };
 // Torneos: si falla el guardado NO se recarga solo (la recarga machacaría lo que el usuario acaba de
 // montar en pantalla); se avisa y se deja la pantalla como está para poder repetirlo.
@@ -318,6 +329,8 @@ function textoMedidas(lista) {
       try {
         const json = await resp.clone().json();
         if (json && json.ok === false) { ok = false; detalle = json.error || detalle; }
+        // Género: «esto no encaja, ¿lo hacemos igualmente?» es una pregunta al gestor, no un fallo.
+        if (json && json.codigo === 'GENERO_FORZABLE') ok = true;
         if (json && json.codigo === 'SESION_INVALIDA') avisarSesionInvalida();
         if (json && json._t) tServidor = json._t;
       } catch { /* respuesta que no es JSON: nos fiamos del código HTTP */ }
@@ -376,14 +389,14 @@ function IndicadorActividad() {
     <>
       <style>{'@keyframes ctc-barra-actividad{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}'}</style>
       {visibles.length > 0 && (
-        <div className="fixed top-0 left-0 right-0 h-1 z-[90] overflow-hidden bg-[#efd9a9]/40" aria-hidden="true">
-          <div className="h-full w-2/5 bg-[#2c4a66]" style={{ animation: 'ctc-barra-actividad 1.1s ease-in-out infinite' }} />
+        <div className="fixed top-0 left-0 right-0 h-1 z-[90] overflow-hidden bg-[#f0c9a8]/40" aria-hidden="true">
+          <div className="h-full w-2/5 bg-[#0e6b37]" style={{ animation: 'ctc-barra-actividad 1.1s ease-in-out infinite' }} />
         </div>
       )}
       <div className="fixed bottom-4 left-0 right-0 z-[90] flex justify-center px-4 pointer-events-none" role="status" aria-live="polite">
         {visibles.length > 0 ? (
-          <div className={`pointer-events-auto max-w-sm w-full rounded-2xl shadow-lg border px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] font-bold ${sinRespuesta ? 'bg-[#f6ede6] border-[#ead3bf] text-[#6b3f29]' : lento ? 'bg-[#faf3e7] border-[#efd9a9] text-[#6b4d1c]' : 'bg-white border-stone-200 text-stone-700'}`}>
-            <span className="inline-block w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#2c4a66] animate-spin shrink-0" />
+          <div className={`pointer-events-auto max-w-sm w-full rounded-2xl shadow-lg border px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] font-bold ${sinRespuesta ? 'bg-[#f6ede6] border-[#ead3bf] text-[#6b3f29]' : lento ? 'bg-[#fdf0e6] border-[#f0c9a8] text-[#7a3412]' : 'bg-white border-[#efd9cb] text-stone-700'}`}>
+            <span className="inline-block w-4 h-4 rounded-full border-2 border-stone-300 border-t-[#0e6b37] animate-spin shrink-0" />
             <span className="min-w-0">{texto}</span>
           </div>
         ) : mensaje && (
@@ -762,9 +775,86 @@ function unidadesMotor(jugadores, aj) {
 
 function textoParejaMotor(ids, nombres) { return `${nombres[ids[0]]} & ${nombres[ids[1]]}`; }
 
+// ---- PAREJAS MIXTAS (Pozo y Americano de categoría Mixta, club) -------------------------------
+// Género efectivo de cada jugador ('H' | 'M'). Quien no lo tiene (invitados) se reparte hacia el género con menos jugadores
+// para que el reparto salga lo más equilibrado posible.
+function generoEfectivoMotor(jugadores) {
+  const gen = {}; let h = 0, m = 0, sinGenero = 0;
+  (jugadores || []).forEach(p => {
+    const x = p && p.genero === 'M' ? 'M' : (p && p.genero === 'H' ? 'H' : '');
+    if (x) { gen[p.id] = x; if (x === 'H') h++; else m++; }
+  });
+  (jugadores || []).forEach(p => {
+    if (gen[p.id]) return;
+    sinGenero++;
+    if (h <= m) { gen[p.id] = 'H'; h++; } else { gen[p.id] = 'M'; m++; }
+  });
+  return { gen, sinGenero };
+}
+
+// Forma parejas con los jugadores ya elegidos: todas «un hombre + una mujer» salvo las que sobran de un género,
+// que juegan juntas (mismo género). Minimiza repetir compañero y juntar dos zurdos; solo se intercambian jugadores del mismo género.
+function formarParejasMixtasMotor(ids, byId, gen, hist, aj, rng) {
+  const H = ids.filter(id => gen[id] === 'H'), M = ids.filter(id => gen[id] === 'M');
+  if (ids.length < 2) return [];
+  const nivelMedio = ids.reduce((s, id) => s + nivelMotor(byId[id]), 0) / ids.length;
+  const coste = ps => ps.reduce((s, q) => s + costeParejaMotor(q[0], q[1], byId, hist, aj, nivelMedio), 0);
+  let mejor = null, mejorC = Infinity;
+  const reinicios = ids.length <= 4 ? 4 : 30;
+  for (let k = 0; k < reinicios; k++) {
+    const hb = barajarMotor(H, rng), mb = barajarMotor(M, rng);
+    const n = Math.min(hb.length, mb.length);
+    const ps = [];
+    for (let i = 0; i < n; i++) ps.push([hb[i], mb[i]]);
+    const resto = (hb.length > mb.length ? hb : mb).slice(n);
+    for (let i = 0; i + 1 < resto.length; i += 2) ps.push([resto[i], resto[i + 1]]);
+    let c = coste(ps), mejora = true, pasadas = 0;
+    while (mejora && pasadas++ < 25) {
+      mejora = false;
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) {
+        if (gen[ps[i][x]] !== gen[ps[j][y]]) continue;
+        const t = ps[i][x]; ps[i][x] = ps[j][y]; ps[j][y] = t;
+        const c2 = coste(ps);
+        if (c2 < c - 1e-9) { c = c2; mejora = true; } else { const t2 = ps[i][x]; ps[i][x] = ps[j][y]; ps[j][y] = t2; }
+      }
+    }
+    if (c < mejorC) { mejorC = c; mejor = ps.map(q => q.slice()); }
+  }
+  return mejor;
+}
+
+// Americano mixto: quién juega esta ronda. Para que haya el máximo de parejas mixtas entran todas las del género con menos
+// gente (las que menos han jugado si sobran) y, del otro, las mismas más las que haga falta para completar las pistas.
+function elegirJugadoresMixtosMotor(jugadores, gen, nPart, hist, rng) {
+  const orden = jugadores.map(p => ({ id: p.id, j: hist.juegos[p.id] || 0, l: hist.ultima[p.id] || 0, r: rng() }))
+    .sort((a, b) => (a.j - b.j) || (a.l - b.l) || (a.r - b.r)).map(x => x.id);
+  const H = orden.filter(id => gen[id] === 'H'), M = orden.filter(id => gen[id] === 'M');
+  const P = nPart * 2;
+  const may = H.length >= M.length ? H : M, men = H.length >= M.length ? M : H;
+  const m = Math.min(men.length, P);
+  const r = P - m;
+  return men.slice(0, m).concat(may.slice(0, m + 2 * r));
+}
+
+// Cuántas parejas del cuadro son del mismo género (y aviso para el organizador).
+function avisoParejasMismoGeneroMotor(rondas, gen) {
+  let total = 0, mismas = 0;
+  (rondas || []).forEach(r => (r.matches || []).forEach(m => [m.team1Ids, m.team2Ids].forEach(par => {
+    if (!par || par.length !== 2) return;
+    total++; if (gen[par[0]] === gen[par[1]]) mismas++;
+  })));
+  if (!mismas) return '';
+  const nH = Object.values(gen).filter(x => x === 'H').length, nM = Object.values(gen).filter(x => x === 'M').length;
+  return `Hay ${nH} hombres y ${nM} mujeres: ${mismas} de las ${total} parejas del cuadro serán del mismo género, porque no se puede completar con parejas mixtas.`;
+}
+
 // AMERICANO: individual, con rotación de compañeros y rivales con memoria.
-function generarAmericanoMotor({ jugadores, pistas, rondas, ajustes, rng = Math.random }) {
+function generarAmericanoMotor({ jugadores, pistas, rondas, ajustes, mixto = false, rng = Math.random }) {
   const aj = normalizarAjustesMotor(ajustes);
+  const avisosMixto = [];
+  const { gen: genMixto, sinGenero } = mixto ? generoEfectivoMotor(jugadores) : { gen: {}, sinGenero: 0 };
+  if (mixto && aj.fijas.length) { aj.fijas = []; avisosMixto.push('En un Americano mixto las parejas rotan cada ronda (un hombre y una mujer): se han ignorado las parejas fijas.'); }
+  if (mixto && sinGenero) avisosMixto.push(`${sinGenero} jugador${sinGenero > 1 ? 'es' : ''} sin género indicado: se ha repartido para equilibrar hombres y mujeres.`);
   const nombres = nombresCortosTorneo(jugadores);
   const { byId, unidades } = unidadesMotor(jugadores, aj);
   const salida = []; const avisos = [];
@@ -773,14 +863,22 @@ function generarAmericanoMotor({ jugadores, pistas, rondas, ajustes, rng = Math.
     const hist = historialMotor(salida);
     let nPart = Math.min(Math.max(1, Number(pistas) || 1), Math.floor(jugadores.length / 4));
     let elegidos = null;
-    while (nPart >= 1 && !elegidos) { elegidos = elegirQuienJuegaMotor(unidades, nPart * 4, hist, rng); if (!elegidos) nPart--; }
-    if (!elegidos) { avisos.push('No se ha podido completar el reparto con las parejas fijas indicadas.'); break; }
+    if (!mixto) {
+      while (nPart >= 1 && !elegidos) { elegidos = elegirQuienJuegaMotor(unidades, nPart * 4, hist, rng); if (!elegidos) nPart--; }
+      if (!elegidos) { avisos.push('No se ha podido completar el reparto con las parejas fijas indicadas.'); break; }
+    }
     const parejas = [];
     const sueltos = [];
-    elegidos.forEach(u => { if (u.fija) parejas.push(u.ids.slice()); else sueltos.push(u.ids[0]); });
     // Las restricciones "no coincidir en el mismo partido" también impiden ser pareja.
     const ajPares = { ...aj, separar: aj.separar.map(s => ({ ...s, tipo: 'pareja' })) };
-    formarParejasMotor(sueltos, byId, hist, ajPares, rng).forEach(p => parejas.push(p));
+    if (mixto) {
+      if (nPart < 1) break;
+      const ids = elegirJugadoresMixtosMotor(jugadores, genMixto, nPart, hist, rng);
+      formarParejasMixtasMotor(ids, byId, genMixto, hist, ajPares, rng).forEach(p => parejas.push(p));
+    } else {
+      elegidos.forEach(u => { if (u.fija) parejas.push(u.ids.slice()); else sueltos.push(u.ids[0]); });
+      formarParejasMotor(sueltos, byId, hist, ajPares, rng).forEach(p => parejas.push(p));
+    }
     const partidos = emparejarParejasMotor(parejas, byId, hist, aj, rng);
     partidos.sort((x, y) => {
       const lv = PQ => PQ[0].concat(PQ[1]).reduce((a, id) => a + nivelMotor(byId[id]), 0);
@@ -797,6 +895,8 @@ function generarAmericanoMotor({ jugadores, pistas, rondas, ajustes, rng = Math.
     });
     salida.push({ round: r, timeLabel: `Ronda ${r}`, matches, descansan: jugadores.filter(p => !juegan.has(p.id)).map(p => p.id) });
   }
+  avisos.push(...avisosMixto);
+  if (mixto) { const a = avisoParejasMismoGeneroMotor(salida, genMixto); if (a) avisos.push(a); }
   avisos.push(...avisosCuadroMotor(salida, aj, jugadores));
   return { rounds: salida, avisos };
 }
@@ -865,12 +965,53 @@ function partidoPozoMotor(ronda, c, par, nombres, sello, etiquetaPista) {
   };
 }
 
+// Pozo mixto (siempre parejas fijas): se forman parejas un hombre + una mujer por nivel (la mejor con la mejor...) y
+// las que sobran de un género se juntan entre sí. Se siembran por nivel de pareja: las mejores en la Pista 1.
+function generarPozoMixtoRonda1Motor({ jugadores, pistas, totalRounds, nombres, byId }) {
+  const { gen, sinGenero } = generoEfectivoMotor(jugadores);
+  const porNivel = jugadores.slice().sort((a, b) => (nivelMotor(b) - nivelMotor(a)) || String(a.id).localeCompare(String(b.id)));
+  const H = porNivel.filter(p => gen[p.id] === 'H'), M = porNivel.filter(p => gen[p.id] === 'M');
+  const n = Math.min(H.length, M.length);
+  const parejas = [];
+  for (let i = 0; i < n; i++) parejas.push([H[i].id, M[i].id]);
+  const resto = (H.length > M.length ? H : M).slice(n);
+  for (let i = 0; i + 1 < resto.length; i += 2) parejas.push([resto[i].id, resto[i + 1].id]);
+  const avisos = [];
+  if (resto.length % 2 === 1) {
+    const sobra = resto[resto.length - 1];
+    avisos.push(`Con parejas fijas hace falta que cuadren las parejas: ${sobra.name} se queda fuera.`);
+  }
+  if (sinGenero) avisos.push(`${sinGenero} jugador${sinGenero > 1 ? 'es' : ''} sin género indicado: se ha repartido para equilibrar hombres y mujeres.`);
+  const mismas = parejas.filter(q => gen[q[0]] === gen[q[1]]).length;
+  if (mismas) avisos.push(`Hay ${H.length} hombres y ${M.length} mujeres: ${mismas} pareja${mismas > 1 ? 's serán' : ' será'} del mismo género, porque no se puede completar con parejas mixtas.`);
+  const suma = q => nivelMotor(byId[q[0]]) + nivelMotor(byId[q[1]]);
+  parejas.sort((a, b) => (suma(b) - suma(a)) || String(a[0]).localeCompare(String(b[0])));
+  const nPistas = Math.max(1, Math.min(Number(pistas) || 1, Math.floor(parejas.length / 2)));
+  const sello = idAleatorioMotor();
+  const startCourts = {}; const matches = [];
+  for (let c = 1; c <= nPistas; c++) {
+    const par = [parejas[2 * (c - 1)], parejas[2 * (c - 1) + 1]].filter(Boolean);
+    par.forEach(q => q.forEach(id => { startCourts[id] = c; }));
+    if (par.length === 2) matches.push(partidoPozoMotor(1, c, par, nombres, sello + '_' + c));
+  }
+  const banco = parejas.slice(nPistas * 2);
+  const descansan = [];
+  banco.forEach(q => q.forEach(id => { startCourts[id] = nPistas + 1; descansan.push(id); }));
+  if (descansan.length) avisos.push(`${descansan.length} jugador${descansan.length > 1 ? 'es descansan' : ' descansa'} en la primera ronda y entrarán por turnos en la última pista.`);
+  return {
+    ronda: { round: 1, timeLabel: 'Ronda 1', matches, descansan },
+    meta: { startCourts, totalRounds, totalCourts: nPistas, pistasEnJuego: nPistas, fixedPairs: true, mixto: true, parejas },
+    avisos
+  };
+}
+
 // Ronda 1: se siembra por nivel (los mejores en la Pista 1). Si sobran jugadores, los de menor
 // nivel empiezan en el banquillo y entran por turnos en la última pista.
-function generarPozoRonda1Motor({ jugadores, pistas, parejasFijas, ajustes, totalRounds, rng = Math.random }) {
+function generarPozoRonda1Motor({ jugadores, pistas, parejasFijas, ajustes, totalRounds, mixto = false, rng = Math.random }) {
   const aj = normalizarAjustesMotor(ajustes);
   const nombres = nombresCortosTorneo(jugadores);
   const byId = {}; jugadores.forEach(p => { byId[p.id] = p; });
+  if (mixto) return generarPozoMixtoRonda1Motor({ jugadores, pistas, totalRounds, nombres, byId });
   const sorted = jugadores.slice().sort((a, b) => nivelMotor(b) - nivelMotor(a));
   const nPistas = Math.max(1, Math.min(Number(pistas) || 1, Math.floor(sorted.length / 4)));
   const juegan = sorted.slice(0, nPistas * 4);
@@ -1046,15 +1187,28 @@ function posicionesCuadroMotor(tam) {
 // Parejas equilibradas: el mejor con el peor, el segundo con el penúltimo... así todas las parejas
 // tienen un nivel parecido. Respeta parejas fijas y que no se junten dos zurdos / separados.
 // Si el número es impar, el de menor nivel se queda fuera (se devuelve en "sobra").
-function formarParejasEquilibradasMotor(jugadores, ajustes) {
+function formarParejasEquilibradasMotor(jugadores, ajustes, mixto = false) {
   const aj = normalizarAjustesMotor(ajustes);
   const { byId, unidades } = unidadesMotor(jugadores, aj);
   const fijas = unidades.filter(u => u.fija).map(u => u.ids.slice());
   const sueltos = unidades.filter(u => !u.fija).map(u => byId[u.ids[0]]).sort((a, b) => nivelMotor(b) - nivelMotor(a));
   const sobra = [];
-  if (sueltos.length % 2 === 1) sobra.push(sueltos.pop());
+  const gen = mixto ? generoEfectivoMotor(jugadores).gen : null;
   const L = sueltos.slice(); const ps = [];
-  while (L.length >= 2) ps.push([L.shift().id, L.pop().id]);
+  if (mixto) {
+    // Categoría mixta: cada pareja es un hombre y una mujer (la más fuerte con la más débil, para igualar parejas).
+    // Si sobran de un género, entran en mixtas los de mayor nivel y el resto juega entre sí; si queda uno suelto, no tiene pareja.
+    const H = sueltos.filter(p => gen[p.id] === 'H'), M = sueltos.filter(p => gen[p.id] === 'M');
+    const n = Math.min(H.length, M.length);
+    for (let i = 0; i < n; i++) ps.push([H[i].id, M[n - 1 - i].id]);
+    const resto = (H.length > M.length ? H : M).slice(n);
+    while (resto.length >= 2) ps.push([resto.shift().id, resto.pop().id]);
+    if (resto.length) sobra.push(resto[0]);
+  } else {
+    if (sueltos.length % 2 === 1) sobra.push(sueltos.pop());
+    L.length = 0; sueltos.forEach(x => L.push(x));
+    while (L.length >= 2) ps.push([L.shift().id, L.pop().id]);
+  }
   const media = sueltos.length ? sueltos.reduce((s, p) => s + nivelMotor(p), 0) / sueltos.length : 0;
   const coste = () => ps.reduce((s, p) => s + Math.abs(nivelMotor(byId[p[0]]) + nivelMotor(byId[p[1]]) - 2 * media) * 10
     + (aj.zurdos && byId[p[0]].isLeftHanded && byId[p[1]].isLeftHanded ? 45 : 0)
@@ -1063,6 +1217,7 @@ function formarParejasEquilibradasMotor(jugadores, ajustes) {
   while (mejora && pasadas++ < 30) {
     mejora = false;
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) {
+      if (gen && gen[ps[i][x]] !== gen[ps[j][y]]) continue;
       const t = ps[i][x]; ps[i][x] = ps[j][y]; ps[j][y] = t;
       const c2 = coste();
       if (c2 < c - 1e-9) { c = c2; mejora = true; } else { const t2 = ps[i][x]; ps[i][x] = ps[j][y]; ps[j][y] = t2; }
@@ -1283,6 +1438,32 @@ function generarRyderMotor({ equipoA, equipoB, pistas, rondas, ajustes, rng = Ma
   return { rounds: salida, avisos: avisosCuadroMotor(salida, aj, todos) };
 }
 
+// Reparto de dos equipos (Ryder). Primero se iguala el NÚMERO de jugadores por equipo y el nivel solo desempata.
+// Con categoría mixta (porGenero) se iguala además el número de hombres y de mujeres de cada equipo.
+// jugadores: [{ id, level, genero }]; los capitanes ya están en su equipo. Devuelve { team1, team2 }.
+function repartirEquiposMotor({ jugadores, cap1Id, cap2Id, porGenero = false, nivel = p => (p.level || 3.5) }) {
+  const cap1 = jugadores.find(p => p.id === cap1Id), cap2 = jugadores.find(p => p.id === cap2Id);
+  const gen = porGenero ? generoEfectivoMotor(jugadores).gen : null;
+  const rest = jugadores.filter(p => p.id !== cap1Id && p.id !== cap2Id).sort((a, b) => nivel(b) - nivel(a));
+  const team1 = cap1 ? [cap1] : [], team2 = cap2 ? [cap2] : [];
+  const cuenta = (eq, g) => eq.filter(x => gen[x.id] === g).length;
+  rest.forEach(p => {
+    if (gen) {
+      const a = cuenta(team1, gen[p.id]), b = cuenta(team2, gen[p.id]);
+      if (a < b) { team1.push(p); return; }
+      if (b < a) { team2.push(p); return; }
+    }
+    if (team1.length < team2.length) team1.push(p);
+    else if (team2.length < team1.length) team2.push(p);
+    else {
+      const sum1 = team1.reduce((acc, item) => acc + nivel(item), 0);
+      const sum2 = team2.reduce((acc, item) => acc + nivel(item), 0);
+      if (sum1 <= sum2) team1.push(p); else team2.push(p);
+    }
+  });
+  return { team1, team2 };
+}
+
 // ---- ENTRADA ÚNICA PARA EL ASISTENTE ---------------------------------------------------------
 // El asistente solo llama a esta función: construye el cuadro de la ronda 1 (Pozo) o completo.
 function construirCuadroMotor(o) {
@@ -1290,18 +1471,25 @@ function construirCuadroMotor(o) {
   const rondasTotales = Math.max(1, Math.floor((Number(o.duracion) || 120) / (Number(o.minutosPartido) || 20)));
   const rng = o.rng || Math.random;
   if (o.modo === 'pozo') {
-    const g = generarPozoRonda1Motor({ jugadores: jug, pistas: o.pistas, parejasFijas: o.parejasFijasPozo, ajustes: o.ajustes, totalRounds: rondasTotales, rng });
+    const g = generarPozoRonda1Motor({ jugadores: jug, pistas: o.pistas, parejasFijas: o.parejasFijasPozo, ajustes: o.ajustes, totalRounds: rondasTotales, mixto: Boolean(o.mixto), rng });
     return { rounds: [g.ronda], pozoMeta: g.meta, avisos: g.avisos };
   }
   if (o.modo === 'americano') {
-    const g = generarAmericanoMotor({ jugadores: jug, pistas: o.pistas, rondas: rondasTotales, ajustes: o.ajustes, rng });
+    const g = generarAmericanoMotor({ jugadores: jug, pistas: o.pistas, rondas: rondasTotales, ajustes: o.ajustes, mixto: Boolean(o.mixto), rng });
     return { rounds: g.rounds, avisos: g.avisos };
   }
   if (o.modo === 'eliminatorio') {
-    const { parejas, sobra } = formarParejasEquilibradasMotor(jug, o.ajustes);
+    const { parejas, sobra } = formarParejasEquilibradasMotor(jug, o.ajustes, Boolean(o.mixto));
     const nombres = nombresCortosTorneo(jug);
     const avisos = [];
     if (sobra.length) avisos.push(`Sobra ${sobra.length} jugador (${sobra.map(p => p.name).join(', ')}): sin pareja no puede jugar.`);
+    if (o.mixto) {
+      const { gen, sinGenero } = generoEfectivoMotor(jug);
+      if (sinGenero) avisos.push(`${sinGenero} jugador${sinGenero > 1 ? 'es' : ''} sin género indicado: se ha repartido para equilibrar hombres y mujeres.`);
+      const mismas = parejas.filter(q => gen[q.ids[0]] === gen[q.ids[1]]).length;
+      const nH = Object.values(gen).filter(x => x === 'H').length, nM = Object.values(gen).filter(x => x === 'M').length;
+      if (mismas) avisos.push(`Hay ${nH} hombres y ${nM} mujeres: ${mismas} de las ${parejas.length} parejas serán del mismo género, porque no se puede completar con parejas mixtas.`);
+    }
     if (o.formatoEliminatorio === 'grupos' && parejas.length >= 6) {
       const g = generarEliminatorioGruposMotor({ parejas, pistas: o.pistas, nombres });
       return { rounds: g.rounds, grupos: g.grupos, avisos, parejas };
@@ -1314,6 +1502,274 @@ function construirCuadroMotor(o) {
     return { rounds: g.rounds, avisos: g.avisos };
   }
   return { rounds: [], avisos: [] };
+}
+
+// ============================================================================
+// TORNEO POR CATEGORÍAS (club) · motor determinista (sin IA): divisiones, cuadros y calendario.
+// Las parejas se inscriben por categoría (masculina, femenina, mixta…); cada categoría tiene divisiones por nivel.
+// Cada división se convierte al publicar en un torneo normal (grupos + cuadro final o cuadro directo).
+// ============================================================================
+const GT_MAX_PAREJAS = 200;
+const gtLimpiaId = x => String(x == null ? '' : x).trim();
+const gtClavePareja = ids => (ids || []).map(gtLimpiaId).sort().join('|');
+// Nivel de una pareja: media de sus dos jugadores (byId: id → jugador con .level).
+function gtNivelPareja(ids, byId) {
+  const n = (ids || []).map(i => nivelMotor((byId || {})[i] || {}));
+  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
+}
+// Formato recomendado según el número de parejas de la división.
+function gtFormatoSugerido(n) { return n < 2 ? '' : n < 6 ? 'directo' : 'grupos'; }
+
+// Propuesta de división para cada pareja de una categoría.
+//  parejas: [{ id, nivel, division?: id, fija?: bool }]  (las «fija» las ha puesto a mano quien organiza y no se tocan)
+//  divisiones: [{ id, nombre, nivelMin?, nivelMax? }] de la más fuerte (1ª) a la más débil.
+// Con rangos de nivel en TODAS las divisiones se reparte por rango; si no, por posición: se ordena por nivel y se parte en trozos iguales.
+function gtProponerDivisiones(parejas, divisiones) {
+  const avisos = [];
+  const divs = (divisiones || []).filter(d => d && d.id);
+  const asignacion = {};
+  if (!divs.length) return { asignacion, avisos: ['Esta categoría no tiene divisiones.'] };
+  const ids = new Set(divs.map(d => d.id));
+  const lista = (parejas || []).slice();
+  const cuenta = {}; divs.forEach(d => { cuenta[d.id] = 0; });
+  const sueltas = [];
+  lista.forEach(p => {
+    if (p.fija && ids.has(p.division)) { asignacion[p.id] = p.division; cuenta[p.division]++; } else sueltas.push(p);
+  });
+  const orden = sueltas.slice().sort((a, b) => (b.nivel - a.nivel) || String(a.id).localeCompare(String(b.id)));
+  const conRango = divs.every(d => Number.isFinite(Number(d.nivelMin)) && d.nivelMin !== '' && d.nivelMin !== null);
+  if (conRango) {
+    // Rango por la parte baja: la pareja va a la primera división (de fuerte a débil) cuyo nivelMin no supera su nivel.
+    orden.forEach(p => {
+      const d = divs.find(x => p.nivel >= Number(x.nivelMin)) || divs[divs.length - 1];
+      asignacion[p.id] = d.id; cuenta[d.id]++;
+    });
+  } else {
+    const total = lista.length, n = divs.length;
+    // Tamaño objetivo de cada división (los trozos sobrantes se reparten empezando por la 1ª).
+    const objetivo = divs.map((d, i) => Math.floor(total / n) + (i < total % n ? 1 : 0));
+    let di = 0;
+    orden.forEach(p => {
+      while (di < divs.length - 1 && cuenta[divs[di].id] >= objetivo[di]) di++;
+      asignacion[p.id] = divs[di].id; cuenta[divs[di].id]++;
+    });
+  }
+  divs.forEach(d => {
+    const c = cuenta[d.id];
+    if (c === 1) avisos.push(`${d.nombre}: solo hay 1 pareja, no se puede jugar. Muévela a otra división o únela.`);
+    else if (c === 0 && lista.length) avisos.push(`${d.nombre}: no tiene parejas.`);
+  });
+  return { asignacion, avisos };
+}
+
+// Cuadro de una división. parejas: [{ ids, nivel }] (se ordenan de mejor a peor nivel); formato: 'grupos' | 'directo'.
+function gtCuadroDivision({ parejas, formato, nombres }) {
+  const ps = (parejas || []).map(p => ({ ids: p.ids, nivel: p.nivel })).sort((a, b) => (b.nivel - a.nivel) || gtClavePareja(a.ids).localeCompare(gtClavePareja(b.ids)));
+  const avisos = [];
+  if (ps.length < 2) return { rounds: [], grupos: null, avisos: ['Hacen falta al menos 2 parejas.'], formato: '' };
+  if (formato === 'grupos' && ps.length >= 6) {
+    const g = generarEliminatorioGruposMotor({ parejas: ps, pistas: 99, nombres });
+    return { rounds: g.rounds, grupos: g.grupos, avisos, formato: 'grupos' };
+  }
+  if (formato === 'grupos') avisos.push('Con menos de 6 parejas no hay fase de grupos: se ha montado un cuadro directo.');
+  return { rounds: generarEliminatorioDirectoMotor({ parejas: ps, pistas: 1, nombres }), grupos: null, avisos, formato: 'directo' };
+}
+
+// ---- Calendario ----
+const gtHoraAMin = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+const gtMinAHora = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const gtDiaAbs = f => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 60000) : NaN; };
+
+// Franjas disponibles: por cada día, cada pista y cada tramo de la duración de un partido.
+// config: { minutosPartido, dias: [{ fecha, desde, hasta, pistas }], finales?: { fecha, desde, hasta } }
+function gtFranjas(config) {
+  const dur = Math.max(30, Number(config && config.minutosPartido) || 90);
+  const fin = config && config.finales && config.finales.fecha ? { f: config.finales.fecha, a: gtHoraAMin(config.finales.desde), b: gtHoraAMin(config.finales.hasta) } : null;
+  const out = [];
+  ((config && config.dias) || []).forEach(d => {
+    const a = gtHoraAMin(d.desde), b = gtHoraAMin(d.hasta), base = gtDiaAbs(d.fecha);
+    const n = Math.max(0, Math.min(30, Math.floor(Number(d.pistas)) || 0));
+    if (a < 0 || b <= a || !Number.isFinite(base)) return;
+    for (let t = a; t + dur <= b; t += dur) for (let c = 1; c <= n; c++) {
+      const destacada = Boolean(fin && fin.a >= 0 && fin.b > fin.a && fin.f === d.fecha && t >= fin.a && t + dur <= fin.b);
+      out.push({ fecha: d.fecha, ini: t, fin: t + dur, court: `Pista ${c}`, c, absIni: base + t, absFin: base + t + dur, destacada, key: `${d.fecha}|${t}|${c}` });
+    }
+  });
+  out.sort((x, y) => (x.absIni - y.absIni) || (x.c - y.c));
+  return out;
+}
+
+// De qué partidos depende cada partido de un cuadro (lo mismo que hace la app al avanzar el cuadro).
+function gtDepsDe(rounds) {
+  const porGrupo = {};
+  (rounds || []).forEach(r => (r.matches || []).forEach(m => { if (m.grupo) (porGrupo[m.grupo] = porGrupo[m.grupo] || []).push(m.id); }));
+  const deps = {};
+  (rounds || []).forEach(r => (r.matches || []).forEach(m => {
+    const d = [];
+    [m.team1Source, m.team2Source, m.team1LoserFrom, m.team2LoserFrom].forEach(x => { if (x) d.push(x); });
+    [m.team1Grupo, m.team2Grupo].forEach(g => { if (g && porGrupo[g.g]) porGrupo[g.g].forEach(x => d.push(x)); });
+    deps[m.id] = Array.from(new Set(d));
+  }));
+  return deps;
+}
+const gtEsFinal = r => /^Final/.test(String((r && r.timeLabel) || ''));
+
+// Calendario de todo el torneo (todas las divisiones a la vez). Voraz y determinista:
+//  · un partido va en la primera franja libre posterior a la de los partidos de los que depende (+ descanso),
+//  · nadie juega dos partidos a la vez ni sin el descanso mínimo (ni en dos divisiones/categorías distintas),
+//  · se respetan las indisponibilidades de cada pareja (config.indisp[claveDePareja] = { noDias, noAntes, noDespues }),
+//  · las finales (y el 3º/4º puesto) solo van en la franja destacada si se ha definido, y esa franja se reserva para ellas.
+// cuadros: [{ key, nombre, rounds }].  Devuelve { asignacion: { 'key::idPartido': { fecha, hora, court } }, sinHueco, avisos, resumen }.
+function gtPlanificar({ cuadros, config }) {
+  const slots = gtFranjas(config);
+  const descanso = Math.max(0, Number(config && config.descansoMin) || 0);
+  const indisp = (config && config.indisp) || {};
+  const hayDestacada = slots.some(s => s.destacada);
+  const items = []; const profundidad = {};
+  (cuadros || []).forEach((cu, ci) => {
+    const deps = gtDepsDe(cu.rounds);
+    const prof = id => {
+      if (profundidad[`${cu.key}::${id}`] !== undefined) return profundidad[`${cu.key}::${id}`];
+      profundidad[`${cu.key}::${id}`] = 0; // corta ciclos
+      const d = (deps[id] || []).reduce((mx, x) => Math.max(mx, prof(x) + 1), 0);
+      profundidad[`${cu.key}::${id}`] = d; return d;
+    };
+    (cu.rounds || []).forEach((r, ri) => (r.matches || []).forEach((m, mi) => {
+      items.push({ k: `${cu.key}::${m.id}`, ci, ri, mi, m, cuadro: cu, depth: prof(m.id), final: gtEsFinal(r), deps: (deps[m.id] || []).map(x => `${cu.key}::${x}`) });
+    }));
+  });
+  items.sort((a, b) => (a.depth - b.depth) || (a.ci - b.ci) || (a.ri - b.ri) || (a.mi - b.mi));
+  const usados = new Set(); const asignado = {}; const jugador = {}; // jugador → [[ini, fin]]
+  const sinHueco = []; const avisos = [];
+  const libre = (ids, ini, fin) => ids.every(j => (jugador[j] || []).every(([a, b]) => fin + descanso <= a || ini >= b + descanso));
+  items.forEach(it => {
+    const t1 = (it.m.team1Ids || []).map(gtLimpiaId).filter(Boolean), t2 = (it.m.team2Ids || []).map(gtLimpiaId).filter(Boolean);
+    const conocidos = t1.concat(t2);
+    const ind = [t1, t2].filter(t => t.length).map(t => indisp[gtClavePareja(t)]).filter(Boolean);
+    let desde = -Infinity;
+    for (const d of it.deps) { const a = asignado[d]; if (!a) { desde = Infinity; break; } desde = Math.max(desde, a.absFin + descanso); }
+    const hueco = desde === Infinity ? null : slots.find(s => {
+      if (usados.has(s.key) || s.absIni < desde) return false;
+      if (hayDestacada && (it.final ? !s.destacada : s.destacada)) return false;
+      if (!libre(conocidos, s.absIni, s.absFin)) return false;
+      return ind.every(x => !((x.noDias || []).includes(s.fecha)) && !(x.noAntes && s.ini < gtHoraAMin(x.noAntes)) && !(x.noDespues && s.fin > gtHoraAMin(x.noDespues)));
+    });
+    if (!hueco) { sinHueco.push({ k: it.k, cuadro: it.cuadro.nombre, id: it.m.id, etiqueta: `${it.m.team1} - ${it.m.team2}` }); return; }
+    usados.add(hueco.key); asignado[it.k] = hueco;
+    conocidos.forEach(j => { (jugador[j] = jugador[j] || []).push([hueco.absIni, hueco.absFin]); });
+  });
+  const asignacion = {}; let ultima = '';
+  Object.keys(asignado).forEach(k => { const s = asignado[k]; asignacion[k] = { fecha: s.fecha, hora: gtMinAHora(s.ini), court: s.court }; if (s.fecha > ultima) ultima = s.fecha; });
+  const total = items.length;
+  if (sinHueco.length) avisos.push(`No caben ${sinHueco.length} de ${total} partidos en las franjas indicadas (hay ${slots.length} franjas). Añade días, pistas u horas, o reduce el descanso.`);
+  const nFinales = items.filter(i => i.final).length, nDest = slots.filter(s => s.destacada).length;
+  const cfgFin = config && config.finales && config.finales.fecha;
+  if (cfgFin && !nDest) avisos.push('La franja destacada para las finales no es válida: no cabe ni un partido.');
+  else if (hayDestacada && nFinales > nDest) avisos.push(`La franja destacada tiene ${nDest} franjas y hay ${nFinales} finales (con el 3º y 4º puesto). Amplía esa franja.`);
+  return { asignacion, sinHueco, avisos, resumen: { partidos: total, asignados: total - sinHueco.length, franjas: slots.length, ultimaFecha: ultima } };
+}
+
+// Copia de las rondas de un cuadro con fecha, hora y pista en cada partido ya colocado.
+function gtAplicarCalendario(rounds, key, asignacion) {
+  return (rounds || []).map(r => ({ ...r, matches: (r.matches || []).map(m => {
+    const a = (asignacion || {})[`${key}::${m.id}`];
+    return a ? { ...m, fecha: a.fecha, hora: a.hora, court: a.court } : { ...m };
+  }) }));
+}
+
+// Días (yyyy-mm-dd) entre dos fechas, ambas incluidas (máximo 45).
+function gtDiasRango(desde, hasta, max = 45) {
+  const a = gtDiaAbs(desde), b = gtDiaAbs(hasta);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return [];
+  const out = [];
+  const [y, m, d] = String(desde).split('-').map(Number);
+  for (let i = 0; i <= Math.round((b - a) / 1440) && out.length < max; i++) {
+    const x = new Date(Date.UTC(y, m - 1, d + i));
+    out.push(`${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}-${String(x.getUTCDate()).padStart(2, '0')}`);
+  }
+  return out;
+}
+const GT_DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+// «mié 14/10»
+function gtFechaCorta(f) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f || ''));
+  if (!m) return String(f || '');
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${GT_DIAS_SEMANA[d.getUTCDay()]} ${m[3]}/${m[2]}`;
+}
+// «mié 14/10 · 18:00» de un partido con hora asignada ('' si no la tiene).
+function etiquetaHorarioPartido(m) {
+  return m && m.fecha && m.hora ? `${gtFechaCorta(m.fecha)} · ${m.hora}` : '';
+}
+
+// Calcula, sin tocar nada, todo lo que se va a publicar de un torneo por categorías:
+// un cuadro por división (con ≥2 parejas admitidas), el calendario de todas a la vez y los avisos.
+//  gt: { id, nombre, fechaInicio, fechaFin, creador, config: { categorias, formatos, calendario }, parejas: [{ id, j1, j2, j1Nombre, j2Nombre, categoria, division, estado, indisp }] }
+//  players: jugadores del club (id, name, level, photo, isLeftHanded)
+// Devuelve { divisiones: [{ key, nombre, catNombre, divNombre, formato, nParejas, rounds, torneo }], avisos, bloqueos, planificacion }.
+//  · bloqueos: motivos por los que NO se puede publicar todavía.
+function gtConstruirPlan({ gt, players }) {
+  const cfg = (gt && gt.config) || {};
+  const cal = cfg.calendario || {};
+  const byId = {}; (players || []).forEach(p => { byId[gtLimpiaId(p.id).toLowerCase()] = p; });
+  const jug = id => byId[gtLimpiaId(id).toLowerCase()] || {};
+  const parejas = (gt && gt.parejas) || [];
+  const bloqueos = [], avisos = [];
+  const pendientes = parejas.filter(p => p.estado === 'INSCRITA');
+  if (pendientes.length) bloqueos.push(`Hay ${pendientes.length} ${pendientes.length === 1 ? 'pareja' : 'parejas'} sin admitir.`);
+  const admitidas = parejas.filter(p => p.estado === 'ADMITIDA');
+  if (!admitidas.length) bloqueos.push('No hay parejas admitidas.');
+  const sinDiv = admitidas.filter(p => !p.division);
+  if (sinDiv.length) bloqueos.push(`Hay ${sinDiv.length} ${sinDiv.length === 1 ? 'pareja admitida' : 'parejas admitidas'} sin división.`);
+  if (!(cal.dias || []).length) bloqueos.push('Falta indicar los días de juego, las pistas y el horario.');
+
+  const divisiones = [], cuadros = [];
+  (cfg.categorias || []).forEach(cat => (cat.divisiones || []).forEach(div => {
+    const ps = admitidas.filter(p => p.categoria === cat.id && p.division === div.id);
+    if (!ps.length) return;
+    const key = `${cat.id}/${div.id}`, nombre = `${cat.nombre} · ${div.nombre}`;
+    if (ps.length < 2) { avisos.push(`${nombre}: solo hay 1 pareja, no se monta cuadro.`); return; }
+    const formato = (cfg.formatos || {})[key] || gtFormatoSugerido(ps.length);
+    const lista = []; ps.forEach(p => { lista.push({ id: p.j1, name: jug(p.j1).name || p.j1Nombre || p.j1 }, { id: p.j2, name: jug(p.j2).name || p.j2Nombre || p.j2 }); });
+    const nombres = nombresCortosTorneo(lista);
+    const c = gtCuadroDivision({ parejas: ps.map(p => ({ ids: [p.j1, p.j2], nivel: gtNivelPareja([p.j1, p.j2], byId) })), formato, nombres });
+    (c.avisos || []).forEach(a => avisos.push(`${nombre}: ${a}`));
+    divisiones.push({ key, nombre, catNombre: cat.nombre, divNombre: div.nombre, formato: c.formato, nParejas: ps.length, rounds: c.rounds, grupos: c.grupos, pares: ps, lista });
+    cuadros.push({ key, nombre, rounds: c.rounds });
+  }));
+
+  const indisp = {};
+  admitidas.forEach(p => { if (p.indisp && Object.keys(p.indisp).length) indisp[gtClavePareja([p.j1, p.j2])] = p.indisp; });
+  const planificacion = cuadros.length && (cal.dias || []).length
+    ? gtPlanificar({ cuadros, config: { ...cal, indisp } })
+    : { asignacion: {}, sinHueco: [], avisos: [], resumen: { partidos: cuadros.reduce((a, c) => a + c.rounds.reduce((s, r) => s + (r.matches || []).length, 0), 0), asignados: 0, franjas: 0, ultimaFecha: '' } };
+  (planificacion.avisos || []).forEach(a => avisos.push(a));
+
+  divisiones.forEach(d => {
+    d.rounds = gtAplicarCalendario(d.rounds, d.key, planificacion.asignacion);
+    const fechas = []; d.rounds.forEach(r => (r.matches || []).forEach(m => { if (m.fecha) fechas.push(m.fecha); }));
+    fechas.sort();
+    const sinHora = d.rounds.some(r => (r.matches || []).some(m => !m.fecha));
+    const inicio = fechas[0] || gt.fechaInicio;
+    const fin = sinHora || !fechas.length ? (gt.fechaFin || gt.fechaInicio) : fechas[fechas.length - 1];
+    d.torneo = {
+      id: `TORNEO_${gt.id}_${d.key.replace('/', '_')}`,
+      name: `${gt.nombre} · ${d.nombre}`,
+      mode: 'eliminatorio',
+      startDate: inicio, endDate: fin < inicio ? inicio : fin,
+      startTime: (d.rounds[0] && d.rounds[0].matches && d.rounds[0].matches[0] && d.rounds[0].matches[0].hora) || '10:00',
+      date: `${inicio} ${(d.rounds[0] && d.rounds[0].matches && d.rounds[0].matches[0] && d.rounds[0].matches[0].hora) || '10:00'}`,
+      courts: Math.max(1, ...(cal.dias || []).map(x => Number(x.pistas) || 1)),
+      targetPlayers: d.nParejas * 2,
+      duration: 120, matchTime: Number(cal.minutosPartido) || 90,
+      creatorId: gt.creador, coOrganizerIds: [],
+      participants: d.lista.map(l => ({ id: l.id, name: jug(l.id).name || l.name, photo: jug(l.id).photo || '', level: nivelMotor(jug(l.id)), originalLevel: jug(l.id).level || 3.5, diff: 0, trend: 'ESTABLE', selected: true, isGuest: false, isLeftHanded: Boolean(jug(l.id).isLeftHanded), dinner: 'PENDIENTE', assignedTeam: 1 })),
+      rounds: d.rounds, teams: [], status: 'ACTIVO', captain1Id: null, captain2Id: null, pozoEscalera: null, ajustesCuadro: null,
+      formatoEliminatorio: d.formato, grupos: d.grupos || null,
+      gtId: gt.id, gtNombre: gt.nombre, categoria: d.key.split('/')[0], division: d.key.split('/')[1], categoriaNombre: d.catNombre, divisionNombre: d.divNombre
+    };
+  });
+  return { divisiones, avisos, bloqueos, sinHueco: (planificacion.sinHueco || []).length, planificacion };
 }
 
 // ============================================================================
@@ -1455,6 +1911,86 @@ function extractMatchDurationMinutes(dateStr, rawText) {
   return 90;
 }
 
+// ---- «Añadir al calendario»: genera un evento .ics (RFC 5545) que se descarga y se abre con el calendario del móvil/PC.
+// Hora «flotante» (sin zona): cada calendario la muestra tal cual, que es lo que queremos (partidos en hora local).
+function icsEscapar(t) {
+  return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+function icsFechaLocal(d) {
+  const z = (n, l = 2) => String(n).padStart(l, '0');
+  return `${z(d.getFullYear(), 4)}${z(d.getMonth() + 1)}${z(d.getDate())}T${z(d.getHours())}${z(d.getMinutes())}00`;
+}
+// Las líneas de más de 75 caracteres se parten con CRLF + espacio.
+function icsPlegar(linea) {
+  const partes = [];
+  let resto = linea;
+  while (resto.length > 75) { partes.push(resto.slice(0, 75)); resto = ' ' + resto.slice(75); }
+  partes.push(resto);
+  return partes.join('\r\n');
+}
+function construirICS({ uid, titulo, inicio, duracionMin = 90, lugar = '', descripcion = '', avisoMin = 60, ahora = new Date() }) {
+  if (!(inicio instanceof Date) || isNaN(inicio.getTime())) return '';
+  const dur = Number(duracionMin) > 0 ? Number(duracionMin) : 90;
+  const fin = new Date(inicio.getTime() + dur * 60000);
+  const sello = ahora.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const l = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${EDICION_CLUB ? 'Club padel CTC' : 'CTC Padel'}//ES`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${icsEscapar(uid || `ctc-${inicio.getTime()}`)}@ctcpadel`,
+    `DTSTAMP:${sello}`,
+    `DTSTART:${icsFechaLocal(inicio)}`,
+    `DTEND:${icsFechaLocal(fin)}`,
+    `SUMMARY:${icsEscapar(titulo || 'Partido de pádel')}`,
+  ];
+  if (lugar) l.push(`LOCATION:${icsEscapar(lugar)}`);
+  if (descripcion) l.push(`DESCRIPTION:${icsEscapar(descripcion)}`);
+  if (avisoMin > 0) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscapar(titulo || 'Partido de pádel')}`, `TRIGGER:-PT${Math.round(avisoMin)}M`, 'END:VALARM');
+  l.push('END:VEVENT', 'END:VCALENDAR');
+  return l.map(icsPlegar).join('\r\n') + '\r\n';
+}
+function descargarICS(nombreArchivo, contenido) {
+  if (!contenido) return false;
+  try {
+    const blob = new Blob([contenido], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = String(nombreArchivo || 'partido').replace(/[^\w.-]+/g, '_').replace(/(\.ics)?$/, '.ics');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return true;
+  } catch (e) { return false; }
+}
+// Evento de un partido ya creado (con fecha/hora y jugadores).
+function icsDePartido(m) {
+  const inicio = parseMatchDateObject(m && m.date, m && m.fechaISO);
+  if (!inicio) return '';
+  const nombres = ((m && m.players) || []).map(p => p && p.name).filter(Boolean);
+  return construirICS({
+    uid: `partido-${m.id}`,
+    titulo: '🎾 Partido de pádel',
+    inicio,
+    duracionMin: extractMatchDurationMinutes(m.date, m.rawText),
+    lugar: m.location || '',
+    descripcion: nombres.length ? `Jugadores: ${nombres.join(', ')}` : '',
+  });
+}
+// Evento de una propuesta («Proponer partido»): dura lo de siempre, 90 minutos.
+function icsDeConvocatoria(c) {
+  const inicio = fechaDeConvocatoria(c);
+  if (!inicio) return '';
+  const confirmados = ((c.respuestas || []).filter(r => r.asignado).map(r => r.nombre)).filter(Boolean);
+  return construirICS({
+    uid: `propuesta-${c.id}`,
+    titulo: '🎾 Partido de pádel',
+    inicio,
+    lugar: c.lugar || '',
+    descripcion: [`Organiza ${c.creadorNombre || ''}`.trim(), confirmados.length ? `Confirmados: ${confirmados.join(', ')}` : '', c.nota ? `Nota: ${c.nota}` : ''].filter(Boolean).join('\n'),
+  });
+}
+
 // Fecha de un partido como objeto Date. Si se conoce la fecha completa con año ("AAAA-MM-DD HH:mm",
 // columna FechaISO del Sheet, que llega como fechaISO) se usa esa: es la única fiable entre
 // años. Si no (partidos antiguos sin migrar, o textos sin día/mes como "Jueves 21:00"), se
@@ -1493,6 +2029,44 @@ function parseMatchDateObject(dateStr, fechaISO) {
   }
   matchDate.setHours(hours, minutes, 0, 0);
   return matchDate;
+}
+
+// ---- Club · «Mis partidos» ----
+function esPartidoMio(m, usuario) {
+  if (!m || !usuario) return false;
+  const miNombre = normalizeName(usuario.name || '');
+  return (m.players || []).some(p => p && ((p.id && p.id === usuario.id) || (miNombre && normalizeName(p.name || '') === miNombre)));
+}
+// Fuera de «Mis partidos» lo anterior a la ventana (el histórico va en el perfil). Sin fecha legible, se queda.
+function dentroDeMisPartidos(m, desdeISO) {
+  if (!desdeISO) return true;
+  const d = parseMatchDateObject(m.date, m.fechaISO);
+  if (!d) return true;
+  const clave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return clave >= desdeISO;
+}
+// Filtros de la pantalla: con búsqueda, jugador/estado/fecha; sin ella, pestaña Esta semana / Próximos / Recientes.
+function pasaFiltroMisPartidos(m, filterTime, hayBusqueda, searchPlayer, searchStatus, searchDate) {
+  if (hayBusqueda) {
+    const tokens = normalizeName(searchPlayer).split(/[\s,]+/).filter(Boolean);
+    if (tokens.length > 0) {
+      const nombres = (m.players || []).map(p => normalizeName(p.name));
+      if (!tokens.every(t => nombres.some(n => n.includes(t)))) return false;
+    }
+    if (searchStatus !== 'todos' && computeMatchStatus(m) !== searchStatus) return false;
+    if (searchDate) {
+      const d = parseMatchDateObject(m.date, m.fechaISO);
+      if (!d) return false;
+      const clave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (clave !== searchDate) return false;
+    }
+    return true;
+  }
+  const estado = computeMatchStatus(m);
+  if (filterTime === 'semana') return isCurrentWeek(m.date, m.fechaISO);
+  if (filterTime === 'recientes') return estado !== 'PROGRAMADO';
+  // 'proximos' (y cualquier otro valor): lo que aún se va a jugar
+  return estado !== 'FINALIZADO' && estado !== 'CANCELADO' && estado !== 'SIN RESULTADO' && isAfterCurrentWeek(m.date, m.fechaISO);
 }
 
 function computeMatchStatus(m) {
@@ -1786,9 +2360,9 @@ const FONDO_PISTA_PADEL_SVG = (() => {
     // red: banda de malla con su sombra y los dos postes
     + `<rect x="${x0 - 14}" y="${yRed - 4}" width="${x1 - x0 + 28}" height="14" fill="#000" opacity="0.18"/>`
     + `<rect x="${x0 - 14}" y="${yRed - 7}" width="${x1 - x0 + 28}" height="8" fill="#2f3b46"/>`
-    + `<line x1="${x0 - 14}" y1="${yRed - 3}" x2="${x1 + 14}" y2="${yRed - 3}" stroke="#f1f5f7" stroke-width="2"/>`
-    + `<circle cx="${x0 - 14}" cy="${yRed - 3}" r="9" fill="#46515c" stroke="#f1f5f7" stroke-width="2"/>`
-    + `<circle cx="${x1 + 14}" cy="${yRed - 3}" r="9" fill="#46515c" stroke="#f1f5f7" stroke-width="2"/>`
+    + `<line x1="${x0 - 14}" y1="${yRed - 3}" x2="${x1 + 14}" y2="${yRed - 3}" stroke="#f1f7f3" stroke-width="2"/>`
+    + `<circle cx="${x0 - 14}" cy="${yRed - 3}" r="9" fill="#3d4f45" stroke="#f1f7f3" stroke-width="2"/>`
+    + `<circle cx="${x1 + 14}" cy="${yRed - 3}" r="9" fill="#3d4f45" stroke="#f1f7f3" stroke-width="2"/>`
     + `</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 })();
@@ -1837,14 +2411,14 @@ function UserAvatar({ name, photo, size = 'md', className = '' }) {
       <img
         src={photo}
         alt={name}
-        className={`${sizeClasses[size]} rounded-full object-cover border border-stone-200 shadow-xs shrink-0 ${className}`}
+        className={`${sizeClasses[size]} rounded-full object-cover border border-[#efd9cb] shadow-xs shrink-0 ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClasses[size]} rounded-full bg-gradient-to-br from-[#2c4a66] to-[#2c4a66] text-white font-black flex items-center justify-center border border-white/50 shadow-xs shrink-0 ${className}`}
+      className={`${sizeClasses[size]} rounded-full bg-gradient-to-br from-[#0e6b37] to-[#0e6b37] text-white font-black flex items-center justify-center border border-white/50 shadow-xs shrink-0 ${className}`}
     >
       {initials}
     </div>
@@ -1923,7 +2497,7 @@ function StarRating({ value, onChange }) {
             key={s}
             onClick={() => onChange(s)}
             className={`text-xl leading-none transition-transform active:scale-125 ${
-              active ? 'text-[#d9b97c] drop-shadow-xs' : 'text-stone-200'
+              active ? 'text-[#e0a070] drop-shadow-xs' : 'text-stone-200'
             }`}
             title={`Nivel ${s}`}
           >
@@ -2009,14 +2583,14 @@ function calculateTournamentSuggestedLevel(user, tournaments) {
 // entra (ya identificado) tras una actualización. Para anunciar algo nuevo basta con cambiar
 // VERSION_NOVEDADES y la lista NOVEDADES; quien ya la vio no la vuelve a ver.
 // ============================================================================
-const VERSION_NOVEDADES = '2026-11-torneos-v31';
+const VERSION_NOVEDADES = '2026-12-inicio-v40';
 const CLAVE_NOVEDADES_VISTAS = 'padel_novedades_vistas';
 const NOVEDADES = [
-  { icono: '✍️', titulo: 'Cada pareja anota su resultado', texto: 'Toca tu partido del torneo y anota el marcador. Cuenta desde que se anota; la pareja rival lo confirma o lo impugna mientras la ronda siga abierta.' },
-  { icono: '🧠', titulo: 'Cuadros con memoria', texto: 'El Americano y el Pozo ya no repiten compañero mientras se pueda, reparten los descansos por igual y no juntan a dos zurdos. Sin IA: lo calcula la app.' },
-  { icono: '😴', titulo: 'Banquillo en el Pozo', texto: 'Si sobran jugadores, descansan por turnos: quien pierde en la última pista sale y entra quien más lleva esperando. Nadie se queda fuera.' },
-  { icono: '🥇', titulo: 'Eliminatorias bien sembradas', texto: 'Al crearlas eliges fase de grupos + cuadro final o cuadro directo. Los mejores no se cruzan hasta el final y el cuadro final se rellena solo al acabar los grupos.' },
-  { icono: '⚙️', titulo: 'Ajustes al crear un torneo', texto: 'Puedes indicar parejas fijas, quién no debe coincidir con quién y si se evitan dos zurdos. Además, el Ryder ya tiene marcador Azul–Rojo.' }
+  { icono: '🏠', titulo: 'Un Inicio nuevo, con tarjetas', texto: 'Partidos, Cena, Rankings, Bote y Torneos en tarjetas. Si algo te espera, la tarjeta se marca en naranja con un globo con el número de avisos.' },
+  { icono: '🟢', titulo: 'Partidos abiertos y Proponer partido', texto: 'La Pachanga se separa en dos: «Partidos abiertos» (los que proponen los demás, para apuntarte) y «Proponer partido» (los tuyos).' },
+  { icono: '🔄', titulo: 'Datos siempre al día', texto: 'La app se pone al día sola cuando alguien guarda algo, sin que tengas que pulsar 🔄. Si algún día ves algo raro, el botón sigue ahí.' },
+  { icono: '🎨', titulo: 'Entrada con el escudo', texto: 'Nueva pantalla de acceso con el escudo del club y los colores verde y arcilla.' },
+  { icono: '🔒', titulo: 'Si te pide volver a entrar', texto: 'Por seguridad ahora la sesión es obligatoria: si la app te pide tu nombre y PIN o te dice que la actualices, ciérrala del todo y vuelve a abrirla.' }
 ];
 
 function leerNovedadesVistas() {
@@ -2038,7 +2612,7 @@ function NovedadesModal({ isOpen, onClose, onVerGuia }) {
         </div>
         <ul className="space-y-2">
           {NOVEDADES.map(n => (
-            <li key={n.titulo} className="flex gap-2.5 bg-stone-50 border border-stone-200 rounded-2xl p-2.5">
+            <li key={n.titulo} className="flex gap-2.5 bg-stone-50 border border-[#efd9cb] rounded-2xl p-2.5">
               <span className="text-xl leading-none mt-0.5">{n.icono}</span>
               <span className="min-w-0">
                 <span className="block text-xs font-black text-stone-800">{n.titulo}</span>
@@ -2050,7 +2624,7 @@ function NovedadesModal({ isOpen, onClose, onVerGuia }) {
         <p className="text-[10px] text-stone-400 text-center">Tienes todo explicado en la guía (el icono ℹ️). Cuando salga otra versión, la app se recargará sola y te lo avisará.</p>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={onVerGuia} className="py-2.5 bg-stone-100 text-stone-700 font-bold text-xs rounded-xl">📖 Ver la guía</button>
-          <button onClick={onClose} className="py-2.5 bg-[#2c4a66] text-white font-bold text-xs rounded-xl">Entendido</button>
+          <button onClick={onClose} className="py-2.5 bg-[#0e6b37] text-white font-bold text-xs rounded-xl">Entendido</button>
         </div>
       </div>
     </div>
@@ -2059,6 +2633,8 @@ function NovedadesModal({ isOpen, onClose, onVerGuia }) {
 
 function CriteriosModal({ isOpen, onClose }) {
   if (!isOpen) return null;
+  // La antigua «Pachanga» se llama «Proponer partido» y los partidos que proponen otros están en «Partidos abiertos».
+  const pach = 'Proponer partido';
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 text-left space-y-4">
@@ -2069,12 +2645,14 @@ function CriteriosModal({ isOpen, onClose }) {
           <button onClick={onClose} className="text-stone-400 hover:text-stone-700 text-2xl font-bold leading-none">&times;</button>
         </div>
 
-        <section className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-2">
+        <section className="bg-stone-50 border border-[#efd9cb] rounded-2xl p-4 space-y-2">
           <h4 className="font-extrabold text-stone-700 text-xs uppercase tracking-wide">📱 Cómo se usa la app</h4>
           <ul className="text-xs text-stone-600 space-y-1.5 list-disc list-inside">
             <li><strong>🏠 Inicio:</strong> lo primero que ves al entrar — el próximo partido de la semana, si falta gente por confirmar cena y tus torneos activos, con accesos directos al resto de secciones.</li>
             <li><strong>🎾 Partidos:</strong> pulsa "Añadir Partido (Pegar desde Playtomic)" y pega el texto que Playtomic genera al compartir el partido (con los jugadores marcados con ✅). Si solo pegas el enlace, sin ese texto, la app te pedirá la fecha/hora y al menos 2 jugadores a mano antes de crearlo. Si ese partido ya está en la app (mismo enlace de Playtomic) no se crea otro: te lo avisa y te lleva al existente. Para encontrar un partido usa el buscador: por jugador, estado o fecha exacta.</li>
-            <li><strong>🙌 Pachanga:</strong> proponer partidos cuando falta gente, ver quién está disponible y ofrecer plazas — mira la sección "Pachanga" más abajo. Cuando guardas un cambio y la app tarda, verás un aviso "Guardando…" arriba: espera a que desaparezca.</li>
+            {EDICION_CLUB && <li><strong>🎾 Mis partidos:</strong> solo los partidos en los que juegas tú, próximos y de las últimas semanas. Tu histórico completo está en tu perfil. En cada partido puedes pulsar "📅 Añadir al calendario" para llevártelo a tu calendario.</li>}
+            <li><strong>🟢 Partidos abiertos:</strong> los partidos que proponen otras personas {EDICION_CLUB ? 'del club' : 'del grupo'} y a los que puedes apuntarte con "Puedo jugar".</li>
+            <li><strong>🙌 {pach}:</strong> proponer partidos cuando falta gente, ver quién está disponible y ofrecer plazas — mira la sección "{pach}" más abajo. Cuando guardas un cambio y la app tarda, verás un aviso "Guardando…" arriba: espera a que desaparezca.</li>
             <li><strong>🍻 Cena &amp; Club:</strong> confirma si te quedas a cenar. En los torneos puedes ver, por nombre, quién cena, quién está pendiente de confirmar y quién se raja.</li>
             <li><strong>🏆 Rankings:</strong> toca el perfil de cualquier jugador para ver sus estadísticas: partidos jugados, % de victorias, cenas, rajadas, historial de puntos y desglose del bote.</li>
             <li><strong>💶 Bote:</strong> lo que cada uno debe aportar, según las reglas de abajo.</li>
@@ -2095,14 +2673,14 @@ function CriteriosModal({ isOpen, onClose }) {
           </ul>
         </section>
 
-        <section className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-4 space-y-2">
-          <h4 className="font-extrabold text-[#6b4d1c] text-xs uppercase tracking-wide">🙌 Pachanga: proponer partidos</h4>
-          <ul className="text-xs text-[#6b4d1c] space-y-1.5 list-disc list-inside">
-            <li><strong>Proponer un partido:</strong> desde Inicio o desde Pachanga, pulsa "🙌 Proponer un partido". Indica día, hora, cuántos jugadores buscas (1 a 3), el sitio (opcional), si ya tienes la pista reservada y, si quieres, el enlace de la reserva y una nota.</li>
+        <section className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-4 space-y-2">
+          <h4 className="font-extrabold text-[#7a3412] text-xs uppercase tracking-wide">🙌 {pach}: proponer partidos</h4>
+          <ul className="text-xs text-[#7a3412] space-y-1.5 list-disc list-inside">
+            <li><strong>Proponer un partido:</strong> desde Inicio o desde {pach}, pulsa "🙌 Proponer un partido". Indica día, hora, cuántos jugadores buscas (1 a 3), el sitio (opcional), si ya tienes la pista reservada y, si quieres, el enlace de la reserva y una nota.</li>
             <li><strong>A quién le llega:</strong> avisamos a los del grupo que no tengan ya partido ese día. Quien pueda pulsa "🙋 Puedo jugar" (o "No puedo"); tú recibes los avisos solo de quienes pueden.</li>
             <li><strong>Tú decides quién entra:</strong> decir "puedo" no resta plaza. En tu propuesta ves "Quién puede" y pulsas "Confirmar" a quien quieras (puedes quitar la confirmación). Después, "🎾 Crear partido" (o "Crear con los confirmados" si aún faltan) lo convierte en partido. Si ya estás confirmado/a y te echas atrás, se avisa al organizador.</li>
             <li><strong>Vetar a alguien:</strong> en la propuesta, "🚫 Vetar a alguien" oculta la propuesta a quien marques: no la ve, no recibe avisos y no sabe que lo has vetado.</li>
-            <li><strong>🕒 Disponibles:</strong> en la pestaña "Disponibles" de Pachanga marca cuándo estás libre (día y franja). Quien busque gente ve quién está disponible cada día, marca a quien quiera y pulsa "💌 Proponer partido a…": la propuesta solo les llega a ellos.</li>
+            <li><strong>🕒 Disponibles:</strong> en la pestaña "Disponibles" de {pach} marca cuándo estás libre (día y franja). Quien busque gente ve quién está disponible cada día, marca a quien quiera y pulsa "💌 Proponer partido a…": la propuesta solo les llega a ellos.</li>
           </ul>
         </section>
 
@@ -2115,9 +2693,9 @@ function CriteriosModal({ isOpen, onClose }) {
           </ul>
         </section>
 
-        <section className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-4 space-y-2">
-          <h4 className="font-extrabold text-[#2c4a66] text-xs uppercase tracking-wide flex items-center gap-1"><PadelRacketsIcon /> Formatos de Torneo</h4>
-          <ul className="text-xs text-[#2c4a66] space-y-1.5 list-disc list-inside">
+        <section className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-4 space-y-2">
+          <h4 className="font-extrabold text-[#0e6b37] text-xs uppercase tracking-wide flex items-center gap-1"><PadelRacketsIcon /> Formatos de Torneo</h4>
+          <ul className="text-xs text-[#0e6b37] space-y-1.5 list-disc list-inside">
             <li><strong>🔄 Pozo Continuo:</strong> pistas ordenadas por nivel; quien gana sube de pista, quien pierde baja. Gana el torneo quien acabe dominando la Pista 1. Si sobran jugadores, descansan por turnos en un banquillo.</li>
             <li><strong>🇺🇸 Americano:</strong> inscripción individual, rotando de compañero y rival en cada ronda (sin repetir pareja mientras se pueda); los juegos que gana tu pareja se suman a tu casillero personal.</li>
             <li><strong>🥇 Fases Finales:</strong> parejas fijas. Quien lo crea elige entre fase de grupos + cuadro final o cuadro directo; los mejores no se cruzan hasta el final.</li>
@@ -2125,9 +2703,9 @@ function CriteriosModal({ isOpen, onClose }) {
           </ul>
         </section>
 
-        <section className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-4 space-y-2">
-          <h4 className="font-extrabold text-[#2c4a66] text-xs uppercase tracking-wide">🏆 1. Ranking Deportivo</h4>
-          <ul className="text-xs text-[#2c4a66] space-y-1 list-disc list-inside">
+        <section className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-4 space-y-2">
+          <h4 className="font-extrabold text-[#0e6b37] text-xs uppercase tracking-wide">🏆 1. Ranking Deportivo</h4>
+          <ul className="text-xs text-[#0e6b37] space-y-1 list-disc list-inside">
             <li><strong>Victoria:</strong> +5 puntos.</li>
             <li><strong>Derrota:</strong> 0 puntos.</li>
           </ul>
@@ -2148,9 +2726,9 @@ function CriteriosModal({ isOpen, onClose }) {
           <p className="text-xs text-[#4a3350]">Suma directa del <strong>Ranking Deportivo + Ranking Barandas</strong>.</p>
         </section>
 
-        <section className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-4 space-y-1.5">
-          <h4 className="font-extrabold text-[#6b4d1c] text-xs uppercase tracking-wide">💶 4. El Bote</h4>
-          <ul className="text-xs text-[#6b4d1c] space-y-1 list-disc list-inside">
+        <section className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-4 space-y-1.5">
+          <h4 className="font-extrabold text-[#7a3412] text-xs uppercase tracking-wide">💶 4. El Bote</h4>
+          <ul className="text-xs text-[#7a3412] space-y-1 list-disc list-inside">
             <li><strong>Derrota en pista:</strong> +1 € de bote.</li>
             <li><strong>Rajarse de la cena:</strong> +1 € de bote (tomarte una no genera bote).</li>
             <li><strong>Victoria:</strong> 0 € (el ganador no paga bote).</li>
@@ -2274,7 +2852,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
             ) : (
               <>
                 {yaSolicitado ? (
-                  <p className="text-xs text-[#e0b95e] font-bold bg-[#6b4d1c]/30 border border-[#6b4d1c] rounded-xl p-3" data-testid="pin-ya-solicitado">
+                  <p className="text-xs text-[#e0a070] font-bold bg-[#7a3412]/30 border border-[#7a3412] rounded-xl p-3" data-testid="pin-ya-solicitado">
                     Ya hay una solicitud pendiente para este perfil. Cuando el administrador la atienda, vuelve a entrar y crea un PIN nuevo.
                   </p>
                 ) : (
@@ -2299,7 +2877,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
                   data-testid="pin-enviar-solicitud"
                   disabled={enviandoSolicitud}
                   onClick={handleSolicitarReset}
-                  className="flex-1 py-2.5 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white rounded-xl text-xs font-bold shadow-lg"
+                  className="flex-1 py-2.5 bg-[#0e6b37] hover:bg-[#8cc3a0] text-white rounded-xl text-xs font-bold shadow-lg"
                 >
                   {enviandoSolicitud ? 'Enviando...' : 'Enviar solicitud'}
                 </button>
@@ -2315,7 +2893,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
             value={pin}
             onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
             placeholder="••••"
-            className="w-full bg-stone-900 border border-stone-700 rounded-2xl py-3 text-center text-2xl tracking-[0.5em] font-black text-white focus:outline-none focus:border-[#9fb4c7]"
+            className="w-full bg-stone-900 border border-stone-700 rounded-2xl py-3 text-center text-2xl tracking-[0.5em] font-black text-white focus:outline-none focus:border-[#8cc3a0]"
           />
 
           {modoCrearPin && (
@@ -2325,7 +2903,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
               value={pinConfirm}
               onChange={e => setPinConfirm(e.target.value.replace(/\D/g, ''))}
               placeholder="Repite el PIN"
-              className="w-full bg-stone-900 border border-stone-700 rounded-2xl py-3 text-center text-2xl tracking-[0.5em] font-black text-white focus:outline-none focus:border-[#9fb4c7]"
+              className="w-full bg-stone-900 border border-stone-700 rounded-2xl py-3 text-center text-2xl tracking-[0.5em] font-black text-white focus:outline-none focus:border-[#8cc3a0]"
             />
           )}
 
@@ -2342,7 +2920,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-2.5 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white rounded-xl text-xs font-bold shadow-lg"
+              className="flex-1 py-2.5 bg-[#0e6b37] hover:bg-[#8cc3a0] text-white rounded-xl text-xs font-bold shadow-lg"
             >
               {loading ? 'Entrando...' : (modoCrearPin ? 'Crear PIN y entrar' : 'Entrar')}
             </button>
@@ -2353,7 +2931,7 @@ function PinModal({ isOpen, onClose, targetUser, onPinSuccess, apiUrl, solicitud
               type="button"
               data-testid="pin-olvidaste"
               onClick={() => { setError(''); setVista('olvido'); }}
-              className="text-[11px] font-bold text-[#9fb4c7] underline underline-offset-2"
+              className="text-[11px] font-bold text-[#8cc3a0] underline underline-offset-2"
             >
               ¿Olvidaste tu PIN?
             </button>
@@ -2461,7 +3039,7 @@ function PushNotificationsCard({ currentUser, apiUrl }) {
 
   if (status === 'unsupported') {
     return (
-      <div className="bg-stone-100 rounded-2xl p-3.5 border border-stone-200 text-[11px] text-stone-500">
+      <div className="bg-stone-100 rounded-2xl p-3.5 border border-[#efd9cb] text-[11px] text-stone-500">
         🔕 Este navegador no soporta notificaciones push. En iPhone: añade la app a la pantalla de inicio desde Safari (compartir → "Añadir a pantalla de inicio") y ábrela desde ahí para poder activarlas.
       </div>
     );
@@ -2471,7 +3049,7 @@ function PushNotificationsCard({ currentUser, apiUrl }) {
   // vez de la tarjeta grande de antes, para que arriba quepa lo importante: los pendientes y la
   // configuración de avisos.
   return (
-    <div className="bg-white rounded-2xl px-3 py-2 border border-stone-200 shadow-xs flex items-center gap-2.5">
+    <div className="bg-white rounded-2xl px-3 py-2 border border-[#efd9cb] shadow-xs flex items-center gap-2.5">
       <span className="text-lg shrink-0">{status === 'on' ? '🔔' : '🔕'}</span>
       <div className="flex-1 min-w-0">
         <span className="font-black text-stone-900 text-[11px] block leading-tight">
@@ -2487,7 +3065,7 @@ function PushNotificationsCard({ currentUser, apiUrl }) {
       </div>
       {status !== 'denied' && (
         status !== 'on' ? (
-          <button onClick={handleEnable} disabled={busy} className="shrink-0 px-3 py-1.5 bg-[#d9b97c] hover:bg-[#6b4d1c] text-white font-bold rounded-lg text-[11px] disabled:opacity-50 transition">
+          <button onClick={handleEnable} disabled={busy} className="shrink-0 px-3 py-1.5 bg-[#e0a070] hover:bg-[#7a3412] text-white font-bold rounded-lg text-[11px] disabled:opacity-50 transition">
             {busy ? 'Activando...' : 'Activar'}
           </button>
         ) : (
@@ -2630,7 +3208,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
   };
 
   return (
-    <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-3.5">
+    <div className="bg-white rounded-2xl p-4 border border-[#efd9cb] shadow-xs space-y-3.5">
       <div className="flex items-center gap-2">
         <span className="text-2xl shrink-0">⚙️</span>
         <span className="font-black text-stone-900 text-sm">Qué avisos quieres recibir</span>
@@ -2673,9 +3251,9 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
         {misReservas.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {misReservas.map(r => (
-              <span key={r.id} className="inline-flex items-center gap-1 bg-[#faf3e7] text-[#6b4d1c] text-[11px] font-bold px-2.5 py-1 rounded-full">
+              <span key={r.id} className="inline-flex items-center gap-1 bg-[#fdf0e6] text-[#7a3412] text-[11px] font-bold px-2.5 py-1 rounded-full">
                 {(DIAS_SEMANA_ALERTAS.find(d => d.v === Number(r.diaSemana)) || {}).l || r.diaSemana} {r.hora}
-                <button onClick={() => handleDeleteReserva(r.id)} disabled={busy} className="text-[#6b4d1c] hover:text-[#6b4d1c] font-black disabled:opacity-50">✕</button>
+                <button onClick={() => handleDeleteReserva(r.id)} disabled={busy} className="text-[#7a3412] hover:text-[#7a3412] font-black disabled:opacity-50">✕</button>
               </span>
             ))}
           </div>
@@ -2702,7 +3280,7 @@ function PushPreferencesCard({ currentUser, apiUrl, alertPreferences, reservatio
               {MINUTOS_SELECTOR_ALERTA.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
-          <button onClick={handleAddReserva} disabled={busy} className="shrink-0 px-3 py-2 bg-[#d9b97c] hover:bg-[#6b4d1c] text-white font-bold rounded-lg text-xs disabled:opacity-50 transition">
+          <button onClick={handleAddReserva} disabled={busy} className="shrink-0 px-3 py-2 bg-[#e0a070] hover:bg-[#7a3412] text-white font-bold rounded-lg text-xs disabled:opacity-50 transition">
             + Añadir
           </button>
         </div>
@@ -2777,10 +3355,10 @@ function GastoCenasCard({ tickets, grupo, hayAntiguos = false, onCargarAntiguos 
   const personasConUds = sum(conUds, t => t.numPersonas);
   const dia = (k) => { const m = String(k).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : k; };
   return (
-    <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-3">
+    <div className="bg-white rounded-3xl p-4 border border-[#efd9cb] shadow-xs space-y-3">
       <button onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between" aria-expanded={abierto}>
         <h3 className="text-sm font-black text-stone-900">📈 Gasto por cena</h3>
-        <span className="text-[11px] font-bold text-[#2c4a66]">{abierto ? 'Ocultar' : `Ver (${lista.length}${hayAntiguos && antiguos.estado !== 'ok' ? '+' : ''})`}</span>
+        <span className="text-[11px] font-bold text-[#0e6b37]">{abierto ? 'Ocultar' : `Ver (${lista.length}${hayAntiguos && antiguos.estado !== 'ok' ? '+' : ''})`}</span>
       </button>
       {abierto && hayAntiguos && antiguos.estado === 'cargando' && <p data-testid="gasto-cargando" role="status" className="text-[11px] font-semibold text-stone-500 text-center">Cargando el gasto de cenas anteriores…</p>}
       {abierto && hayAntiguos && antiguos.estado === 'error' && (
@@ -2818,11 +3396,11 @@ function GastoCenasCard({ tickets, grupo, hayAntiguos = false, onCargarAntiguos 
             </table>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-stone-100">
-            <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+            <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
               <span className="text-sm font-black text-stone-800 block">{eur(totalGastado / lista.length)}€</span>
               <span className="text-[8.5px] font-bold text-stone-500 uppercase">Media por cena</span>
             </div>
-            <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+            <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
               <span className="text-sm font-black text-stone-800 block">{personasTotales > 0 ? eur(totalGastado / personasTotales) : '—'}€</span>
               <span className="text-[8.5px] font-bold text-stone-500 uppercase">Media por persona</span>
             </div>
@@ -2997,14 +3575,14 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
 
   if (modo === 'revisando') {
     return (
-      <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-3">
+      <div className="bg-white rounded-3xl p-4 border border-[#efd9cb] shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-stone-900">🧾 Revisar ticket</h3>
           <button onClick={() => setModo('resumen')} className="text-[11px] font-bold text-stone-400 hover:text-stone-600">Cancelar</button>
         </div>
 
         {avisoSinOcr && (
-          <div className="text-[10px] text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2 space-y-1">
+          <div className="text-[10px] text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2 space-y-1">
             <p>
               {detalleOcr.texto && !detalleOcr.motivo
                 ? 'Se ha leído texto del ticket, pero no he sabido separar las líneas con su precio. Añádelas a mano.'
@@ -3027,7 +3605,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
               ✓ Importes: las líneas suman {totales.total.toFixed(2)}€, igual que el total del ticket.
             </p>
           ) : (
-            <p data-testid="chip-total-mal" className="text-[10px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2">
+            <p data-testid="chip-total-mal" className="text-[10px] font-bold text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2">
               ⚠️ Importes: las líneas suman {totales.total.toFixed(2)}€ pero el ticket dice {totalTicketLeido.toFixed(2)}€
               {' '}({totalTicketLeido > totales.total ? 'faltan' : 'sobran'} {Math.abs(totalTicketLeido - totales.total).toFixed(2)}€). Compara con la foto y corrige lo que falte o sobre.
             </p>
@@ -3039,21 +3617,21 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
               ✓ Artículos: {fmtUds(totales.unidadesTotales)} leídos, igual que los {articulosTicketLeido} del ticket.
             </p>
           ) : (
-            <p data-testid="chip-art-mal" className="text-[10px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2">
+            <p data-testid="chip-art-mal" className="text-[10px] font-bold text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2">
               ⚠️ Artículos: {fmtUds(totales.unidadesTotales)} leídos pero el ticket dice {articulosTicketLeido}
               {' '}({articulosTicketLeido > totales.unidadesTotales ? 'faltan' : 'sobran'} {fmtUds(Math.abs(articulosTicketLeido - totales.unidadesTotales))}). Revisa que no falte ninguna línea suelta (las de 1 unidad no llevan detalle de cantidad).
             </p>
           )
         )}
         {totalTicketLeido === null && !avisoSinOcr && itemsRevision.length > 0 && (
-          <p className="text-[10px] text-stone-500 bg-stone-50 border border-stone-200 rounded-xl p-2">
+          <p className="text-[10px] text-stone-500 bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
             No he localizado el total del ticket para comprobar la suma: revisa las líneas con la foto.
           </p>
         )}
 
         <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
           {itemsRevision.map((it, idx) => (
-            <div key={idx} className={`rounded-xl p-1.5 border space-y-1 ${it.revisar ? 'bg-[#faf3e7] border-[#e0b95e]' : 'bg-stone-50 border-stone-200'}`}>
+            <div key={idx} className={`rounded-xl p-1.5 border space-y-1 ${it.revisar ? 'bg-[#fdf0e6] border-[#e0a070]' : 'bg-stone-50 border-[#efd9cb]'}`}>
               <div className="flex items-center gap-1.5">
                 <input
                   type="text"
@@ -3097,8 +3675,8 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
                       aria-label={c.nombre}
                       aria-pressed={it.categoria === c.id}
                       className={`px-1.5 py-1 rounded-lg text-[12px] border transition ${it.categoria === c.id
-                        ? (c.id === 'alcohol' ? 'bg-[#f6ede6] border-[#6b3f29]' : c.id === 'bebida' ? 'bg-[#eef2f6] border-[#2c4a66]' : 'bg-[#e8f1ee] border-[#2f5d50]')
-                        : 'bg-white border-stone-200 opacity-40'}`}
+                        ? (c.id === 'alcohol' ? 'bg-[#f6ede6] border-[#6b3f29]' : c.id === 'bebida' ? 'bg-[#f1f7f3] border-[#0e6b37]' : 'bg-[#e8f1ee] border-[#2f5d50]')
+                        : 'bg-white border-[#efd9cb] opacity-40'}`}
                     >
                       {c.icono}
                     </button>
@@ -3121,19 +3699,19 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
             <span className="text-sm font-black text-[#2f5d50] block">{totales.comida.toFixed(2)}€</span>
             <span className="text-[8.5px] font-bold text-[#2f5d50] uppercase">🍽️ Comida</span>
           </div>
-          <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2">
-            <span className="text-sm font-black text-[#2c4a66] block">{totales.bebida.toFixed(2)}€</span>
-            <span className="text-[8.5px] font-bold text-[#2c4a66] uppercase">🥤 Bebida</span>
+          <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2">
+            <span className="text-sm font-black text-[#0e6b37] block">{totales.bebida.toFixed(2)}€</span>
+            <span className="text-[8.5px] font-bold text-[#0e6b37] uppercase">🥤 Bebida</span>
           </div>
           <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">
             <span className="text-sm font-black text-[#6b3f29] block">{totales.alcohol.toFixed(2)}€</span>
             <span className="text-[8.5px] font-bold text-[#6b3f29] uppercase">🍷 Alcohol</span>
           </div>
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+          <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
             <span className="text-sm font-black text-stone-800 block">{totales.total.toFixed(2)}€</span>
             <span className="text-[8.5px] font-bold text-stone-500 uppercase">Total</span>
           </div>
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+          <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
             <span className="text-sm font-black text-stone-800 block">{totales.porPersona.toFixed(2)}€</span>
             <span className="text-[8.5px] font-bold text-stone-500 uppercase">Por persona</span>
           </div>
@@ -3156,7 +3734,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
 
   // Modo resumen
   return (
-    <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-3">
+    <div className="bg-white rounded-3xl p-4 border border-[#efd9cb] shadow-xs space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-black text-stone-900">🧾 Ticket de la cena</h3>
         {cargandoOcr && <span className="text-[10px] font-bold text-stone-400">Leyendo ticket...</span>}
@@ -3170,7 +3748,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
           <button
             onClick={() => fileInputRef.current && fileInputRef.current.click()}
             disabled={cargandoOcr}
-            className="px-4 py-2 bg-[#2c4a66] text-white rounded-xl text-xs font-bold shadow-xs"
+            className="px-4 py-2 bg-[#0e6b37] text-white rounded-xl text-xs font-bold shadow-xs"
           >
             {cargandoOcr ? 'Leyendo...' : '📸 Subir foto del ticket'}
           </button>
@@ -3183,19 +3761,19 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
                 <span className="text-sm font-black text-[#2f5d50] block">{ticketExistente.totalComida.toFixed(2)}€</span>
                 <span className="text-[8.5px] font-bold text-[#2f5d50] uppercase">🍽️ Comida</span>
               </div>
-              <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2">
-                <span className="text-sm font-black text-[#2c4a66] block">{(ticketExistente.totalBebida || 0).toFixed(2)}€</span>
-                <span className="text-[8.5px] font-bold text-[#2c4a66] uppercase">🥤 Bebida</span>
+              <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2">
+                <span className="text-sm font-black text-[#0e6b37] block">{(ticketExistente.totalBebida || 0).toFixed(2)}€</span>
+                <span className="text-[8.5px] font-bold text-[#0e6b37] uppercase">🥤 Bebida</span>
               </div>
               <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">
                 <span className="text-sm font-black text-[#6b3f29] block">{ticketExistente.totalAlcohol.toFixed(2)}€</span>
                 <span className="text-[8.5px] font-bold text-[#6b3f29] uppercase">🍷 Alcohol</span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+              <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
                 <span className="text-sm font-black text-stone-800 block">{ticketExistente.totalTicket.toFixed(2)}€</span>
                 <span className="text-[8.5px] font-bold text-stone-500 uppercase">Total</span>
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+              <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
                 <span className="text-sm font-black text-stone-800 block">{ticketExistente.importePorPersona.toFixed(2)}€</span>
                 <span className="text-[8.5px] font-bold text-stone-500 uppercase">Por persona ({ticketExistente.numPersonas})</span>
               </div>
@@ -3207,7 +3785,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="bg-stone-50 border border-stone-200 rounded-xl p-2">
+                <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
                   <span className="text-sm font-black text-stone-800 block">{ticketExistente.totalTicket.toFixed(2)}€</span>
                   <span className="text-[8.5px] font-bold text-stone-500 uppercase">Total</span>
                 </div>
@@ -3215,9 +3793,9 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
                   <span className="text-sm font-black text-[#6b3f29] block">{ticketExistente.totalAlcohol.toFixed(2)}€</span>
                   <span className="text-[8.5px] font-bold text-[#6b3f29] uppercase">Alcohol</span>
                 </div>
-                <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2">
-                  <span className="text-sm font-black text-[#2c4a66] block">{ticketExistente.importePorPersona.toFixed(2)}€</span>
-                  <span className="text-[8.5px] font-bold text-[#2c4a66] uppercase">Por persona ({ticketExistente.numPersonas})</span>
+                <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2">
+                  <span className="text-sm font-black text-[#0e6b37] block">{ticketExistente.importePorPersona.toFixed(2)}€</span>
+                  <span className="text-[8.5px] font-bold text-[#0e6b37] uppercase">Por persona ({ticketExistente.numPersonas})</span>
                 </div>
               </div>
               <p className="text-[10px] text-stone-500 text-center">Ticket guardado antes del desglose comida/bebida: pulsa «Editar líneas» para clasificarlo.</p>
@@ -3227,7 +3805,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
           <p className="text-[10px] text-stone-400 text-center">
             Subido por {ticketExistente.subidoPorNombre || 'alguien'}
             {ticketExistente.fotoUrl && (
-              <> · <a href={ticketExistente.fotoUrl} target="_blank" rel="noreferrer" className="underline font-bold text-[#2c4a66]">Ver foto</a></>
+              <> · <a href={ticketExistente.fotoUrl} target="_blank" rel="noreferrer" className="underline font-bold text-[#0e6b37]">Ver foto</a></>
             )}
           </p>
 
@@ -3476,7 +4054,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
   };
 
   const formulario = (
-    <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid="cv-form">
+    <div className="space-y-1.5 bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5" data-testid="cv-form">
       {equiposQueConvoco.length > 1 && (
         <select data-testid="cv-form-equipo" value={form.idEquipo} onChange={ev => setForm(f => ({ ...f, idEquipo: ev.target.value, ids: null }))} className={input}>
           {equiposQueConvoco.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
@@ -3606,7 +4184,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
       <div className="space-y-2 bg-[#f4f1ea] border border-[#e3dccb] rounded-xl p-2.5" data-testid={`rot-${c.id}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-black text-stone-700 uppercase tracking-wide">🔄 Cuadro de rotación · {c.rondas} {c.rondas === 1 ? 'ronda' : 'rondas'} de {c.minRonda} min</span>
-          {rot && soyJefe && <span data-testid={`rot-estado-${c.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 ${rot.publicada ? 'bg-[#eef4f0] text-[#2f5d50]' : 'bg-[#faf3e7] text-[#6b4d1c]'}`}>{rot.publicada ? 'Publicado' : 'Borrador'}</span>}
+          {rot && soyJefe && <span data-testid={`rot-estado-${c.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 ${rot.publicada ? 'bg-[#eef4f0] text-[#2f5d50]' : 'bg-[#fdf0e6] text-[#7a3412]'}`}>{rot.publicada ? 'Publicado' : 'Borrador'}</span>}
         </div>
         {!rot && soyJefe && abierta && (
           ok4 ? (
@@ -3636,7 +4214,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         )}
         {rot && (
           <>
-            {desajuste && <div data-testid={`rot-desajuste-${c.id}`} className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-lg p-2 text-[11px] font-bold">{soyJefe ? 'El cuadro ya no coincide con los que juegan (alguien se ha apuntado o bajado). Genera uno nuevo o ajústalo.' : 'El capitán está actualizando el cuadro.'}</div>}
+            {desajuste && <div data-testid={`rot-desajuste-${c.id}`} className="bg-[#fdf0e6] border border-[#e3b894] text-[#6b3f29] rounded-lg p-2 text-[11px] font-bold">{soyJefe ? 'El cuadro ya no coincide con los que juegan (alguien se ha apuntado o bajado). Genera uno nuevo o ajústalo.' : 'El capitán está actualizando el cuadro.'}</div>}
             {mias.length > 0 && !soyJefe && (
               <div data-testid={`rot-mio-${c.id}`} className="bg-white rounded-lg p-2 space-y-0.5">
                 <span className="text-[10px] font-black text-[#2f5d50] uppercase tracking-wide block">Tu juego</span>
@@ -3675,7 +4253,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
             {soyJefe && abierta && (
               <div className="flex flex-wrap gap-1.5">
                 {sucio && <button disabled={ocupado || desajuste} data-testid={`rot-guardar-${c.id}`} onClick={() => guardar(rot.publicada, rot.publicada ? 'Cuadro guardado y avisados los jugadores.' : 'Cuadro guardado (sigue en borrador).')} className={`${btn} bg-[#2f5d50] text-white`}>Guardar cambios</button>}
-                {!rot.publicada && <button disabled={ocupado || desajuste} data-testid={`rot-publicar-${c.id}`} onClick={() => guardar(true, 'Cuadro publicado: los jugadores ya lo ven y reciben el aviso.')} className={`${btn} bg-[#2c4a66] text-white`}>Publicar a los jugadores</button>}
+                {!rot.publicada && <button disabled={ocupado || desajuste} data-testid={`rot-publicar-${c.id}`} onClick={() => guardar(true, 'Cuadro publicado: los jugadores ya lo ven y reciben el aviso.')} className={`${btn} bg-[#0e6b37] text-white`}>Publicar a los jugadores</button>}
                 {ok4 && <button disabled={ocupado} data-testid={`rot-otra-${c.id}`} onClick={() => ejecutar(`rotg-${c.id}`, 'GENERAR_ROTACION_EQUIPO', { idConvocatoria: c.id, ...(pistasRot.length === nPistas ? { pistasUsadas: pistasRot } : {}) }, 'Nueva propuesta generada (en borrador).')} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Otra propuesta</button>}
                 {confirmarQuitarRot === c.id ? (
                   <>
@@ -3729,7 +4307,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         {!editor && !res.length && puedo && <span className="text-[11px] text-stone-600 block">Falta anotar el resultado de cada pareja.</span>}
         {!editor && puedo && (
           <div className="flex flex-wrap gap-1.5">
-            <button disabled={ocupado} data-testid={`cv-res-abrir-${c.id}`} onClick={abrirEditor} className={`${btn} bg-[#2c4a66] text-white`}>{res.length ? 'Corregir resultado' : 'Anotar resultado'}</button>
+            <button disabled={ocupado} data-testid={`cv-res-abrir-${c.id}`} onClick={abrirEditor} className={`${btn} bg-[#0e6b37] text-white`}>{res.length ? 'Corregir resultado' : 'Anotar resultado'}</button>
             {res.length > 0 && (confirmarBorrarRes === c.id ? (
               <>
                 <button disabled={ocupado} data-testid={`cv-res-borrar-ok-${c.id}`} onClick={() => ejecutar(`cvb-${c.id}`, 'BORRAR_RESULTADO_EQUIPO', { idConvocatoria: c.id }, 'Resultado borrado.', () => setConfirmarBorrarRes(''))} className={`${btn} bg-[#6b3f29] text-white`}>Sí, borrar</button>
@@ -3741,7 +4319,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         {editor && (
           <div className="space-y-1.5">
             {parejas.map((p, i) => { const f = editor[i + 1] || {}; return (
-              <div key={i} data-testid={`cv-res-editor-${c.id}-${i + 1}`} className="bg-white border border-stone-200 rounded-lg p-1.5 space-y-1">
+              <div key={i} data-testid={`cv-res-editor-${c.id}-${i + 1}`} className="bg-white border border-[#efd9cb] rounded-lg p-1.5 space-y-1">
                 <span className="text-[11px] font-bold text-stone-800 block">{i + 1}. {nom(p)}</span>
                 <div className="flex gap-1.5">
                   <button data-testid={`cv-res-g-${c.id}-${i + 1}`} onClick={() => setFila(i + 1, { ganador: 'SI' })} className={`${btn} ${f.ganador === 'SI' ? 'bg-[#2f5d50] text-white' : 'bg-stone-100 text-stone-700'}`}>Ganó</button>
@@ -3779,19 +4357,19 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
     const gestionAbierta = gestionando === c.id;
     const miEstadoTexto = !mia ? '' : mia.respuesta === 'SI' ? (esEntreno ? (mia.plaza === 'DENTRO' ? 'Vas: tienes plaza' : 'Has dicho que sí: en lista de espera') : 'Has dicho que sí') : mia.respuesta === 'NO' ? 'Has dicho que no' : 'Sin responder';
     return (
-      <div key={c.id} data-testid={`cv-${c.id}`} className={`rounded-2xl border p-3 space-y-2 shadow-xs ${c.estado === 'ANULADA' ? 'bg-stone-100 border-stone-200 opacity-80' : 'bg-white border-stone-200'}`}>
+      <div key={c.id} data-testid={`cv-${c.id}`} className={`rounded-2xl border p-3 space-y-2 shadow-xs ${c.estado === 'ANULADA' ? 'bg-stone-100 border-[#efd9cb] opacity-80' : 'bg-white border-[#efd9cb]'}`}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="font-black text-stone-900 text-xs block">{c.tipo === 'PARTIDO' ? '🏆' : '🎾'} {etiquetaConv(c, datos)}</span>
             <span className="text-[11px] text-stone-600 font-bold block">{textoFechaConv(c.fecha, c.hora)}{c.tipo === 'PARTIDO' && c.condicion ? ` · ${c.condicion === 'LOCAL' ? 'Local' : 'Visitante'}` : ''}</span>
           </div>
-          {c.estado === 'ANULADA' && <span data-testid={`cv-anulada-${c.id}`} className="shrink-0 text-[10px] font-black bg-[#fbeee6] text-[#6b3f29] rounded-full px-2 py-0.5">Anulada</span>}
+          {c.estado === 'ANULADA' && <span data-testid={`cv-anulada-${c.id}`} className="shrink-0 text-[10px] font-black bg-[#fdf0e6] text-[#6b3f29] rounded-full px-2 py-0.5">Anulada</span>}
           {c.estado === 'ABIERTA' && !abierta && <span className="shrink-0 text-[10px] font-black bg-stone-200 text-stone-600 rounded-full px-2 py-0.5">Ya pasó</span>}
         </div>
         {(c.lugarNombre || url) && (
           <div className="flex items-center justify-between gap-2 bg-stone-50 rounded-lg px-2 py-1.5">
             <span className="text-[11px] text-stone-700 font-semibold truncate">📍 {c.lugarNombre || 'Lugar'}</span>
-            {url && <a href={url} target="_blank" rel="noopener noreferrer" data-testid={`cv-como-llegar-${c.id}`} className="shrink-0 text-[11px] font-bold text-[#2c4a66] underline">Cómo llegar</a>}
+            {url && <a href={url} target="_blank" rel="noopener noreferrer" data-testid={`cv-como-llegar-${c.id}`} className="shrink-0 text-[11px] font-bold text-[#0e6b37] underline">Cómo llegar</a>}
           </div>
         )}
         {c.notas && <span className="text-[11px] text-stone-500 block">📝 {c.notas}</span>}
@@ -3814,7 +4392,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         {esEntreno && (c.pistasNombres || []).length > 0 && <span data-testid={`cv-pistas-${c.id}`} className="text-[11px] text-stone-500 block">🎾 {(c.pistasNombres || []).length === 1 ? 'Pista' : 'Pistas'} {(c.pistasNombres || []).join(', ')}{c.formato === 'ROTATIVO' ? ` · ${c.rondas} rondas de ${c.minRonda} min (${textoRonda(c, 0).split('–')[0]}–${textoRonda(c, Math.max(0, c.rondas - 1)).split('–')[1]})` : ''}</span>}
         <div className="flex flex-wrap gap-1">
           {conv.map(k => (
-            <span key={k.id} data-testid={`cv-conv-${c.id}-${k.id}`} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${k.respuesta === 'SI' ? 'bg-[#eef4f0] border-[#c7ddc9] text-[#2f5d50]' : k.respuesta === 'NO' ? 'bg-[#fbeee6] border-[#e3b894] text-[#6b3f29]' : 'bg-stone-50 border-stone-200 text-stone-500'}`}>
+            <span key={k.id} data-testid={`cv-conv-${c.id}-${k.id}`} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${k.respuesta === 'SI' ? 'bg-[#eef4f0] border-[#c7ddc9] text-[#2f5d50]' : k.respuesta === 'NO' ? 'bg-[#fdf0e6] border-[#e3b894] text-[#6b3f29]' : 'bg-stone-50 border-[#efd9cb] text-stone-500'}`}>
               {k.respuesta === 'SI' ? '✓' : k.respuesta === 'NO' ? '✗' : '?'} {nombreConv(k)}
               {k.origen === 'SIN_CUENTA' && <em className="font-semibold not-italic text-stone-400">(sin cuenta)</em>}
               {k.origen === 'INVITADO' && <em className="font-semibold not-italic text-stone-400">(a prueba)</em>}
@@ -3825,8 +4403,8 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         </div>
         {esEntreno && c.formato === 'ROTATIVO' && cuadro(c, { soyJefe, abierta, participantes: conv.filter(k => k.plaza === 'DENTRO') })}
         {c.tipo === 'PARTIDO' && (c.parejas || []).length > 0 && (
-          <div data-testid={`cv-parejas-${c.id}`} className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2 space-y-0.5">
-            <span className="text-[10px] font-black text-[#2c4a66] uppercase tracking-wide block">Parejas</span>
+          <div data-testid={`cv-parejas-${c.id}`} className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2 space-y-0.5">
+            <span className="text-[10px] font-black text-[#0e6b37] uppercase tracking-wide block">Parejas</span>
             {c.parejas.map((p, i) => <span key={i} className="text-[11px] font-bold text-stone-800 block">{i + 1}. {nombreDe(p[0])} + {nombreDe(p[1])}</span>)}
           </div>
         )}
@@ -3835,11 +4413,11 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         {soyJefe && c.estado === 'ABIERTA' && abierta && (
           <div className="space-y-1.5 border-t border-stone-100 pt-2">
             {!gestionAbierta ? (
-              <button data-testid={`cv-gestionar-${c.id}`} onClick={() => { setGestionando(c.id); setConfirmarAnular(''); setEditando(''); }} className="text-[11px] font-bold text-[#2c4a66] underline">Gestionar convocatoria</button>
+              <button data-testid={`cv-gestionar-${c.id}`} onClick={() => { setGestionando(c.id); setConfirmarAnular(''); setEditando(''); }} className="text-[11px] font-bold text-[#0e6b37] underline">Gestionar convocatoria</button>
             ) : (
               <div className="space-y-2" data-testid={`cv-panel-${c.id}`}>
                 <div className="flex flex-wrap gap-1.5">
-                  {pend.length > 0 && <button disabled={ocupado} data-testid={`cv-recordar-${c.id}`} onClick={() => ejecutar(`cvk-${c.id}`, 'RECORDAR_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id }, `Aviso enviado a ${pend.filter(k => k.origen !== 'SIN_CUENTA' && !mismoIdEq(k.id, yo)).length} personas.`)} className={`${btn} bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c]`}>⏰ Recordar a los que faltan</button>}
+                  {pend.length > 0 && <button disabled={ocupado} data-testid={`cv-recordar-${c.id}`} onClick={() => ejecutar(`cvk-${c.id}`, 'RECORDAR_CONVOCATORIA_EQUIPO', { idConvocatoria: c.id }, `Aviso enviado a ${pend.filter(k => k.origen !== 'SIN_CUENTA' && !mismoIdEq(k.id, yo)).length} personas.`)} className={`${btn} bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412]`}>⏰ Recordar a los que faltan</button>}
                   <button data-testid={`cv-editar-${c.id}`} onClick={() => abrirEdicion(c)} className={`${btn} bg-white border border-stone-300 text-stone-700`}>Editar</button>
                   {confirmarAnular === c.id ? (
                     <>
@@ -3851,7 +4429,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
                 </div>
 
                 {editando === c.id && (
-                  <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid={`cv-edit-form-${c.id}`}>
+                  <div className="space-y-1.5 bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5" data-testid={`cv-edit-form-${c.id}`}>
                     <div className="flex gap-1.5">
                       <input type="date" data-testid={`cv-edit-fecha-${c.id}`} min={hoyISOLocal()} value={editForm.fecha || ''} onChange={ev => setEditForm(f => ({ ...f, fecha: ev.target.value }))} className={input} />
                       <input type="time" data-testid={`cv-edit-hora-${c.id}`} value={editForm.hora || ''} onChange={ev => setEditForm(f => ({ ...f, hora: ev.target.value }))} className={input} />
@@ -3926,7 +4504,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
                         const medias = parejasActuales.filter(p => (p[0] && !p[1]) || (!p[0] && p[1]));
                         if (medias.length) { setError('Completa cada pareja con sus dos jugadores o déjala vacía.'); return; }
                         ejecutar(`cvp-${c.id}`, 'GUARDAR_PAREJAS_EQUIPO', { idConvocatoria: c.id, parejas: parejasActuales.filter(p => p[0] && p[1]) }, 'Parejas guardadas y avisadas.', () => setParejasEdit(prev => { const n = { ...prev }; delete n[c.id]; return n; }));
-                      }} className={`${btn} bg-[#2c4a66] text-white`}>Guardar parejas</button>
+                      }} className={`${btn} bg-[#0e6b37] text-white`}>Guardar parejas</button>
                     )}
                   </div>
                 )}
@@ -3972,7 +4550,7 @@ function ConvocatoriasEquipo({ currentUser, players = [], datos, esGestor = fals
         <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">📣 Convocatorias</h3>
         {equiposQueConvoco.length > 0 && !formAbierto && <button data-testid="cv-nueva-abrir" onClick={() => { setFormAbierto(true); setError(''); setAviso(''); setForm(f => ({ ...f, idEquipo: f.idEquipo || equiposQueConvoco[0].id })); }} className={`${btn} bg-[#2f5d50] text-white`}>+ Convocar</button>}
       </div>
-      {error && <div data-testid="cv-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {error && <div data-testid="cv-error" className="bg-[#fdf0e6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
       {aviso && <div data-testid="cv-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
       {formAbierto && formulario}
       {futuras.length === 0 && !formAbierto && <p data-testid="cv-vacio" className="text-xs text-stone-400">No hay convocatorias próximas.</p>}
@@ -4037,21 +4615,22 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
     const miembros = e.miembros || [];
     const activos = miembros.filter(m => m.estado === 'ACTIVO');
     const abierta = soyMiembro || puedeGestionar || plantillaAbierta[e.id];
-    const candidatos = jugadoresValidos.filter(p => !miembros.some(m => mismoIdEq(m.id, p.id)));
+    // Club: un capitán solo ve a quienes encajan con la categoría del equipo; el gestor las ve todas (si no encaja, se le pregunta).
+    const candidatos = (esGestor ? jugadoresValidos : filtrarPorCategoriaGenero(jugadoresValidos, e.categoria)).filter(p => !miembros.some(m => mismoIdEq(m.id, p.id)));
     const sel = invitar[e.id] || '';
     return (
-      <div key={e.id} data-testid={`equipo-${e.id}`} className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+      <div key={e.id} data-testid={`equipo-${e.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-2.5 shadow-xs">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="font-black text-stone-900 text-sm block truncate">{e.nombre}</span>
             <span className="text-[11px] text-stone-500 font-semibold block">{etiquetaCategoria(e.categoria)}{e.liga ? ` · ${e.liga}` : ''}</span>
             <span className="text-[11px] text-stone-500 block">Capitán: <strong className="text-stone-700">{nombreDe(e.idCapitan)}</strong> · {activos.length} {activos.length === 1 ? 'jugador' : 'jugadores'}</span>
           </div>
-          {soyCapitan && <span data-testid={`capitan-badge-${e.id}`} className="shrink-0 bg-[#faf3e7] text-[#6b4d1c] text-[10px] font-black px-2 py-0.5 rounded-full">⭐ Capitán</span>}
+          {soyCapitan && <span data-testid={`capitan-badge-${e.id}`} className="shrink-0 bg-[#fdf0e6] text-[#7a3412] text-[10px] font-black px-2 py-0.5 rounded-full">⭐ Capitán</span>}
         </div>
 
         {!abierta && (
-          <button onClick={() => setPlantillaAbierta(prev => ({ ...prev, [e.id]: true }))} className="text-[11px] font-bold text-[#2c4a66] underline">Ver plantilla</button>
+          <button onClick={() => setPlantillaAbierta(prev => ({ ...prev, [e.id]: true }))} className="text-[11px] font-bold text-[#0e6b37] underline">Ver plantilla</button>
         )}
         {abierta && (
           <div className="space-y-1">
@@ -4059,7 +4638,7 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
               <div key={m.id} data-testid={`miembro-${e.id}-${m.id}`} className="flex items-center justify-between gap-2 bg-stone-50 rounded-lg px-2.5 py-1.5">
                 <span className="text-xs font-bold text-stone-800 truncate">
                   {mismoIdEq(m.id, e.idCapitan) ? '⭐ ' : ''}{nombreDe(m.id)}
-                  {m.estado === 'INVITADO' && <span className="ml-1.5 text-[10px] font-black text-[#6b4d1c] bg-[#faf3e7] px-1.5 py-0.5 rounded-full">invitación pendiente</span>}
+                  {m.estado === 'INVITADO' && <span className="ml-1.5 text-[10px] font-black text-[#7a3412] bg-[#fdf0e6] px-1.5 py-0.5 rounded-full">invitación pendiente</span>}
                 </span>
                 {puedeGestionar && !mismoIdEq(m.id, e.idCapitan) && (confirmar === `q-${e.id}-${m.id}` ? (
                   <span className="flex gap-1 shrink-0">
@@ -4090,12 +4669,12 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
               <option value="">Invitar a un jugador…</option>
               {candidatos.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <button disabled={!sel || ocupado} data-testid={`invitar-btn-${e.id}`} onClick={() => ejecutar(`i-${e.id}`, 'INVITAR_A_EQUIPO', { idEquipo: e.id, idJugador: sel }, `Invitación enviada a ${nombreDe(sel)}.`, () => setInvitar(prev => ({ ...prev, [e.id]: '' })))} className={`${btn} bg-[#2c4a66] text-white disabled:opacity-40`}>Invitar</button>
+            <button disabled={!sel || ocupado} data-testid={`invitar-btn-${e.id}`} onClick={() => ejecutar(`i-${e.id}`, 'INVITAR_A_EQUIPO', { idEquipo: e.id, idJugador: sel }, `Invitación enviada a ${nombreDe(sel)}.`, () => setInvitar(prev => ({ ...prev, [e.id]: '' })))} className={`${btn} bg-[#0e6b37] text-white disabled:opacity-40`}>Invitar</button>
           </div>
         )}
 
         {esGestor && (editando === e.id ? (
-          <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5" data-testid={`editar-form-${e.id}`}>
+          <div className="space-y-1.5 bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5" data-testid={`editar-form-${e.id}`}>
             <input value={editForm.nombre} onChange={ev => setEditForm(f => ({ ...f, nombre: ev.target.value }))} placeholder="Nombre" className="w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs" data-testid={`editar-nombre-${e.id}`} />
             <div className="flex gap-1.5">
               <select value={editForm.categoria} onChange={ev => setEditForm(f => ({ ...f, categoria: ev.target.value }))} className="flex-1 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs">
@@ -4120,7 +4699,7 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
             </div>
           </div>
         ) : (
-          <button data-testid={`editar-${e.id}`} onClick={() => { setEditando(e.id); setEditForm({ nombre: e.nombre, categoria: e.categoria || 'MASCULINO', liga: e.liga || '', idCapitan: e.idCapitan }); setConfirmar(''); }} className="text-[11px] font-bold text-[#2c4a66] underline">Editar datos o capitán</button>
+          <button data-testid={`editar-${e.id}`} onClick={() => { setEditando(e.id); setEditForm({ nombre: e.nombre, categoria: e.categoria || 'MASCULINO', liga: e.liga || '', idCapitan: e.idCapitan }); setConfirmar(''); }} className="text-[11px] font-bold text-[#0e6b37] underline">Editar datos o capitán</button>
         ))}
       </div>
     );
@@ -4130,12 +4709,12 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
     <div className="space-y-3" data-testid="equipos-screen">
       <CabeceraPantalla onBack={onBack} titulo="👥 Equipos" tituloAtras="Volver al inicio" />
 
-      {error && <div data-testid="equipos-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {error && <div data-testid="equipos-error" className="bg-[#fdf0e6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
       {aviso && <div data-testid="equipos-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
 
       {invitaciones.length > 0 && (
-        <div data-testid="equipos-invitaciones" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3.5 space-y-2">
-          <h3 className="text-sm font-black text-[#6b4d1c]">📩 Te han invitado a un equipo</h3>
+        <div data-testid="equipos-invitaciones" className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3.5 space-y-2">
+          <h3 className="text-sm font-black text-[#7a3412]">📩 Te han invitado a un equipo</h3>
           {invitaciones.map(e => (
             <div key={e.id} data-testid={`invitacion-${e.id}`} className="bg-white rounded-xl p-2.5 space-y-1.5">
               <span className="font-black text-stone-900 text-xs block">{e.nombre}</span>
@@ -4152,8 +4731,8 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
       <ConvocatoriasEquipo currentUser={currentUser} players={players} datos={datos} esGestor={esGestor} onAccion={onAccion} />
 
       {porAprobar.length > 0 && (
-        <div data-testid="equipos-por-aprobar" className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-3.5 space-y-2">
-          <h3 className="text-sm font-black text-[#2c4a66]">🛡️ Equipos por aprobar ({porAprobar.length})</h3>
+        <div data-testid="equipos-por-aprobar" className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-3.5 space-y-2">
+          <h3 className="text-sm font-black text-[#0e6b37]">🛡️ Equipos por aprobar ({porAprobar.length})</h3>
           {porAprobar.map(e => {
             const capSel = capitanSel[e.id] || e.idCapitan;
             return (
@@ -4189,7 +4768,7 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
       )}
 
       {misEquipos.length === 0 && (
-        <div data-testid="equipos-interes" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs">
+        <div data-testid="equipos-interes" className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-2 shadow-xs">
           {miInteres ? (
             <>
               <span className="font-black text-stone-900 text-xs block">✋ Has dicho que te gustaría formar parte de un equipo</span>
@@ -4200,14 +4779,14 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
             <>
               <span className="font-black text-stone-900 text-xs block">¿Te gustaría jugar en un equipo?</span>
               <span className="text-[11px] text-stone-500 block">Márcalo y quien esté formando un equipo podrá verlo y hablar contigo.</span>
-              <button disabled={ocupado} data-testid="interes-marcar" onClick={() => ejecutar('interes', 'MARCAR_INTERES_EQUIPO', { activo: true }, 'Hecho: los capitanes y administradores podrán verte.')} className={`${btn} bg-[#2c4a66] text-white`}>Me gustaría formar parte de un equipo</button>
+              <button disabled={ocupado} data-testid="interes-marcar" onClick={() => ejecutar('interes', 'MARCAR_INTERES_EQUIPO', { activo: true }, 'Hecho: los capitanes y administradores podrán verte.')} className={`${btn} bg-[#0e6b37] text-white`}>Me gustaría formar parte de un equipo</button>
             </>
           )}
         </div>
       )}
 
       {interesados !== null && (
-        <div data-testid="equipos-con-ganas" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs">
+        <div data-testid="equipos-con-ganas" className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-2 shadow-xs">
           <h3 className="text-sm font-black text-stone-800">🙋 Con ganas de equipo ({interesados.filter(id => !mismoIdEq(id, yo)).length})</h3>
           {interesados.filter(id => !mismoIdEq(id, yo)).length === 0 ? (
             <p className="text-xs text-stone-400">Nadie ha marcado interés todavía.</p>
@@ -4226,7 +4805,7 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
                     <select data-testid={`interesado-equipo-${id}`} value={equipoSel} onChange={ev => setInteresEquipo(prev => ({ ...prev, [id]: ev.target.value }))} className="flex-1 min-w-0 bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
                       {equiposParaInvitar.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
                     </select>
-                    <button disabled={!equipoSel || ocupado} data-testid={`interesado-invitar-${id}`} onClick={() => ejecutar(`ii-${id}`, 'INVITAR_A_EQUIPO', { idEquipo: equipoSel, idJugador: id }, `Invitación enviada a ${jug.name || id}.`)} className={`${btn} bg-[#2c4a66] text-white disabled:opacity-40`}>Invitar</button>
+                    <button disabled={!equipoSel || ocupado} data-testid={`interesado-invitar-${id}`} onClick={() => ejecutar(`ii-${id}`, 'INVITAR_A_EQUIPO', { idEquipo: equipoSel, idJugador: id }, `Invitación enviada a ${jug.name || id}.`)} className={`${btn} bg-[#0e6b37] text-white disabled:opacity-40`}>Invitar</button>
                   </div>
                 )}
               </div>
@@ -4249,7 +4828,7 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
         <div className="space-y-2" data-testid="equipos-propuestas">
           <h3 className="text-xs font-black text-stone-700 uppercase tracking-wide">Mis propuestas</h3>
           {mispropuestas.map(e => (
-            <div key={e.id} className={`rounded-xl p-2.5 border text-xs ${e.estado === 'RECHAZADO' ? 'bg-[#fbeee6] border-[#e3b894] text-[#6b3f29]' : 'bg-[#faf3e7] border-[#efd9a9] text-[#6b4d1c]'}`}>
+            <div key={e.id} className={`rounded-xl p-2.5 border text-xs ${e.estado === 'RECHAZADO' ? 'bg-[#fdf0e6] border-[#e3b894] text-[#6b3f29]' : 'bg-[#fdf0e6] border-[#f0c9a8] text-[#7a3412]'}`}>
               <span className="font-black block">{e.nombre}</span>
               <span className="font-semibold block">{e.estado === 'RECHAZADO' ? `No aprobado${e.motivo ? `: ${e.motivo}` : ''}` : 'Pendiente de aprobación del administrador del club'}</span>
             </div>
@@ -4257,9 +4836,9 @@ function EquiposScreen({ currentUser, players = [], datos, esGestor = false, onB
         </div>
       )}
 
-      <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2 shadow-xs" data-testid="equipos-proponer">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-2 shadow-xs" data-testid="equipos-proponer">
         {!formAbierto ? (
-          <button data-testid="proponer-abrir" onClick={() => { setFormAbierto(true); setAviso(''); setError(''); }} className="w-full py-2 bg-[#2c4a66] text-white font-black rounded-xl text-xs">➕ Proponer un equipo</button>
+          <button data-testid="proponer-abrir" onClick={() => { setFormAbierto(true); setAviso(''); setError(''); }} className="w-full py-2 bg-[#0e6b37] text-white font-black rounded-xl text-xs">➕ Proponer un equipo</button>
         ) : (
           <div className="space-y-1.5">
             <span className="font-black text-stone-900 text-xs block">Proponer un equipo</span>
@@ -4400,7 +4979,23 @@ function rkRepartoError(reparto, confirmados, min) {
 }
 const rkTextoMov = m => (m === 'SUBE' ? '↑ Sube' : m === 'BAJA' ? '↓ Baja' : '= Se mantiene');
 
-function RankingsScreen({ currentUser, players = [], datos, esGestor = false, onBack, onAccion }) {
+// Club: acceso a las tablas de Clasificación (competiciones, liga de equipos y torneos) desde Rankings y Torneos.
+function BotonClasificacionClub({ onClick, pendientes = 0, testid }) {
+  return (
+    <button type="button" data-testid={testid} onClick={onClick} className="w-full text-left bg-white border border-[#efd9cb] rounded-2xl p-3.5 shadow-xs hover:border-[#8cc3a0] transition flex items-center justify-between gap-2">
+      <span className="min-w-0">
+        <span className="font-black text-stone-900 text-sm block">🏆 Clasificación</span>
+        <span className="text-[11px] text-stone-500 block">Tablas de competiciones, liga de equipos y torneos</span>
+      </span>
+      <span className="shrink-0 flex items-center gap-1.5">
+        {pendientes > 0 && <span className="bg-[#6b3f29] text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">{pendientes > 9 ? '9+' : pendientes}</span>}
+        <span className="text-stone-400 text-xs">→</span>
+      </span>
+    </button>
+  );
+}
+
+function RankingsScreen({ currentUser, players = [], datos, esGestor = false, onBack, onAccion, onVerClasificacion = null, pendientesClasificacion = 0 }) {
   const yo = currentUser.id;
   const hoy = rkHoyIso();
   const rankings = listaRankings(datos).filter(r => r.estado !== 'ANULADO' || esGestor);
@@ -4410,7 +5005,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const [aviso, setAviso] = useState('');
   const [trabajando, setTrabajando] = useState('');
   const [crear, setCrear] = useState(false);
-  const [form, setForm] = useState({ nombre: '', modalidad: 'INDIVIDUAL', inicio: '', fin: '', descripcion: '', ptsGanar: 3, ptsJugar: 1, ptsPerder: 0, ascensos: 2, descensos: 2, minPartidos: 3 });
+  const [form, setForm] = useState({ nombre: '', modalidad: 'INDIVIDUAL', genero: '', inicio: '', fin: '', descripcion: '', ptsGanar: 3, ptsJugar: 1, ptsPerder: 0, ascensos: 2, descensos: 2, minPartidos: 3 });
   const [companero, setCompanero] = useState('');
   const [proponer, setProponer] = useState(false);
   const [fp, setFp] = useState({ fecha: '', hora: '20:00', lugar: '', playtomic: '', idDivision: '' });
@@ -4428,7 +5023,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const [wizTemp, setWizTemp] = useState(null);
   const ocupado = Boolean(trabajando);
   const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
-  const primario = `${btn} bg-[#2c4a66] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fbeee6] text-[#6b3f29]`;
+  const primario = `${btn} bg-[#0e6b37] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fdf0e6] text-[#6b3f29]`;
   const input = 'w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs';
   const nombreDe = id => (players.find(p => mismoIdEq(p.id, id)) || {}).name || id;
   const jugadoresValidos = [...players].filter(p => p.group !== 'torneo' && p.estadoAprobacion === 'APROBADO').sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
@@ -4445,7 +5040,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
 
   const mensajes = (
     <>
-      {error && <div data-testid="rk-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {error && <div data-testid="rk-error" className="bg-[#fdf0e6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
       {aviso && <div data-testid="rk-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
     </>
   );
@@ -4454,13 +5049,14 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const r = rankings.find(x => x.id === selId) || null;
   if (!r) {
     const formCrear = (
-      <div data-testid="rk-form-crear" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1.5">
+      <div data-testid="rk-form-crear" className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-1.5">
         <h3 className="text-sm font-black text-stone-800">Nuevo ranking</h3>
         <input data-testid="rk-form-nombre" value={form.nombre} onChange={ev => setForm(f => ({ ...f, nombre: ev.target.value }))} placeholder="Nombre (ej. Liga de invierno)" className={input} />
         <select data-testid="rk-form-modalidad" value={form.modalidad} onChange={ev => setForm(f => ({ ...f, modalidad: ev.target.value }))} className={input}>
           <option value="INDIVIDUAL">Individual (4 jugadores sueltos por encuentro)</option>
           <option value="PAREJAS">Por parejas fijas</option>
         </select>
+        <SelectorCategoriaGenero value={form.genero} onChange={c => setForm(f => ({ ...f, genero: c }))} testid="rk-form-genero" etiqueta="¿Quién puede apuntarse?" ayuda={form.genero === 'MIXTO' && form.modalidad === 'PAREJAS' ? 'Cada pareja tendrá que ser un hombre y una mujer.' : ''} />
         <div className="grid grid-cols-2 gap-1.5">
           <label className="text-[10px] font-bold text-stone-500">Inicio<input data-testid="rk-form-inicio" type="date" value={form.inicio} onChange={ev => setForm(f => ({ ...f, inicio: ev.target.value }))} className={input} /></label>
           <label className="text-[10px] font-bold text-stone-500">Fin<input data-testid="rk-form-fin" type="date" value={form.fin} onChange={ev => setForm(f => ({ ...f, fin: ev.target.value }))} className={input} /></label>
@@ -4487,22 +5083,23 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
     return (
       <div className="space-y-3" data-testid="pantalla-rankings">
         <CabeceraPantalla onBack={onBack} titulo="🏅 Rankings" tituloAtras="Volver al inicio" />
+        {onVerClasificacion && <BotonClasificacionClub testid="rankings-ir-clasificacion" onClick={onVerClasificacion} pendientes={pendientesClasificacion} />}
         {mensajes}
         {esGestor && (crear ? formCrear : <button data-testid="rk-nuevo" onClick={() => { setCrear(true); setError(''); setAviso(''); }} className={`${primario} w-full`}>➕ Crear un ranking</button>)}
-        {rankings.length === 0 && <div data-testid="rk-vacio" className="bg-white border border-stone-200 rounded-2xl p-5 text-center text-xs text-stone-500 font-semibold">Aún no hay rankings. {esGestor ? 'Crea el primero.' : 'Cuando el club abra uno, lo verás aquí.'}</div>}
+        {rankings.length === 0 && <div data-testid="rk-vacio" className="bg-white border border-[#efd9cb] rounded-2xl p-5 text-center text-xs text-stone-500 font-semibold">Aún no hay rankings. {esGestor ? 'Crea el primero.' : 'Cuando el club abra uno, lo verás aquí.'}</div>}
         {rankings.map(k => {
           const mia = rkMiParte(k, yo), pos = (k.clasificacion || []).find(e => mismoIdEq(e.id, yo) || ((k.participantes || []).some(p => p.id === e.id && (mismoIdEq(p.j1, yo) || mismoIdEq(p.j2, yo)))));
           const pendientes = rkPorConfirmar({ rankings: [k] }, yo).length + rkPorResponder({ rankings: [k] }, yo, hoy).length + (rkSinMarcarSemana(k, yo, hoy) ? 1 : 0);
           return (
-            <button key={k.id} data-testid={`rk-${k.id}`} onClick={() => { setSelId(k.id); setTab('clas'); setError(''); setAviso(''); }} className="w-full text-left bg-white border border-stone-200 rounded-2xl p-3.5 hover:bg-stone-50 transition space-y-1">
+            <button key={k.id} data-testid={`rk-${k.id}`} onClick={() => { setSelId(k.id); setTab('clas'); setError(''); setAviso(''); }} className="w-full text-left bg-white border border-[#efd9cb] rounded-2xl p-3.5 hover:bg-stone-50 transition space-y-1">
               <span className="flex items-center justify-between gap-2">
-                <span className="font-black text-stone-900 text-sm truncate">{k.nombre}</span>
+                <span className="font-black text-stone-900 text-sm truncate">{k.nombre}{k.genero && <InsigniaCategoriaGenero genero={k.genero} className="ml-1.5 align-middle" testid={`rk-genero-${k.id}`} />}</span>
                 <span className={`text-[10px] font-black rounded-full px-2 py-0.5 shrink-0 ${rkEstadoTexto(k, hoy) === 'En curso' ? 'bg-[#eef4f0] text-[#2f5d50]' : 'bg-stone-100 text-stone-500'}`}>{rkEstadoTexto(k, hoy)}</span>
               </span>
               <span className="text-[11px] text-stone-500 block">{k.modalidad === 'PAREJAS' ? 'Por parejas' : 'Individual'} · {rkFechaLarga(k.inicio)} – {rkFechaLarga(k.fin)}{k.temporada > 1 ? ` · Temporada ${k.temporada}` : ''}</span>
-              <span className="text-[11px] font-bold block text-[#2c4a66]">
+              <span className="text-[11px] font-bold block text-[#0e6b37]">
                 {mia ? (mia.estado === 'APUNTADO' ? '⏳ Pendiente de que el gestor te confirme' : `✓ Estás dentro${pos ? ` · puesto ${pos.pos}` : ''}`) : 'No estás apuntado'}
-                {pendientes > 0 && <span className="ml-1.5 text-[#6b4d1c]">· {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}</span>}
+                {pendientes > 0 && <span className="ml-1.5 text-[#7a3412]">· {pendientes} {pendientes === 1 ? 'pendiente' : 'pendientes'}</span>}
               </span>
             </button>
           );
@@ -4532,9 +5129,9 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const minDiv = rkMinDiv(r);
 
   const cabecera = (
-    <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1" data-testid="rk-cabecera">
+    <div className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-1" data-testid="rk-cabecera">
       <span className="flex items-center justify-between gap-2">
-        <span className="font-black text-stone-900 text-sm">{r.nombre}</span>
+        <span className="font-black text-stone-900 text-sm">{r.nombre}{r.genero && <InsigniaCategoriaGenero genero={r.genero} className="ml-1.5 align-middle" testid="rk-genero-cabecera" />}</span>
         <span className="text-[10px] font-black rounded-full px-2 py-0.5 bg-stone-100 text-stone-500">{rkEstadoTexto(r, hoy)}</span>
       </span>
       <span className="text-[11px] text-stone-500 block">{r.modalidad === 'PAREJAS' ? 'Por parejas' : 'Individual'} · {rkFechaLarga(r.inicio)} – {rkFechaLarga(r.fin)}{r.temporada > 1 ? ` · Temporada ${r.temporada}` : ''}</span>
@@ -4542,27 +5139,27 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
       <span data-testid="rk-puntos" className="text-[10px] text-stone-500 font-semibold block">Victoria: {r.pts.ganar + r.pts.jugar} pts · Derrota: {r.pts.perder + r.pts.jugar} pts</span>
       {conDivs && <span data-testid="rk-reglas-div" className="text-[10px] text-stone-500 font-semibold block">Suben {r.ascensos} y bajan {r.descensos} por división · mínimo {r.minPartidos} partidos para subir</span>}
       {soyConf && conDivs && (misDiv && rkNombreDiv(r, misDiv)
-        ? <span data-testid="rk-mi-division" className="text-[11px] font-black text-[#2c4a66] block">Tu división: {rkNombreDiv(r, misDiv)}</span>
-        : <span data-testid="rk-sin-division" className="text-[11px] font-bold text-[#6b4d1c] block">Aún no tienes división: el gestor te la asignará.</span>)}
-      {esGestor && sinDivision.length > 0 && <span data-testid="rk-aviso-sin-division" className="text-[11px] font-bold text-[#6b4d1c] block">⚠ {sinDivision.length} {sinDivision.length === 1 ? 'participante sin división' : 'participantes sin división'}: colócalos en «Gente».</span>}
-      {previa && <button data-testid="rk-ir-previa" onClick={() => { setSelId(previa.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#2c4a66] underline block">← Temporada anterior: {previa.nombre}</button>}
-      {sucesor && <button data-testid="rk-ir-sucesor" onClick={() => { setSelId(sucesor.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#2c4a66] underline block">Temporada siguiente: {sucesor.nombre} →</button>}
+        ? <span data-testid="rk-mi-division" className="text-[11px] font-black text-[#0e6b37] block">Tu división: {rkNombreDiv(r, misDiv)}</span>
+        : <span data-testid="rk-sin-division" className="text-[11px] font-bold text-[#7a3412] block">Aún no tienes división: el gestor te la asignará.</span>)}
+      {esGestor && sinDivision.length > 0 && <span data-testid="rk-aviso-sin-division" className="text-[11px] font-bold text-[#7a3412] block">⚠ {sinDivision.length} {sinDivision.length === 1 ? 'participante sin división' : 'participantes sin división'}: colócalos en «Gente».</span>}
+      {previa && <button data-testid="rk-ir-previa" onClick={() => { setSelId(previa.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#0e6b37] underline block">← Temporada anterior: {previa.nombre}</button>}
+      {sucesor && <button data-testid="rk-ir-sucesor" onClick={() => { setSelId(sucesor.id); setTab('clas'); setWizDiv(null); setWizTemp(null); setError(''); setAviso(''); }} className="text-[10px] font-bold text-[#0e6b37] underline block">Temporada siguiente: {sucesor.nombre} →</button>}
     </div>
   );
 
   const bloqueApuntarme = !miParte && abierto && (
-    <div data-testid="rk-apuntarme" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3.5 space-y-1.5">
-      <span className="text-xs font-black text-[#6b4d1c] block">Apúntate a este ranking</span>
+    <div data-testid="rk-apuntarme" className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3.5 space-y-1.5">
+      <span className="text-xs font-black text-[#7a3412] block">Apúntate a este ranking</span>
       {r.modalidad === 'PAREJAS' && (
         <select data-testid="rk-apuntarme-companero" value={companero} onChange={ev => setCompanero(ev.target.value)} className={input}>
           <option value="">Elige a tu pareja…</option>
-          {jugadoresValidos.filter(p => !mismoIdEq(p.id, yo) && !partes.some(x => (x.estado === 'CONFIRMADO' || x.estado === 'APUNTADO') && (mismoIdEq(x.j1, p.id) || mismoIdEq(x.j2, p.id)))).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {filtrarPorCategoriaGenero(jugadoresValidos, r.genero).filter(p => !mismoIdEq(p.id, yo) && !(r.genero === 'MIXTO' && p.genero && p.genero === ((players.find(x => mismoIdEq(x.id, yo)) || {}).genero)) && !partes.some(x => (x.estado === 'CONFIRMADO' || x.estado === 'APUNTADO') && (mismoIdEq(x.j1, p.id) || mismoIdEq(x.j2, p.id)))).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       )}
       <button disabled={ocupado || (r.modalidad === 'PAREJAS' && !companero)} data-testid="rk-apuntarme-enviar" onClick={() => ejecutar('apuntar', 'APUNTARME_RANKING', { idRanking: r.id, companero }, 'Solicitud enviada. El gestor la confirmará.')} className={primario}>{ocupado ? 'Enviando…' : 'Pedir entrar'}</button>
     </div>
   );
-  const bloquePendiente = miParte && miParte.estado === 'APUNTADO' && <div data-testid="rk-pendiente" className="bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-2xl p-3 text-xs font-bold">⏳ Tu solicitud está pendiente: el gestor tiene que confirmarla.</div>;
+  const bloquePendiente = miParte && miParte.estado === 'APUNTADO' && <div data-testid="rk-pendiente" className="bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-2xl p-3 text-xs font-bold">⏳ Tu solicitud está pendiente: el gestor tiene que confirmarla.</div>;
 
   // ---- clasificación
   const grupos = rkGruposClasif(r);
@@ -4574,21 +5171,21 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
     const mio = mismoIdEq(e.id, yo) || Boolean(pt && (mismoIdEq(pt.j1, yo) || mismoIdEq(pt.j2, yo)));
     const zona = rkZona(r, g, e.pos, g.filas.length);
     return (
-      <div key={e.id} data-testid={`rk-fila-${e.id}`} className={`grid grid-cols-[28px_1fr_32px_32px_32px_40px] gap-1 px-3 py-1.5 text-xs border-t border-stone-100 ${mio ? 'bg-[#eef2f6] font-black' : ''}`}>
+      <div key={e.id} data-testid={`rk-fila-${e.id}`} className={`grid grid-cols-[28px_1fr_32px_32px_32px_40px] gap-1 px-3 py-1.5 text-xs border-t border-stone-100 ${mio ? 'bg-[#f1f7f3] font-black' : ''}`}>
         <span className="text-stone-500 font-bold">{e.pos}</span>
         <span className="truncate">{e.nombre}{zona && <span data-testid={`rk-zona-${e.id}`} className={`ml-1 font-black ${zona === 'UP' ? 'text-[#2f5d50]' : 'text-[#6b3f29]'}`}>{zona === 'UP' ? '↑' : '↓'}</span>}</span>
-        <span className="text-center">{e.pj}</span><span className="text-center">{e.pg}</span><span className="text-center">{e.pp}</span><span className="text-center font-black text-[#2c4a66]">{e.pts}</span>
+        <span className="text-center">{e.pj}</span><span className="text-center">{e.pg}</span><span className="text-center">{e.pp}</span><span className="text-center font-black text-[#0e6b37]">{e.pts}</span>
       </div>
     );
   };
   const terminado = rkEstadoTexto(r, hoy) === 'Terminado';
   const vistaClas = (
     <div data-testid="rk-clasificacion" className="space-y-2">
-      {esGestor && terminado && !sucesor && r.estado === 'ACTIVO' && <p data-testid="rk-aviso-terminado" className="text-[11px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3">Este ranking ha terminado. Prepara la siguiente temporada en «Gente».</p>}
-      {(r.clasificacion || []).length === 0 && <p className="text-[11px] text-stone-500 p-3 text-center bg-white border border-stone-200 rounded-2xl">Todavía no hay participantes confirmados.</p>}
+      {esGestor && terminado && !sucesor && r.estado === 'ACTIVO' && <p data-testid="rk-aviso-terminado" className="text-[11px] font-bold text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3">Este ranking ha terminado. Prepara la siguiente temporada en «Gente».</p>}
+      {(r.clasificacion || []).length === 0 && <p className="text-[11px] text-stone-500 p-3 text-center bg-white border border-[#efd9cb] rounded-2xl">Todavía no hay participantes confirmados.</p>}
       {grupos.filter(g => g.filas.length > 0 || conDivs).map(g => (
-        <div key={g.id || 'unico'} data-testid={g.id ? `rk-div-${g.id}` : 'rk-div-unica'} className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
-          {g.nombre && <div data-testid={`rk-div-titulo-${g.id}`} className="px-3 py-1.5 text-xs font-black text-stone-800 bg-[#eef2f6]">{g.nombre}</div>}
+        <div key={g.id || 'unico'} data-testid={g.id ? `rk-div-${g.id}` : 'rk-div-unica'} className="bg-white border border-[#efd9cb] rounded-2xl overflow-hidden">
+          {g.nombre && <div data-testid={`rk-div-titulo-${g.id}`} className="px-3 py-1.5 text-xs font-black text-stone-800 bg-[#f1f7f3]">{g.nombre}</div>}
           {g.filas.length > 0 && cabTabla}
           {g.filas.length === 0 && <p className="text-[11px] text-stone-400 p-3 text-center">Sin participantes.</p>}
           {g.filas.map(e => filaClas(e, g))}
@@ -4629,13 +5226,13 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
       </select>
     );
     return (
-      <div key={e.id} data-testid={`rk-enc-${e.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+      <div key={e.id} data-testid={`rk-enc-${e.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
         <span className="flex items-center justify-between gap-2">
           <span className="font-black text-stone-900 text-xs">{rkFechaCorta(e.fecha, e.hora)}{e.lugar ? ` · ${e.lugar}` : ''}</span>
           <span data-testid={`rk-enc-estado-${e.id}`} className="text-[10px] font-black rounded-full px-2 py-0.5 bg-stone-100 text-stone-600 shrink-0">{etiqueta}</span>
         </span>
-        <span className="text-[10px] text-stone-500 block">Propone: {nombreDe(e.proponePor)}{e.division && rkNombreDiv(r, e.division) ? <span data-testid={`rk-enc-div-${e.id}`} className="ml-1.5 font-black text-[#2c4a66]">· {rkNombreDiv(r, e.division)}</span> : null}</span>
-        {url && <a data-testid={`rk-enc-playtomic-${e.id}`} href={url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#2c4a66] underline block">Abrir en Playtomic</a>}
+        <span className="text-[10px] text-stone-500 block">Propone: {nombreDe(e.proponePor)}{e.division && rkNombreDiv(r, e.division) ? <span data-testid={`rk-enc-div-${e.id}`} className="ml-1.5 font-black text-[#0e6b37]">· {rkNombreDiv(r, e.division)}</span> : null}</span>
+        {url && <a data-testid={`rk-enc-playtomic-${e.id}`} href={url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#0e6b37] underline block">Abrir en Playtomic</a>}
 
         {e.estado === 'PROPUESTO' && (
           <>
@@ -4655,7 +5252,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           <span data-testid={`rk-enc-equipos-${e.id}`} className="text-[11px] text-stone-700 font-semibold block">{equipoTxt(e, 'A')} <span className="text-stone-400">vs</span> {equipoTxt(e, 'B')}</span>
         )}
         {e.estado === 'ARMADO' && e.motivo && <span data-testid={`rk-enc-motivo-${e.id}`} className="text-[10px] text-[#6b3f29] font-bold block">Resultado rechazado: {e.motivo}</span>}
-        {(e.estado === 'ANOTADO' || e.estado === 'VALIDADO') && <span data-testid={`rk-enc-resultado-${e.id}`} className="text-[11px] font-black text-[#2c4a66] block">{ganadorTxt}{e.estado === 'ANOTADO' ? ` · anotado por ${nombreDe(e.anotadoPor)}` : ''}</span>}
+        {(e.estado === 'ANOTADO' || e.estado === 'VALIDADO') && <span data-testid={`rk-enc-resultado-${e.id}`} className="text-[11px] font-black text-[#0e6b37] block">{ganadorTxt}{e.estado === 'ANOTADO' ? ` · anotado por ${nombreDe(e.anotadoPor)}` : ''}</span>}
         {e.estado === 'ANULADO' && e.motivo && <span className="text-[10px] text-stone-500 block">{e.motivo}</span>}
 
         {e.estado === 'ARMADO' && soyDelEnc && abierto && (
@@ -4687,10 +5284,10 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           </div>
         )}
         {an && (
-          <div data-testid={`rk-anotar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+          <div data-testid={`rk-anotar-${e.id}`} className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
             <span className="text-[10px] font-black text-stone-600 block">¿Quién ha ganado?</span>
             <div className="flex gap-1.5">
-              {['A', 'B'].map(l => <button key={l} data-testid={`rk-ganador-${e.id}-${l}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ...an, ganador: l } }))} className={`${btn} flex-1 text-left ${an.ganador === l ? 'bg-[#2c4a66] text-white' : 'bg-white border border-stone-300 text-stone-700'}`}>{equipoTxt(e, l)}</button>)}
+              {['A', 'B'].map(l => <button key={l} data-testid={`rk-ganador-${e.id}-${l}`} onClick={() => setAnotando(p => ({ ...p, [e.id]: { ...an, ganador: l } }))} className={`${btn} flex-1 text-left ${an.ganador === l ? 'bg-[#0e6b37] text-white' : 'bg-white border border-stone-300 text-stone-700'}`}>{equipoTxt(e, l)}</button>)}
             </div>
             <input data-testid={`rk-marcador-${e.id}`} value={an.marcador} onChange={ev => setAnotando(p => ({ ...p, [e.id]: { ...an, marcador: ev.target.value } }))} placeholder="Marcador (ej. 6-3 6-4)" className={input} />
             <div className="flex gap-1.5">
@@ -4711,12 +5308,12 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           <button disabled={ocupado} data-testid={`rk-editar-abrir-${e.id}`} onClick={() => setEditEnc(p => ({ ...p, [e.id]: { fecha: e.fecha, hora: e.hora, lugar: e.lugar, playtomic: e.playtomic, soloEnlace: true } }))} className={neutro}>Poner el enlace de Playtomic o la pista</button>
         )}
         {armando[e.id] && (
-          <div data-testid={`rk-armar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+          <div data-testid={`rk-armar-${e.id}`} className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
             {r.modalidad === 'PAREJAS' ? (
-              <>{c.length < 2 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Hacen falta dos parejas en las que los dos hayan dicho «puedo».</span> : null}
+              <>{c.length < 2 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#7a3412] block">Hacen falta dos parejas en las que los dos hayan dicho «puedo».</span> : null}
                 <div className="grid grid-cols-2 gap-1.5">{selJ(`rk-armar-a-${e.id}`, ar.a, v => setArmando(p => ({ ...p, [e.id]: { ...ar, a: v } })))}{selJ(`rk-armar-b-${e.id}`, ar.b, v => setArmando(p => ({ ...p, [e.id]: { ...ar, b: v } })))}</div></>
             ) : (
-              <>{c.length < 4 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Hacen falta 4 jugadores que hayan dicho «puedo» (hay {c.length}).</span> : null}
+              <>{c.length < 4 ? <span data-testid={`rk-armar-faltan-${e.id}`} className="text-[10px] font-bold text-[#7a3412] block">Hacen falta 4 jugadores que hayan dicho «puedo» (hay {c.length}).</span> : null}
                 <div className="grid grid-cols-2 gap-1.5">
                   <span className="text-[10px] font-black text-stone-500 col-span-2">Equipo A · Equipo B</span>
                   {selJ(`rk-armar-a1-${e.id}`, ar.a1, v => setArmando(p => ({ ...p, [e.id]: { ...ar, a1: v } })))}{selJ(`rk-armar-b1-${e.id}`, ar.b1, v => setArmando(p => ({ ...p, [e.id]: { ...ar, b1: v } })))}
@@ -4730,7 +5327,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           </div>
         )}
         {ed && (
-          <div data-testid={`rk-editar-${e.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-1.5">
+          <div data-testid={`rk-editar-${e.id}`} className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
             {!ed.soloEnlace && <div className="grid grid-cols-2 gap-1.5"><input data-testid={`rk-editar-fecha-${e.id}`} type="date" value={ed.fecha} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, fecha: ev.target.value } }))} className={input} /><input data-testid={`rk-editar-hora-${e.id}`} type="time" value={ed.hora} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, hora: ev.target.value } }))} className={input} /></div>}
             <input data-testid={`rk-editar-lugar-${e.id}`} value={ed.lugar} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, lugar: ev.target.value } }))} placeholder="Pista o lugar (opcional)" className={input} />
             <input data-testid={`rk-editar-playtomic-${e.id}`} value={ed.playtomic} onChange={ev => setEditEnc(p => ({ ...p, [e.id]: { ...ed, playtomic: ev.target.value } }))} placeholder="Enlace de Playtomic (opcional)" className={input} />
@@ -4755,7 +5352,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
     <div className="space-y-2" data-testid="rk-encuentros">
       {(soyConf || esGestor) && abierto && (
         proponer ? (
-          <div data-testid="rk-form-proponer" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div data-testid="rk-form-proponer" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <div className="grid grid-cols-2 gap-1.5">
               <input data-testid="rk-proponer-fecha" type="date" value={fp.fecha} min={hoy} onChange={ev => setFp(f => ({ ...f, fecha: ev.target.value }))} className={input} />
               <input data-testid="rk-proponer-hora" type="time" value={fp.hora} onChange={ev => setFp(f => ({ ...f, hora: ev.target.value }))} className={input} />
@@ -4764,8 +5361,8 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
             <input data-testid="rk-proponer-playtomic" value={fp.playtomic} onChange={ev => setFp(f => ({ ...f, playtomic: ev.target.value }))} placeholder="Enlace de Playtomic (opcional)" className={input} />
             {conDivs && (soyConf
               ? (misDiv && rkNombreDiv(r, misDiv)
-                ? <span data-testid="rk-proponer-div-info" className="text-[10px] font-bold text-[#2c4a66] block">Será un encuentro de tu división: {rkNombreDiv(r, misDiv)}.</span>
-                : <span data-testid="rk-proponer-sindiv" className="text-[10px] font-bold text-[#6b4d1c] block">Aún no tienes división, así que no puedes proponer.</span>)
+                ? <span data-testid="rk-proponer-div-info" className="text-[10px] font-bold text-[#0e6b37] block">Será un encuentro de tu división: {rkNombreDiv(r, misDiv)}.</span>
+                : <span data-testid="rk-proponer-sindiv" className="text-[10px] font-bold text-[#7a3412] block">Aún no tienes división, así que no puedes proponer.</span>)
               : <select data-testid="rk-proponer-division" value={fp.idDivision} onChange={ev => setFp(f => ({ ...f, idDivision: ev.target.value }))} className={input}><option value="">División del encuentro…</option>{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</select>)}
             <div className="flex gap-1.5">
               <button disabled={ocupado || (conDivs && (soyConf ? !(misDiv && rkNombreDiv(r, misDiv)) : !fp.idDivision))} data-testid="rk-proponer-enviar" onClick={() => ejecutar('proponer', 'PROPONER_ENCUENTRO_RANKING', { idRanking: r.id, ...fp }, 'Fecha propuesta. Se ha avisado a los participantes.', () => { setProponer(false); setFp({ fecha: '', hora: '20:00', lugar: '', playtomic: '', idDivision: '' }); })} className={primario}>{ocupado ? 'Enviando…' : 'Proponer'}</button>
@@ -4774,7 +5371,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           </div>
         ) : <button data-testid="rk-proponer-abrir" onClick={() => { setProponer(true); setError(''); setAviso(''); }} className={`${primario} w-full`}>📅 Proponer un encuentro</button>
       )}
-      {abiertas.length === 0 && jugados.length === 0 && <p data-testid="rk-enc-vacio" className="text-[11px] text-stone-500 text-center bg-white border border-stone-200 rounded-2xl p-4">Aún no hay encuentros. {soyConf ? 'Propón una fecha y los demás dicen si pueden.' : ''}</p>}
+      {abiertas.length === 0 && jugados.length === 0 && <p data-testid="rk-enc-vacio" className="text-[11px] text-stone-500 text-center bg-white border border-[#efd9cb] rounded-2xl p-4">Aún no hay encuentros. {soyConf ? 'Propón una fecha y los demás dicen si pueden.' : ''}</p>}
       {abiertas.map(tarjeta)}
       {jugados.length > 0 && <><h4 className="text-[11px] font-black text-stone-500 pt-1">Jugados</h4>{jugados.map(tarjeta)}</>}
     </div>
@@ -4802,18 +5399,18 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const vistaDisp = (soyConf || esGestor) ? (
     <div className="space-y-2" data-testid="rk-disponibilidad">
       <div className="flex gap-1 overflow-x-auto">
-        {semanas.map(s => <button key={s} data-testid={`rk-semana-${s}`} onClick={() => setSemanaSel(p => ({ ...p, [r.id]: s }))} className={`${btn} shrink-0 ${s === semana ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>{s === lunes ? 'Esta semana' : `Del ${rkFechaCorta(s)}`}</button>)}
+        {semanas.map(s => <button key={s} data-testid={`rk-semana-${s}`} onClick={() => setSemanaSel(p => ({ ...p, [r.id]: s }))} className={`${btn} shrink-0 ${s === semana ? 'bg-[#0e6b37] text-white' : 'bg-stone-100 text-stone-700'}`}>{s === lunes ? 'Esta semana' : `Del ${rkFechaCorta(s)}`}</button>)}
       </div>
       {soyConf && enCurso && (
-        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
-          <span data-testid="rk-dispo-estado" className={`text-[11px] font-black block ${marcadaSemana ? 'text-[#2f5d50]' : 'text-[#6b4d1c]'}`}>{marcadaSemana ? '✓ Semana marcada' : '⚠ Todavía no has marcado esta semana'}</span>
+        <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+          <span data-testid="rk-dispo-estado" className={`text-[11px] font-black block ${marcadaSemana ? 'text-[#2f5d50]' : 'text-[#7a3412]'}`}>{marcadaSemana ? '✓ Semana marcada' : '⚠ Todavía no has marcado esta semana'}</span>
           {misPasados.length > 0 && <span className="text-[10px] text-stone-400 block">Ya pasados: {misPasados.map(h => `${rkFechaCorta(h.fecha)} ${h.desde}–${h.hasta}`).join(', ')}</span>}
           <label className="flex items-center gap-2 text-[11px] font-bold text-stone-700"><input data-testid="rk-dispo-ninguna" type="checkbox" checked={ninguna} onChange={ev => setD(ev.target.checked ? [] : huecos, ev.target.checked)} />No puedo jugar esta semana</label>
           {!ninguna && (
             <>
               <div className="flex flex-wrap gap-1.5" data-testid="rk-dispo-huecos">
                 {huecos.length === 0 && <span className="text-[10px] text-stone-400">Sin huecos marcados.</span>}
-                {huecos.map((h, i) => <span key={`${h.fecha}${h.desde}${i}`} className="inline-flex items-center gap-1 bg-[#eef2f6] text-[#2c4a66] rounded-full pl-2.5 pr-1.5 py-1 text-[11px] font-bold">{rkFechaCorta(h.fecha)} {h.desde}–{h.hasta}<button data-testid={`rk-dispo-quitar-${i}`} aria-label="Quitar hueco" onClick={() => setD(huecos.filter((_, j) => j !== i), false)} className="text-stone-500 font-black">✕</button></span>)}
+                {huecos.map((h, i) => <span key={`${h.fecha}${h.desde}${i}`} className="inline-flex items-center gap-1 bg-[#f1f7f3] text-[#0e6b37] rounded-full pl-2.5 pr-1.5 py-1 text-[11px] font-bold">{rkFechaCorta(h.fecha)} {h.desde}–{h.hasta}<button data-testid={`rk-dispo-quitar-${i}`} aria-label="Quitar hueco" onClick={() => setD(huecos.filter((_, j) => j !== i), false)} className="text-stone-500 font-black">✕</button></span>)}
               </div>
               <div className="grid grid-cols-[1fr_auto_auto_auto] gap-1.5 items-center">
                 <select data-testid="rk-dispo-dia" value={hf} onChange={ev => setNuevoHueco(h => ({ ...h, fecha: ev.target.value }))} className={input}>{diasFut.map(d => <option key={d} value={d}>{rkFechaCorta(d)}</option>)}</select>
@@ -4826,17 +5423,17 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           <button disabled={ocupado || (!ninguna && huecos.length === 0 && !marcadaSemana)} data-testid="rk-dispo-guardar" onClick={() => ejecutar('dispo', 'MARCAR_DISPO_RANKING', { idRanking: r.id, semana, huecos: ninguna ? [] : huecos, ninguna }, 'Disponibilidad guardada.', () => setDispEdit(p => { const n = { ...p }; delete n[dkey]; return n; }))} className={primario}>{ocupado ? 'Guardando…' : 'Guardar mi semana'}</button>
         </div>
       )}
-      <div data-testid="rk-dispo-todos" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+      <div data-testid="rk-dispo-todos" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
         <span className="text-xs font-black text-stone-800 block">Quién puede jugar</span>
         {diasSemana.map(d => {
           const lista = todasFilas.filter(x => x.tipo === 'HUECO' && x.fecha === d);
           return <span key={d} data-testid={`rk-dia-${d}`} className="text-[11px] text-stone-600 block"><b className="text-stone-800">{rkFechaCorta(d)}</b>: {lista.length ? lista.map(x => `${nombreDe(x.id)} ${x.desde}–${x.hasta}`).join(' · ') : <span className="text-stone-400">nadie</span>}</span>;
         })}
         {individuos.filter(id => todasFilas.some(x => mismoIdEq(x.id, id) && x.tipo === 'NINGUNA')).length > 0 && <span className="text-[10px] text-stone-500 block">No pueden esta semana: {individuos.filter(id => todasFilas.some(x => mismoIdEq(x.id, id) && x.tipo === 'NINGUNA')).map(nombreDe).join(', ')}</span>}
-        {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).length > 0 && <span data-testid="rk-dispo-sin-marcar" className="text-[10px] text-[#6b4d1c] block">Sin marcar: {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).map(nombreDe).join(', ')}</span>}
+        {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).length > 0 && <span data-testid="rk-dispo-sin-marcar" className="text-[10px] text-[#7a3412] block">Sin marcar: {individuos.filter(id => !marcaron.has(String(id).toLowerCase())).map(nombreDe).join(', ')}</span>}
       </div>
     </div>
-  ) : <p className="text-[11px] text-stone-500 text-center bg-white border border-stone-200 rounded-2xl p-4" data-testid="rk-dispo-bloqueada">La disponibilidad solo la ven los participantes confirmados.</p>;
+  ) : <p className="text-[11px] text-stone-500 text-center bg-white border border-[#efd9cb] rounded-2xl p-4" data-testid="rk-dispo-bloqueada">La disponibilidad solo la ven los participantes confirmados.</p>;
 
   // ---- divisiones (gestor)
   const moverA = (pt, divId) => {
@@ -4871,8 +5468,8 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
   const vistaPart = (
     <div className="space-y-2" data-testid="rk-participantes">
       {esGestor && solicitudes.length > 0 && (
-        <div data-testid="rk-solicitudes" className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3 space-y-1.5">
-          <span className="text-xs font-black text-[#6b4d1c] block">Solicitudes por confirmar</span>
+        <div data-testid="rk-solicitudes" className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3 space-y-1.5">
+          <span className="text-xs font-black text-[#7a3412] block">Solicitudes por confirmar</span>
           {solicitudes.map(p => (
             <div key={p.id} data-testid={`rk-solicitud-${p.id}`} className="bg-white rounded-xl p-2 flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-stone-800 truncate">{p.nombre}</span>
@@ -4884,12 +5481,12 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           ))}
         </div>
       )}
-      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
         <span className="text-xs font-black text-stone-800 block">Participantes ({confirmados.length})</span>
         {confirmados.length === 0 && <span className="text-[11px] text-stone-400 block">Todavía no hay nadie confirmado.</span>}
         {confirmados.map(p => (
           <div key={p.id} data-testid={`rk-part-${p.id}`} className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-stone-800 truncate">{p.nombre}{conDivs && <span data-testid={`rk-part-div-${p.id}`} className="ml-1.5 text-[10px] font-black text-[#2c4a66]">{rkNombreDiv(r, p.division) || 'sin división'}</span>}</span>
+            <span className="font-semibold text-stone-800 truncate">{p.nombre}{conDivs && <span data-testid={`rk-part-div-${p.id}`} className="ml-1.5 text-[10px] font-black text-[#0e6b37]">{rkNombreDiv(r, p.division) || 'sin división'}</span>}</span>
             {esGestor && abierto && conDivs && <select data-testid={`rk-part-mover-${p.id}`} disabled={ocupado} value={rkNombreDiv(r, p.division) ? p.division : ''} onChange={ev => ev.target.value && moverA(p, ev.target.value)} className="text-[10px] border border-stone-300 rounded-lg px-1 py-0.5 bg-white shrink-0 max-w-[110px]">{!rkNombreDiv(r, p.division) && <option value="">— sin división —</option>}{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</select>}
             {esGestor && abierto && (confirmar === `q-${p.id}`
               ? <span className="flex gap-1.5 shrink-0"><button disabled={ocupado} data-testid={`rk-quitar-confirmar-${p.id}`} onClick={() => ejecutar(`q-${p.id}`, 'QUITAR_DE_RANKING', { idRanking: r.id, idParticipante: p.id }, 'Quitado del ranking.', () => setConfirmar(''))} className={peligro}>Sí, quitar</button><button onClick={() => setConfirmar('')} className={neutro}>No</button></span>
@@ -4901,7 +5498,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
           : <button data-testid="rk-salir" onClick={() => setConfirmar('salir')} className="text-[10px] font-bold text-[#6b3f29] underline block pt-1">Salir del ranking</button>)}
       </div>
       {esGestor && abierto && (
-        <div data-testid="rk-aniadir" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+        <div data-testid="rk-aniadir" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
           <span className="text-xs font-black text-stone-800 block">Apuntar directamente</span>
           <div className={`grid gap-1.5 ${r.modalidad === 'PAREJAS' ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {(r.modalidad === 'PAREJAS' ? ['j1', 'j2'] : ['j1']).map(k => (
@@ -4916,7 +5513,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
       )}
       {esGestor && (
         editRk ? (
-          <div data-testid="rk-editar-ranking" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div data-testid="rk-editar-ranking" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <input data-testid="rk-edit-nombre" value={editRk.nombre} onChange={ev => setEditRk(f => ({ ...f, nombre: ev.target.value }))} className={input} />
             <div className="grid grid-cols-2 gap-1.5">
               <input data-testid="rk-edit-inicio" type="date" value={editRk.inicio} onChange={ev => setEditRk(f => ({ ...f, inicio: ev.target.value }))} className={input} />
@@ -4929,17 +5526,18 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
               {[['ascensos', 'Ascensos'], ['descensos', 'Descensos'], ['minPartidos', 'Mín. partidos']].map(([k, l]) => <label key={k} className="text-[10px] font-bold text-stone-500">{l}<input data-testid={`rk-edit-${k}`} type="number" min="0" max="20" value={editRk[k]} onChange={ev => setEditRk(f => ({ ...f, [k]: ev.target.value }))} className={input} /></label>)}
             </div>
             <select data-testid="rk-edit-estado" value={editRk.estado} onChange={ev => setEditRk(f => ({ ...f, estado: ev.target.value }))} className={input}><option value="ACTIVO">Activo</option><option value="CERRADO">Cerrado (termina, se conserva la clasificación)</option><option value="ANULADO">Anulado (se oculta)</option></select>
+            <SelectorCategoriaGenero value={editRk.genero} onChange={c => setEditRk(f => ({ ...f, genero: c }))} testid="rk-edit-genero" etiqueta="¿Quién puede apuntarse?" />
             <input data-testid="rk-edit-descripcion" value={editRk.descripcion} onChange={ev => setEditRk(f => ({ ...f, descripcion: ev.target.value }))} placeholder="Descripción" className={input} />
             <div className="flex gap-1.5">
               <button disabled={ocupado} data-testid="rk-edit-guardar" onClick={() => ejecutar('editrk', 'EDITAR_RANKING', { idRanking: r.id, ...editRk }, 'Ranking actualizado.', () => setEditRk(null))} className={primario}>Guardar</button>
               <button data-testid="rk-edit-cancelar" onClick={() => setEditRk(null)} className={neutro}>Cancelar</button>
             </div>
           </div>
-        ) : <button data-testid="rk-edit-abrir" onClick={() => setEditRk({ nombre: r.nombre, inicio: r.inicio, fin: r.fin, ptsGanar: r.pts.ganar, ptsJugar: r.pts.jugar, ptsPerder: r.pts.perder, ascensos: r.ascensos, descensos: r.descensos, minPartidos: r.minPartidos, estado: r.estado, descripcion: r.descripcion || '' })} className={`${neutro} w-full`}>⚙️ Editar o cerrar el ranking</button>
+        ) : <button data-testid="rk-edit-abrir" onClick={() => setEditRk({ nombre: r.nombre, inicio: r.inicio, fin: r.fin, ptsGanar: r.pts.ganar, ptsJugar: r.pts.jugar, ptsPerder: r.pts.perder, ascensos: r.ascensos, descensos: r.descensos, minPartidos: r.minPartidos, estado: r.estado, descripcion: r.descripcion || '', genero: r.genero || '' })} className={`${neutro} w-full`}>⚙️ Editar o cerrar el ranking</button>
       )}
       {esGestor && abierto && r.estado === 'ACTIVO' && confirmados.length > 0 && (
         wizDiv ? (
-          <div data-testid="rk-div-wizard" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div data-testid="rk-div-wizard" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <span className="text-xs font-black text-stone-800 block">Divisiones</span>
             <div className="grid grid-cols-[1fr_70px_auto] gap-1.5 items-end">
               <label className="text-[10px] font-bold text-stone-500">Reparto por nivel
@@ -4971,7 +5569,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
                 ))}
               </div>
             )}
-            {errW && wizDiv.divs.length > 0 && <span data-testid="rk-div-error-local" className="text-[10px] font-bold text-[#6b4d1c] block">{errW}</span>}
+            {errW && wizDiv.divs.length > 0 && <span data-testid="rk-div-error-local" className="text-[10px] font-bold text-[#7a3412] block">{errW}</span>}
             <div className="flex gap-1.5">
               <button disabled={ocupado || Boolean(errW)} data-testid="rk-div-aplicar" onClick={() => ejecutar('div-aplicar', 'APLICAR_DIVISIONES_RANKING', { idRanking: r.id, reparto: repartoW }, res => `Divisiones guardadas. Se ha avisado a los participantes.${Number(res.anuladas) > 0 ? ` Se han anulado ${res.anuladas} propuestas abiertas que ya no encajaban.` : ''}`, () => setWizDiv(null))} className={primario}>{ocupado ? 'Guardando…' : 'Guardar divisiones'}</button>
               <button data-testid="rk-div-cancelar" onClick={() => setWizDiv(null)} className={neutro}>Cancelar</button>
@@ -4981,7 +5579,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
       )}
       {esGestor && (r.estado === 'ACTIVO' || r.estado === 'CERRADO') && confirmados.length > 0 && !sucesor && (
         wizTemp ? (
-          <div data-testid="rk-temp-wizard" className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div data-testid="rk-temp-wizard" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <span className="text-xs font-black text-stone-800 block">Siguiente temporada</span>
             <input data-testid="rk-temp-nombre" value={wizTemp.nombre} maxLength={60} onChange={ev => setWizTemp(w => ({ ...w, nombre: ev.target.value }))} className={input} />
             <div className="grid grid-cols-2 gap-1.5">
@@ -4996,7 +5594,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
                     <span className="font-semibold text-stone-800 truncate">{m.posicion ? `${m.posicion}. ` : ''}{m.nombre}<span className="text-stone-400 font-normal"> · {m.pj} PJ · {m.pts} pts</span></span>
                     <span data-testid={`rk-temp-mov-${m.id}`} className={`text-[10px] font-black shrink-0 ${m.movimiento === 'SUBE' ? 'text-[#2f5d50]' : m.movimiento === 'BAJA' ? 'text-[#6b3f29]' : 'text-stone-500'}`}>{rkTextoMov(m.movimiento)}</span>
                   </span>
-                  {m.aviso && <span data-testid={`rk-temp-aviso-${m.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">{m.aviso}</span>}
+                  {m.aviso && <span data-testid={`rk-temp-aviso-${m.id}`} className="text-[10px] font-bold text-[#7a3412] block">{m.aviso}</span>}
                   <select data-testid={`rk-temp-dest-${m.id}`} value={m.sel} onChange={ev => setWizTemp(w => ({ ...w, movs: w.movs.map(x => (x.id === m.id ? { ...x, sel: ev.target.value } : x)) }))} className="text-[11px] border border-stone-300 rounded-lg px-1 py-1 bg-white w-full">
                     {conDivs ? <>{!m.division && <option value="">Sin división</option>}{rkDivisionesDe(r).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}</> : <option value="">Continúa</option>}
                     <option value="BAJA">No continúa</option>
@@ -5005,7 +5603,7 @@ function RankingsScreen({ currentUser, players = [], datos, esGestor = false, on
               ))}
             </div>
             <span data-testid="rk-temp-resumen" className="text-[11px] font-bold text-stone-600 block">Suben {resumenTemp.suben} · Bajan {resumenTemp.bajan} · No continúan {resumenTemp.baja}</span>
-            {errT && <span data-testid="rk-temp-error-local" className="text-[10px] font-bold text-[#6b4d1c] block">{errT}</span>}
+            {errT && <span data-testid="rk-temp-error-local" className="text-[10px] font-bold text-[#7a3412] block">{errT}</span>}
             <div className="flex gap-1.5">
               <button disabled={ocupado || Boolean(errT)} data-testid="rk-temp-crear" onClick={() => ejecutar('temp-crear', 'CREAR_TEMPORADA_RANKING', { idRanking: r.id, nombre: wizTemp.nombre, inicio: wizTemp.inicio, fin: wizTemp.fin, movimientos: wizTemp.movs.map(m => ({ id: m.id, destino: m.sel })) }, 'Temporada creada. Se ha avisado a los participantes.', res => { setWizTemp(null); setWizDiv(null); if (res.id) { setSelId(res.id); setTab('clas'); } })} className={primario}>{ocupado ? 'Creando…' : 'Crear la temporada'}</button>
               <button data-testid="rk-temp-cancelar" onClick={() => setWizTemp(null)} className={neutro}>Cancelar</button>
@@ -5087,7 +5685,7 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
   const [edit, setEdit] = useState({});
   const ocupado = Boolean(trabajando);
   const btn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50';
-  const primario = `${btn} bg-[#2c4a66] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fbeee6] text-[#6b3f29]`;
+  const primario = `${btn} bg-[#0e6b37] text-white`, neutro = `${btn} bg-stone-100 text-stone-700`, peligro = `${btn} bg-[#fdf0e6] text-[#6b3f29]`;
   const input = 'w-full bg-white border border-stone-300 rounded-lg px-2 py-1.5 text-xs';
   const ejecutar = async (clave, action, payload, mensajeOk, despues) => {
     setTrabajando(clave); setError(''); setAviso('');
@@ -5100,7 +5698,7 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
   };
   const mensajes = (
     <>
-      {error && <div data-testid="nv-error" className="bg-[#fbeee6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
+      {error && <div data-testid="nv-error" className="bg-[#fdf0e6] border border-[#e3b894] text-[#6b3f29] rounded-xl p-2.5 text-xs font-bold">{error}</div>}
       {aviso && <div data-testid="nv-aviso" className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2.5 text-xs font-bold">{aviso}</div>}
     </>
   );
@@ -5112,7 +5710,7 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
 
   const miNivel = (
     <div className="space-y-2">
-      <div data-testid="nv-actual" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1">
+      <div data-testid="nv-actual" className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-1">
         {yo ? (
           <>
             <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 block">Tu nivel</span>
@@ -5135,7 +5733,7 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
         </div>
       )}
       {modo === 'pt' && (
-        <div data-testid="nv-form-pt" className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-1.5">
+        <div data-testid="nv-form-pt" className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-1.5">
           <label className="text-[10px] font-bold text-stone-500 block">Tu nivel de Playtomic (de 0 a 7)
             <input data-testid="nv-playtomic" type="text" inputMode="decimal" maxLength={4} value={ptVal} onChange={ev => setPtVal(ev.target.value)} placeholder="Ej. 3.5" className={input} />
           </label>
@@ -5149,12 +5747,12 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
       {modo === 'cq' && (
         <div data-testid="nv-form-cq" className="space-y-2">
           {NV_PREGUNTAS.map((q, i) => (
-            <div key={i} data-testid={`nv-q${i}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+            <div key={i} data-testid={`nv-q${i}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1">
               <span className="text-xs font-black text-stone-800 block">{i + 1}. {q.t}</span>
               {q.o.map((txt, j) => {
                 const marcado = q.multi ? resp[i].includes(j) : resp[i] === j;
                 return (
-                  <label key={j} className={`flex items-center gap-2 text-[11px] rounded-lg px-2 py-1.5 border ${marcado ? 'bg-[#eef2f6] border-[#9fb4c7] font-bold text-stone-800' : 'bg-white border-stone-200 text-stone-600'}`}>
+                  <label key={j} className={`flex items-center gap-2 text-[11px] rounded-lg px-2 py-1.5 border ${marcado ? 'bg-[#f1f7f3] border-[#8cc3a0] font-bold text-stone-800' : 'bg-white border-[#efd9cb] text-stone-600'}`}>
                     <input data-testid={`nv-q${i}-${j}`} type={q.multi ? 'checkbox' : 'radio'} name={`nvq${i}`} checked={marcado}
                       onChange={() => setResp(prev => prev.map((x, k) => (k !== i ? x : q.multi ? (x.includes(j) ? x.filter(y => y !== j) : [...x, j].sort((a, b) => a - b)) : j)))} />
                     {txt}
@@ -5163,7 +5761,7 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
               })}
             </div>
           ))}
-          <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <span data-testid="nv-preview" className="text-xs font-black text-stone-800 block">{calc ? `Nivel estimado: ${nvTexto(calc.nivel)}` : 'Contesta todas las preguntas para ver tu nivel.'}</span>
             <span className="text-[10px] text-stone-500 block">El cuestionario nunca da más de 5,5: los niveles superiores los fija tu nivel de Playtomic o la valoración del club.</span>
             <div className="flex gap-1.5">
@@ -5185,24 +5783,24 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
   const notaDe = j => (edit[j.id] && edit[j.id].nota !== undefined ? edit[j.id].nota : (j.nota || ''));
   const gestorVista = (
     <div className="space-y-2" data-testid="nv-gestor">
-      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1">
         <span className="text-[11px] text-stone-600 block">Tu valoración es <b>oculta</b>: los jugadores no la ven. Si existe, es la que se usa para filtrar avisos y convocatorias, repartir divisiones y emparejar; si no, se usa el nivel que declara el jugador.</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {FILTROS.map(([k, txt]) => (
-          <button key={k} data-testid={`nv-filtro-${k}`} onClick={() => setFiltro(k)} className={`${btn} ${filtro === k ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>{txt} ({cuentas[k]})</button>
+          <button key={k} data-testid={`nv-filtro-${k}`} onClick={() => setFiltro(k)} className={`${btn} ${filtro === k ? 'bg-[#0e6b37] text-white' : 'bg-stone-100 text-stone-700'}`}>{txt} ({cuentas[k]})</button>
         ))}
       </div>
-      {visibles.length === 0 && <div data-testid="nv-vacio" className="bg-white border border-stone-200 rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">No hay jugadores en este filtro.</div>}
+      {visibles.length === 0 && <div data-testid="nv-vacio" className="bg-white border border-[#efd9cb] rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">No hay jugadores en este filtro.</div>}
       {visibles.map(j => {
         const dif = nvDiferencia(j);
         const nuevoVal = parseFloat(String(valorDe(j)).replace(',', '.'));
         const valOk = !isNaN(nuevoVal) && nuevoVal >= 0 && nuevoVal <= 7;
         return (
-          <div key={j.id} data-testid={`nv-fila-${j.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+          <div key={j.id} data-testid={`nv-fila-${j.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
             <span className="flex items-center justify-between gap-2">
               <span className="text-xs font-black text-stone-800 truncate">{j.nombre}</span>
-              {j.revisar && <span data-testid={`nv-revisar-${j.id}`} className="text-[10px] font-black rounded-full px-2 py-0.5 bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9]">Ha cambiado su nivel</span>}
+              {j.revisar && <span data-testid={`nv-revisar-${j.id}`} className="text-[10px] font-black rounded-full px-2 py-0.5 bg-[#fdf0e6] text-[#7a3412] border border-[#f0c9a8]">Ha cambiado su nivel</span>}
             </span>
             <span className="text-[11px] text-stone-500 block" data-testid={`nv-decl-${j.id}`}>
               Declara: <b>{nvTexto(j.declarado)}</b>{j.origen ? ` (${j.origen === 'PLAYTOMIC' ? 'Playtomic' : 'cuestionario'})` : ''} · Tu valoración: <b>{nvTexto(j.valorado)}</b>
@@ -5227,15 +5825,15 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
   const propuestas = nvPropuestasDe(datos);
   const revVista = (
     <div className="space-y-2" data-testid="nv-revisiones">
-      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1">
         <span className="text-[11px] text-stone-600 block">La app compara lo que ve (resultados frente al nivel de los rivales, posición en la división, química de pareja y la diferencia con lo que declara el jugador) con el nivel que tiene cada uno. Son <b>sugerencias</b>: aplicas, ajustas a mano o descartas. Los resultados de partidos de equipo se muestran solo como dato, con el puesto del cuadro en que se ganó o perdió: el rival es de otro club y no cambian la sugerencia. Quien solo tiene datos de equipo (4 partidos o más) también sale, sin sugerencia, para que lo revises tú.</span>
       </div>
-      {propuestas.length === 0 && <div data-testid="nv-rev-vacio" className="bg-white border border-stone-200 rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">Ahora mismo no hay nada que revisar.</div>}
+      {propuestas.length === 0 && <div data-testid="nv-rev-vacio" className="bg-white border border-[#efd9cb] rounded-2xl p-4 text-center text-xs text-stone-500 font-semibold">Ahora mismo no hay nada que revisar.</div>}
       {propuestas.map(pr => (
-        <div key={pr.id} data-testid={`nv-prop-${pr.id}`} className="bg-white border border-stone-200 rounded-2xl p-3 space-y-1.5">
+        <div key={pr.id} data-testid={`nv-prop-${pr.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
           <span className="flex items-center justify-between gap-2">
             <span className="text-xs font-black text-stone-800 truncate">{pr.nombre}</span>
-            <span data-testid={`nv-prop-sug-${pr.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 shrink-0 ${pr.direccion === 'SUBIR' ? 'bg-[#eef4f0] text-[#2f5d50]' : pr.direccion === 'BAJAR' ? 'bg-[#fbeee6] text-[#6b3f29]' : 'bg-stone-100 text-stone-600'}`}>
+            <span data-testid={`nv-prop-sug-${pr.id}`} className={`text-[10px] font-black rounded-full px-2 py-0.5 shrink-0 ${pr.direccion === 'SUBIR' ? 'bg-[#eef4f0] text-[#2f5d50]' : pr.direccion === 'BAJAR' ? 'bg-[#fdf0e6] text-[#6b3f29]' : 'bg-stone-100 text-stone-600'}`}>
               {pr.sugerido !== null && pr.sugerido !== undefined ? `${nvTexto(pr.actual)} → ${nvTexto(pr.sugerido)}` : `Nivel ${nvTexto(pr.actual)} · a revisar`}
             </span>
           </span>
@@ -5243,12 +5841,12 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
             {(pr.motivos || []).map((m, i) => <li key={i} data-testid={`nv-prop-motivo-${pr.id}-${i}`} className="text-[11px] text-stone-600">• {m.texto}</li>)}
           </ul>
           {(() => { const eq = nvResumenEquipo(pr.equipo); return eq ? (
-            <div data-testid={`nv-prop-equipo-${pr.id}`} className="bg-stone-50 border border-stone-200 rounded-xl p-2 space-y-0.5">
+            <div data-testid={`nv-prop-equipo-${pr.id}`} className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-0.5">
               <span className="text-[10px] font-black text-stone-700 block">{eq.titulo} <span className="font-semibold text-stone-400">· solo informativo</span></span>
               <span data-testid={`nv-prop-equipo-pos-${pr.id}`} className="text-[10px] font-bold text-stone-600 block">{eq.posiciones.map(x => x.texto).join('  ·  ')}</span>
               {eq.ultimos.map(u => <span key={u.clave} data-testid={`nv-prop-equipo-ult-${pr.id}-${u.clave}`} className="text-[10px] text-stone-500 block">{u.ganado ? '✓' : '✗'} {u.texto}</span>)}
             </div>) : null; })()}
-          {pr.contradictorio && <span data-testid={`nv-prop-contradictorio-${pr.id}`} className="text-[10px] font-bold text-[#6b4d1c] block">Las señales se contradicen: decide tú.</span>}
+          {pr.contradictorio && <span data-testid={`nv-prop-contradictorio-${pr.id}`} className="text-[10px] font-bold text-[#7a3412] block">Las señales se contradicen: decide tú.</span>}
           <div className="flex flex-wrap gap-1.5">
             {pr.sugerido !== null && pr.sugerido !== undefined && <button disabled={ocupado} data-testid={`nv-prop-aplicar-${pr.id}`} onClick={() => ejecutar(`pa-${pr.id}`, 'VALORAR_NIVEL', { idJugador: pr.id, nivel: pr.sugerido, nota: 'Ajuste propuesto por la app' }, `Valoración de ${pr.nombre} actualizada a ${nvTexto(pr.sugerido)}.`)} className={primario}>Aplicar {nvTexto(pr.sugerido)}</button>}
             <button disabled={ocupado} data-testid={`nv-prop-manual-${pr.id}`} onClick={() => { setFiltro('todos'); setTab('jug'); setError(''); setAviso(''); }} className={neutro}>Valorar a mano</button>
@@ -5264,9 +5862,9 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
       <CabeceraPantalla onBack={onBack} titulo="📊 Nivel" tituloAtras="Volver al inicio" />
       {esGestor && (
         <div className="flex gap-1.5">
-          <button data-testid="nv-tab-mi" onClick={() => { setTab('mi'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'mi' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Mi nivel</button>
-          <button data-testid="nv-tab-jug" onClick={() => { setTab('jug'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'jug' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Jugadores y niveles{cuentas.rev > 0 ? ` (${cuentas.rev})` : ''}</button>
-          <button data-testid="nv-tab-rev" onClick={() => { setTab('rev'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'rev' ? 'bg-[#2c4a66] text-white' : 'bg-stone-100 text-stone-700'}`}>Revisiones{propuestas.length > 0 ? ` (${propuestas.length})` : ''}</button>
+          <button data-testid="nv-tab-mi" onClick={() => { setTab('mi'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'mi' ? 'bg-[#0e6b37] text-white' : 'bg-stone-100 text-stone-700'}`}>Mi nivel</button>
+          <button data-testid="nv-tab-jug" onClick={() => { setTab('jug'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'jug' ? 'bg-[#0e6b37] text-white' : 'bg-stone-100 text-stone-700'}`}>Jugadores y niveles{cuentas.rev > 0 ? ` (${cuentas.rev})` : ''}</button>
+          <button data-testid="nv-tab-rev" onClick={() => { setTab('rev'); setError(''); setAviso(''); }} className={`${btn} ${tab === 'rev' ? 'bg-[#0e6b37] text-white' : 'bg-stone-100 text-stone-700'}`}>Revisiones{propuestas.length > 0 ? ` (${propuestas.length})` : ''}</button>
         </div>
       )}
       {mensajes}
@@ -5275,12 +5873,51 @@ function NivelScreen({ currentUser, players = [], datos, esGestor = false, tabIn
   );
 }
 
+// Avisos pendientes repartidos por módulo del Inicio (para la burbuja numérica de cada tarjeta).
+function moduloDeAlerta(id) {
+  const x = String(id || '');
+  if (/^cena-torneo-/.test(x)) return 'torneos';
+  if (/^cena-/.test(x)) return 'cenas';
+  if (/^(resultado|valorar|amistoso-confirmar)-/.test(x)) return 'partidos';
+  if (/^conv-(completa|candidatos)-/.test(x)) return 'pachanga';
+  if (/^conv-/.test(x)) return 'abiertos';
+  if (/^(equipo-invitacion|convocatoria-equipo|equipos-por-aprobar)/.test(x)) return 'equipos';
+  if (/^(ranking-|rankings-)/.test(x)) return 'rankings';
+  if (/^(capitan|invite|evento|torneo-propuesto)/.test(x)) return 'torneos';
+  if (/^nivel-/.test(x)) return 'nivel';
+  return '';
+}
+function alertasPorModulo(alertas) {
+  const cuentas = {};
+  (alertas || []).forEach(a => { const m = moduloDeAlerta(a && a.id); if (m) cuentas[m] = (cuentas[m] || 0) + 1; });
+  return cuentas;
+}
+
+// Tarjeta de módulo del Inicio: icono, título y detalle; con avisos pendientes se resalta en ámbar y lleva una burbuja con el número.
+function TarjetaModulo({ id, icono, titulo, detalle, onClick, cuenta = 0, resaltar = false, ancha = false }) {
+  const aviso = resaltar || cuenta > 0;
+  const grupo = !EDICION_CLUB;
+  const base = aviso
+    ? (grupo ? 'bg-[#fdf0e6] border-[#f0c9a8] hover:bg-[#fbe6d6]' : 'bg-[#fdf0e6] border-[#f0c9a8] hover:bg-[#fbe6d6]')
+    : (grupo ? 'bg-white border-[#efd9cb] hover:bg-[#fbf1ea]' : 'bg-white border-[#efd9cb] hover:bg-stone-50');
+  const detalleCls = aviso ? (grupo ? 'text-[#7a3412]' : 'text-[#7a3412]') : 'text-stone-500';
+  return (
+    <button data-testid={`modulo-${id}`} onClick={onClick} className={`relative rounded-2xl p-3 text-left transition shadow-xs border ${base} ${ancha ? 'col-span-2' : ''}`}>
+      {cuenta > 0 && (
+        <span data-testid={`burbuja-${id}`} aria-label={`${cuenta} ${cuenta === 1 ? 'aviso' : 'avisos'}`} className={`absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full text-white text-[10px] font-black flex items-center justify-center shadow ${grupo ? 'bg-[#c0431b]' : 'bg-[#6b3f29]'}`}>{cuenta > 9 ? '9+' : cuenta}</span>
+      )}
+      <span className="text-xl block mb-1">{icono}</span>
+      <span className="text-[12px] font-black text-stone-800 block">{titulo}</span>
+      <span data-testid={`modulo-${id}-detalle`} className={`text-[10px] font-semibold block mt-0.5 ${detalleCls}`}>{detalle}</span>
+    </button>
+  );
+}
+
 // INICIO DE LA EDICIÓN CLUB: «lo siguiente» arriba, un panel por módulos y lo pendiente de ti abajo.
 // Cada módulo nuevo del club (equipos, ranking interno…) añadirá aquí su casilla.
-function InicioClub({ currentUser, matches, datosComp, pendingAlerts = [], convocatoriasAbiertas = 0, equiposInfo = { detalle: 'Propón o únete a uno', aviso: false }, rankingsInfo = { detalle: 'Aún no hay rankings', aviso: false }, torneosDisponible = false, misTorneos = 0, puedeCrearTorneos = false, torneosInfo = null, esGestor = false, miResumen = null, onNavigate, onOpenMatch, onProponer }) {
+function InicioClub({ currentUser, matches, datosComp, pendingAlerts = [], convocatoriasAbiertas = 0, abiertasOtras = 0, propiasAbiertas = 0, equiposInfo = { detalle: 'Propón o únete a uno', aviso: false }, rankingsInfo = { detalle: 'Aún no hay rankings', aviso: false }, torneosDisponible = false, misTorneos = 0, puedeCrearTorneos = false, torneosInfo = null, esGestor = false, miResumen = null, cuentasModulo = {}, onNavigate, onOpenMatch, onProponer }) {
   const proximos = useMemo(() => proximosPartidosJugador(matches, currentUser), [matches, currentUser]);
   const siguiente = proximos[0] || null;
-  const activas = datosComp ? (datosComp.competiciones || []).filter(c => c.estado === 'ACTIVA').length : 0;
   const saludo = (() => {
     const h = new Date().getHours();
     if (h < 13) return 'Buenos días';
@@ -5289,70 +5926,58 @@ function InicioClub({ currentUser, matches, datosComp, pendingAlerts = [], convo
   })();
   const primerNombre = (p) => String(p.name || '').trim().split(' ')[0];
   const Casilla = ({ id, icono, titulo, detalle, destino }) => (
-    <button data-testid={`modulo-${id}`} onClick={() => onNavigate(destino)} className="bg-white border border-stone-200 rounded-2xl p-3 text-left hover:bg-stone-50 transition shadow-xs">
-      <span className="text-xl block mb-1">{icono}</span>
-      <span className="text-[12px] font-black text-stone-800 block">{titulo}</span>
-      <span className="text-[10px] text-stone-500 font-semibold block mt-0.5">{detalle}</span>
-    </button>
+    <TarjetaModulo id={id} icono={icono} titulo={titulo} detalle={detalle} cuenta={cuentasModulo[id] || 0} onClick={() => onNavigate(destino)} />
   );
   return (
     <div className="space-y-3" data-testid="inicio-club">
-      <div className="bg-gradient-to-r from-[#2c4a66] to-[#2c4a66] rounded-3xl p-5 text-white shadow-md">
+      <div className="bg-gradient-to-r from-[#0e6b37] to-[#0e6b37] rounded-3xl p-5 text-white shadow-md">
         <p className="text-xs font-bold opacity-80">{saludo},</p>
         <h2 className="text-xl font-black">{(currentUser?.name || 'Jugador').split(' ')[0]} 👋</h2>
       </div>
 
-      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2" data-testid="club-lo-siguiente">
+      <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2" data-testid="club-lo-siguiente">
         <span className="font-black text-stone-900 text-xs block">⏭️ Lo siguiente</span>
         {siguiente ? (
-          <button onClick={() => onOpenMatch(siguiente.match.id)} className="w-full text-left bg-[#eef2f6] hover:bg-[#e4eaf1] transition rounded-xl p-3 flex items-center justify-between gap-2">
+          <button onClick={() => onOpenMatch(siguiente.match.id)} className="w-full text-left bg-[#f1f7f3] hover:bg-[#e1efe6] transition rounded-xl p-3 flex items-center justify-between gap-2">
             <span className="min-w-0">
-              <span className="font-black text-[#2c4a66] text-xs block truncate">
-                {siguiente.estado === 'EN JUEGO' && <span className="mr-1.5 px-1.5 py-0.5 rounded-full bg-[#fbeee6] text-[#6b3f29] text-[9px] font-black align-middle">EN JUEGO</span>}
+              <span className="font-black text-[#0e6b37] text-xs block truncate">
+                {siguiente.estado === 'EN JUEGO' && <span className="mr-1.5 px-1.5 py-0.5 rounded-full bg-[#fdf0e6] text-[#6b3f29] text-[9px] font-black align-middle">EN JUEGO</span>}
                 {fechaCompleta(siguiente.match.date, siguiente.match.fechaISO)}
               </span>
               <span className="text-[11px] text-stone-600 block truncate">{(siguiente.match.players || []).map(primerNombre).filter(Boolean).join(', ') || 'Sin jugadores apuntados'}</span>
               {proximos.length > 1 && <span className="text-[10px] text-stone-500 font-bold block">y {proximos.length - 1} {proximos.length - 1 === 1 ? 'partido más' : 'partidos más'}</span>}
             </span>
-            <span className="text-[#2c4a66] font-black shrink-0">→</span>
+            <span className="text-[#0e6b37] font-black shrink-0">→</span>
           </button>
         ) : (
-          <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-3 text-center space-y-1.5">
-            <span className="text-[11px] font-bold text-[#6b4d1c] block">No tienes ningún partido próximo</span>
-            <button onClick={() => onProponer()} className="text-[10px] font-black text-[#6b4d1c] underline">Proponer un partido</button>
+          <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-3 text-center space-y-1.5">
+            <span className="text-[11px] font-bold text-[#7a3412] block">No tienes ningún partido próximo</span>
+            <button onClick={() => onProponer()} className="text-[10px] font-black text-[#7a3412] underline">Proponer un partido</button>
           </div>
         )}
       </div>
 
       <div className="grid grid-cols-2 gap-2" data-testid="club-modulos">
-        <Casilla id="liga" icono="🏆" titulo="Clasificación" detalle={activas > 0 ? `${activas} ${activas === 1 ? 'competición activa' : 'competiciones activas'}` : 'Ligas y rankings'} destino="liga" />
-        <button data-testid="modulo-equipos" onClick={() => onNavigate('equipos')} className={`rounded-2xl p-3 text-left transition shadow-xs border ${equiposInfo.aviso ? 'bg-[#faf3e7] border-[#efd9a9] hover:bg-[#f7ecd7]' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
-          <span className="text-xl block mb-1">👥</span>
-          <span className="text-[12px] font-black text-stone-800 block">Equipos</span>
-          <span className={`text-[10px] font-semibold block mt-0.5 ${equiposInfo.aviso ? 'text-[#6b4d1c]' : 'text-stone-500'}`}>{equiposInfo.detalle}</span>
-        </button>
-        <button data-testid="modulo-rankings" onClick={() => onNavigate('rankings')} className={`rounded-2xl p-3 text-left transition shadow-xs border ${rankingsInfo.aviso ? 'bg-[#faf3e7] border-[#efd9a9] hover:bg-[#f7ecd7]' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
-          <span className="text-xl block mb-1">🏅</span>
-          <span className="text-[12px] font-black text-stone-800 block">Rankings</span>
-          <span data-testid="modulo-rankings-detalle" className={`text-[10px] font-semibold block mt-0.5 ${rankingsInfo.aviso ? 'text-[#6b4d1c]' : 'text-stone-500'}`}>{rankingsInfo.detalle}</span>
-        </button>
-        <Casilla id="partidos" icono="🎾" titulo="Partidos" detalle="Amistosos" destino="partidos" />
-        <Casilla id="pachanga" icono="🙌" titulo="Pachanga" detalle={convocatoriasAbiertas > 0 ? `${convocatoriasAbiertas} ${convocatoriasAbiertas === 1 ? 'propuesta abierta' : 'propuestas abiertas'}` : 'Propón un partido'} destino="pachanga" />
+        <Casilla id="partidos" icono="🎾" titulo="Mis partidos" detalle="Próximos y recientes" destino="partidos" />
+        <Casilla id="abiertos" icono="🟢" titulo="Partidos abiertos" detalle={abiertasOtras > 0 ? `${abiertasOtras} ${abiertasOtras === 1 ? 'abierto' : 'abiertos'} para ti` : 'Ninguno ahora mismo'} destino="abiertos" />
+        <Casilla id="pachanga" icono="🙌" titulo="Proponer partido" detalle={propiasAbiertas > 0 ? `${propiasAbiertas} ${propiasAbiertas === 1 ? 'propuesta tuya abierta' : 'propuestas tuyas abiertas'}` : 'Crea una propuesta'} destino="pachanga" />
         {torneosDisponible ? (
           <Casilla id="torneos" icono={<PadelRacketsIcon size="1.25em" />} titulo="Torneos" detalle={torneosInfo ? torneosInfo.detalle : (misTorneos > 0 ? `${misTorneos} ${misTorneos === 1 ? 'tuyo' : 'tuyos'}` : (puedeCrearTorneos ? 'Crea el primero' : 'Sin torneos'))} destino="torneos" />
         ) : (
-          <div data-testid="modulo-torneos-bloqueado" className="bg-stone-100 border border-stone-200 rounded-2xl p-3 opacity-80">
+          <div data-testid="modulo-torneos-bloqueado" className="bg-stone-100 border border-[#efd9cb] rounded-2xl p-3 opacity-80">
             <span className="text-xl block mb-1">🔒</span>
             <span className="text-[12px] font-black text-stone-500 block">Torneos</span>
             <span className="text-[10px] text-stone-500 font-semibold block mt-0.5">No activado para tu usuario</span>
           </div>
         )}
+        <TarjetaModulo id="equipos" icono="👥" titulo="Equipos" detalle={equiposInfo.detalle} cuenta={cuentasModulo.equipos || 0} resaltar={equiposInfo.aviso} onClick={() => onNavigate('equipos')} />
+        <TarjetaModulo id="rankings" icono="🏅" titulo="Rankings" detalle={rankingsInfo.detalle} cuenta={cuentasModulo.rankings || 0} resaltar={rankingsInfo.aviso} onClick={() => onNavigate('rankings')} />
       </div>
 
       {pendingAlerts.length > 0 && (
-        <button onClick={() => onNavigate('avisos')} className="w-full bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-2xl p-3 flex items-center justify-between gap-2" data-testid="club-pendiente">
+        <button onClick={() => onNavigate('avisos')} className="w-full bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-2xl p-3 flex items-center justify-between gap-2" data-testid="club-pendiente">
           <span className="text-xs font-bold">🔔 Pendiente de ti: {pendingAlerts.length} {pendingAlerts.length === 1 ? 'aviso' : 'avisos'}</span>
-          <span className="text-[#d9b97c]">→</span>
+          <span className="text-[#e0a070]">→</span>
         </button>
       )}
 
@@ -5361,7 +5986,7 @@ function InicioClub({ currentUser, matches, datosComp, pendingAlerts = [], convo
   );
 }
 
-function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, pendingAlerts, convocatoriasAbiertas = 0, onNavigate, onOpenMatch, onProponer, datosComp = null, eventosPendientes = [], onAbrirEvento = () => {}, miResumen = null }) {
+function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, pendingAlerts, convocatoriasAbiertas = 0, onNavigate, onOpenMatch, onProponer, datosComp = null, eventosPendientes = [], onAbrirEvento = () => {}, miResumen = null, cuentasModulo = {}, abiertasOtras = 0, propiasAbiertas = 0 }) {
   // NUEVO: "Estadísticas individuales" del Home — semanas sin jugar / sin ganar-perder / sin
   // cena, calculadas sobre Liga + Amistosos + Torneos (alcance "Todo", a petición de Marcos).
   const rachas = useMemo(
@@ -5422,27 +6047,34 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
     return 'Buenas noches';
   })();
 
+  const cenasPorConfirmar = resumen.partidosSemana.filter(({ match }) => (match.players || []).some(p => (p.id === currentUser?.id || normalizeName(p.name) === normalizeName(currentUser?.name || '')) && String(p.dinner || '').toUpperCase() === 'PENDIENTE')).length;
+  const nPartidos = resumen.partidosSemana.length;
+
   return (
-    <div className="space-y-3">
-      <div className="bg-gradient-to-r from-[#2c4a66] to-[#2c4a66] rounded-3xl p-5 text-white shadow-md">
-        <p className="text-xs font-bold opacity-80">{saludo},</p>
-        <h2 className="text-xl font-black">{(currentUser?.name || 'Jugador').split(' ')[0]} 👋</h2>
+    <div className="space-y-3" data-testid="inicio-grupo">
+      <div className="rounded-3xl p-5 text-white shadow-md flex items-center justify-between gap-3" style={{ background: 'linear-gradient(135deg,#0e6b37 0%,#14864a 60%,#c0431b 140%)' }}>
+        <div className="min-w-0">
+          <p className="text-xs font-bold opacity-80">{saludo},</p>
+          <h2 className="text-xl font-black truncate">{(currentUser?.name || 'Jugador').split(' ')[0]} 👋</h2>
+          <p className="text-[10px] font-bold opacity-80 uppercase tracking-wider mt-0.5">Pádel CTC</p>
+        </div>
+        <img data-testid="inicio-escudo" src={ESCUDO_GRUPO_SRC} alt="" className="w-14 h-14 rounded-2xl bg-white object-contain p-1 shrink-0 shadow" draggable={false} />
       </div>
 
-      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
+      <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="font-black text-stone-900 text-xs">🎾 Esta semana</span>
-          <button onClick={() => onNavigate('partidos')} className="text-[10px] font-bold text-[#2c4a66] hover:underline">Ver todo →</button>
+          <button onClick={() => onNavigate('partidos')} className="text-[10px] font-bold text-[#0e6b37] hover:underline">Ver todo →</button>
         </div>
 
         {resumen.partidosSemana.length === 0 ? (
           resumen.jugadosSemana.length > 0 ? (
             <div className="space-y-2">
-              <div className="bg-[#eef4f0] border border-[#c7ddc9] rounded-xl p-3 space-y-1">
-                <span className="text-[11px] font-black text-[#2f5d50] block">
+              <div className="bg-[#e6f2ea] border border-[#bcd9c6] rounded-xl p-3 space-y-1">
+                <span className="text-[11px] font-black text-[#0e6b37] block">
                   ✅ {resumen.jugadosSemana.length} {resumen.jugadosSemana.length === 1 ? 'partido jugado' : 'partidos jugados'} esta semana
                 </span>
-                <span className="text-[11px] font-semibold text-[#2f5d50] block">Sin más partidos planificados para el resto de la semana.</span>
+                <span className="text-[11px] font-semibold text-[#0e6b37] block">Sin más partidos planificados para el resto de la semana.</span>
               </div>
               {resumen.jugadosSemana.map(({ match, estado }) => (
                 <button
@@ -5464,9 +6096,9 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
                         <span className="font-bold text-stone-800 text-[11px] block truncate">{fechaCompleta(match.date, match.fechaISO)}</span>
                         {eq1.length > 0 && eq2.length > 0 ? (
                           <span className="text-[11px] text-stone-600 block">
-                            <span className={gana1 ? 'font-black text-[#2f5d50]' : ''}>{gana1 ? '🏆 ' : ''}{unir(eq1)}</span>
+                            <span className={gana1 ? 'font-black text-[#0e6b37]' : ''}>{gana1 ? '🏆 ' : ''}{unir(eq1)}</span>
                             {' vs '}
-                            <span className={gana2 ? 'font-black text-[#2f5d50]' : ''}>{gana2 ? '🏆 ' : ''}{unir(eq2)}</span>
+                            <span className={gana2 ? 'font-black text-[#0e6b37]' : ''}>{gana2 ? '🏆 ' : ''}{unir(eq2)}</span>
                           </span>
                         ) : jug.length > 0 ? (
                           <span className="text-[11px] text-stone-600 block">{jug.map(nombre).join(', ')}</span>
@@ -5478,18 +6110,18 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
                   <span className="text-stone-400 text-xs shrink-0">→</span>
                 </button>
               ))}
-              <button onClick={() => onNavigate('partidos')} className="text-[10px] font-black text-[#2c4a66] underline block mx-auto">Subir otro partido</button>
+              <button onClick={() => onNavigate('partidos')} className="text-[10px] font-black text-[#0e6b37] underline block mx-auto">Subir otro partido</button>
             </div>
           ) : (
-            <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-3 text-center space-y-1.5">
-              <span className="text-[11px] font-bold text-[#6b4d1c] block">Todavía no hay partido subido para esta semana</span>
-              <button onClick={() => onNavigate('partidos')} className="text-[10px] font-black text-[#6b4d1c] underline">Subir partido</button>
+            <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-3 text-center space-y-1.5">
+              <span className="text-[11px] font-bold text-[#7a3412] block">Todavía no hay partido subido para esta semana</span>
+              <button onClick={() => onNavigate('partidos')} className="text-[10px] font-black text-[#7a3412] underline">Subir partido</button>
             </div>
           )
         ) : (
           [
             resumen.jugadosSemana.length > 0 && (
-              <span key="jugados" className="text-[10px] font-bold text-[#2f5d50] block">
+              <span key="jugados" className="text-[10px] font-bold text-[#0e6b37] block">
                 ✅ {resumen.jugadosSemana.length} {resumen.jugadosSemana.length === 1 ? 'partido ya jugado' : 'partidos ya jugados'} esta semana
               </span>
             ),
@@ -5502,7 +6134,7 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
               <div className="min-w-0">
                 <span className="font-bold text-stone-800 text-[11px] block truncate">
                   {estado === 'EN JUEGO' && (
-                    <span className="inline-flex items-center gap-1 mr-1.5 px-1.5 py-0.5 rounded-full bg-[#fbeee6] text-[#6b3f29] text-[9px] font-black align-middle">
+                    <span className="inline-flex items-center gap-1 mr-1.5 px-1.5 py-0.5 rounded-full bg-[#fdf0e6] text-[#6b3f29] text-[9px] font-black align-middle">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#b5532a] animate-pulse" /> EN JUEGO
                     </span>
                   )}
@@ -5522,16 +6154,52 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
         )}
       </div>
 
+      {!EDICION_CLUB && eventosPendientes.length > 0 && (
+        <div data-testid="home-eventos" className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-3.5 space-y-2">
+          {eventosPendientes.slice(0, 2).map(ev => (
+            <button key={ev.id} onClick={() => onAbrirEvento(ev.id)} className="w-full text-left flex items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="text-xs font-black text-[#0e6b37] block truncate">📣 {ev.titulo}</span>
+                <span className="text-[11px] text-stone-600 font-semibold block">{etiquetaConvocatoria(ev)} · ¿Vas? Responde en un toque</span>
+              </span>
+              <span className="text-[#0e6b37] font-black">→</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+
+      <div className="grid grid-cols-2 gap-2.5" data-testid="grupo-modulos">
+        <TarjetaModulo id="partidos" icono="🎾" titulo="Partidos" detalle={nPartidos > 0 ? `${nPartidos} ${nPartidos === 1 ? 'esta semana' : 'esta semana'}` : (resumen.jugadosSemana.length > 0 ? 'Ya jugado esta semana' : 'Sube el de esta semana')} cuenta={cuentasModulo.partidos || 0} onClick={() => onNavigate('partidos')} />
+        <TarjetaModulo id="abiertos" icono="🟢" titulo="Partidos abiertos" detalle={abiertasOtras > 0 ? `${abiertasOtras} ${abiertasOtras === 1 ? 'abierto' : 'abiertos'} para ti` : 'Ninguno ahora mismo'} cuenta={cuentasModulo.abiertos || 0} onClick={() => onNavigate('abiertos')} />
+        <TarjetaModulo id="pachanga" icono="🙌" titulo="Proponer partido" detalle={propiasAbiertas > 0 ? `${propiasAbiertas} ${propiasAbiertas === 1 ? 'propuesta tuya abierta' : 'propuestas tuyas abiertas'}` : 'Crea una propuesta'} cuenta={cuentasModulo.pachanga || 0} onClick={() => onNavigate('pachanga')} />
+        <TarjetaModulo id="cenas" icono="🍻" titulo="Cena & Club" detalle={cenasPorConfirmar > 0 ? `${cenasPorConfirmar} por confirmar` : 'Confirma tu cena'} cuenta={cuentasModulo.cenas || 0} onClick={() => onNavigate('cenas')} />
+        <TarjetaModulo id="rankings" icono="🏆" titulo="Rankings" detalle="Clasificación y perfiles" cuenta={cuentasModulo.rankings || 0} onClick={() => onNavigate('rankings')} />
+        <TarjetaModulo id="bote" icono="💶" titulo="Bote" detalle="Lo que toca aportar" onClick={() => onNavigate('bote')} />
+        <TarjetaModulo id="torneos" icono={<PadelRacketsIcon size="1.25em" />} titulo="Torneos" ancha detalle={resumen.misTorneos.length > 0 ? `${resumen.misTorneos.length} ${resumen.misTorneos.length === 1 ? 'activo' : 'activos'}: ${resumen.misTorneos.slice(0, 2).map(t => t.name).join(', ')}${resumen.misTorneos.length > 2 ? '…' : ''}` : 'Organiza o apúntate'} cuenta={cuentasModulo.torneos || 0} onClick={() => onNavigate('torneos')} />
+      </div>
+
+      {pendingAlerts.length > 0 && (
+        <button
+          onClick={() => onNavigate('avisos')}
+          className="w-full bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-2xl p-3 flex items-center justify-between gap-2"
+          data-testid="grupo-pendiente"
+        >
+          <span className="text-xs font-bold">🔔 Pendiente de ti: {pendingAlerts.length} {pendingAlerts.length === 1 ? 'aviso' : 'avisos'}</span>
+          <span className="text-[#c0431b]">→</span>
+        </button>
+      )}
+
       {/* NUEVO: "Estadísticas individuales" — pensado para rellenar un Home que se veía un poco
           vacío, con 3 datos "de racha" sobre Liga + Amistosos + Torneos juntos (alcance "Todo").
           El hueco central es compartido: muestra "sin ganar" si tu último resultado fue una
           derrota (para animarte) o "sin perder" si fue una victoria (para presumir de racha) —
           nunca los dos a la vez. */}
       {!EDICION_CLUB && rachas && rachas.tieneHistorial && (
-        <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
+        <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5">
           <span className="font-black text-stone-900 text-xs block">📊 Estadísticas individuales</span>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+            <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5">
               <span className="text-lg font-black text-stone-800 block">{rachas.semanasSinJugar}</span>
               <span className="text-[9px] font-bold text-stone-500 uppercase leading-tight block">
                 {rachas.semanasSinJugar === 1 ? 'Semana sin jugar' : 'Semanas sin jugar'}
@@ -5539,20 +6207,20 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
             </div>
 
             {rachas.ultimoResultado === 'derrota' ? (
-              <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2.5">
-                <span className="text-lg font-black text-[#6b4d1c] block">
+              <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2.5">
+                <span className="text-lg font-black text-[#7a3412] block">
                   {rachas.semanasSinGanar === null ? '–' : rachas.semanasSinGanar}
                 </span>
-                <span className="text-[9px] font-bold text-[#6b4d1c] uppercase leading-tight block">
+                <span className="text-[9px] font-bold text-[#7a3412] uppercase leading-tight block">
                   {rachas.semanasSinGanar === 1 ? 'Semana sin ganar' : 'Semanas sin ganar'}
                 </span>
               </div>
             ) : (
-              <div className="bg-[#eef4f0] border border-[#c7ddc9] rounded-xl p-2.5">
-                <span className="text-lg font-black text-[#2f5d50] block">
+              <div className="bg-[#e6f2ea] border border-[#bcd9c6] rounded-xl p-2.5">
+                <span className="text-lg font-black text-[#0e6b37] block">
                   {rachas.semanasSinPerder === null ? '–' : rachas.semanasSinPerder}
                 </span>
-                <span className="text-[9px] font-bold text-[#2f5d50] uppercase leading-tight block">
+                <span className="text-[9px] font-bold text-[#0e6b37] uppercase leading-tight block">
                   {rachas.semanasSinPerder === 1 ? 'Semana sin perder' : 'Semanas sin perder'}
                 </span>
               </div>
@@ -5570,76 +6238,6 @@ function HomeScreen({ currentUser, matches, activeTournaments, allDinnerGuests, 
         </div>
       )}
 
-      {!EDICION_CLUB && resumen.misTorneos.length > 0 && (
-        <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-black text-stone-900 text-xs flex items-center gap-1"><PadelRacketsIcon /> Tus torneos activos</span>
-            <button onClick={() => onNavigate('torneos')} className="text-[10px] font-bold text-[#2c4a66] hover:underline">Ver todo →</button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {resumen.misTorneos.map(t => (
-              <span key={t.id} className="bg-[#eef2f6] text-[#2c4a66] text-[10px] font-bold px-2 py-1 rounded-full">{t.name}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!EDICION_CLUB && eventosPendientes.length > 0 && (
-        <div data-testid="home-eventos" className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-3.5 space-y-2">
-          {eventosPendientes.slice(0, 2).map(ev => (
-            <button key={ev.id} onClick={() => onAbrirEvento(ev.id)} className="w-full text-left flex items-center justify-between gap-2">
-              <span className="min-w-0">
-                <span className="text-xs font-black text-[#2c4a66] block truncate">📣 {ev.titulo}</span>
-                <span className="text-[11px] text-stone-600 font-semibold block">{etiquetaConvocatoria(ev)} · ¿Vas? Responde en un toque</span>
-              </span>
-              <span className="text-[#2c4a66] font-black">→</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-
-      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="font-black text-stone-900 text-xs">🙌 Pachanga</span>
-          <button onClick={() => onNavigate('pachanga')} className="text-[10px] font-bold text-[#2c4a66] hover:underline">Ver propuestas →</button>
-        </div>
-        <span className="text-[11px] text-stone-600 font-medium block">
-          {convocatoriasAbiertas > 0
-            ? `Hay ${convocatoriasAbiertas} ${convocatoriasAbiertas === 1 ? 'propuesta de partido abierta' : 'propuestas de partido abiertas'}.`
-            : '¿Te falta gente para un partido? Propónlo y avisamos al resto.'}
-        </span>
-        <button onClick={() => onProponer()} className="w-full bg-[#2c4a66] text-white font-bold text-[11px] rounded-xl py-2">🙌 Proponer un partido</button>
-      </div>
-
-      {pendingAlerts.length > 0 && (
-        <button
-          onClick={() => onNavigate('avisos')}
-          className="w-full bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-2xl p-3 flex items-center justify-between gap-2"
-        >
-          <span className="text-xs font-bold">🔔 Tienes {pendingAlerts.length} {pendingAlerts.length === 1 ? 'aviso pendiente' : 'avisos pendientes'}</span>
-          <span className="text-[#d9b97c]">→</span>
-        </button>
-      )}
-
-      {!EDICION_CLUB && <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => onNavigate('cenas')} className="bg-white border border-stone-200 rounded-2xl p-3 text-center hover:bg-stone-50 transition">
-          <span className="text-xl block mb-0.5">🍻</span>
-          <span className="text-[11px] font-bold text-stone-700">Cena & Club</span>
-        </button>
-        <button onClick={() => onNavigate('rankings')} className="bg-white border border-stone-200 rounded-2xl p-3 text-center hover:bg-stone-50 transition">
-          <span className="text-xl block mb-0.5">🏆</span>
-          <span className="text-[11px] font-bold text-stone-700">Rankings</span>
-        </button>
-        <button onClick={() => onNavigate('bote')} className="bg-white border border-stone-200 rounded-2xl p-3 text-center hover:bg-stone-50 transition">
-          <span className="text-xl block mb-0.5">💶</span>
-          <span className="text-[11px] font-bold text-stone-700">Bote</span>
-        </button>
-        <button onClick={() => onNavigate('torneos')} className="bg-white border border-stone-200 rounded-2xl p-3 text-center hover:bg-stone-50 transition">
-          <span className="text-xl block mb-0.5"><PadelRacketsIcon size="1.25em" /></span>
-          <span className="text-[11px] font-bold text-stone-700">Torneos</span>
-        </button>
-      </div>}
     </div>
   );
 }
@@ -5666,18 +6264,17 @@ function TarjetaClubInicio({ currentUser, matches, datosComp, onNavigate, esGest
   const disputas = datosComp && esGestor ? disputasPendientesComp(datosComp).length : 0;
   const activas = datosComp ? (datosComp.competiciones || []).filter(c => c.estado === 'ACTIVA').length : 0;
   return (
-    <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5" data-testid="tarjeta-club">
+    <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5" data-testid="tarjeta-club">
       <div className="flex items-center justify-between">
         <span className="font-black text-stone-900 text-xs">📊 Mis partidos</span>
-        <button onClick={() => onNavigate('liga')} className="text-[10px] font-bold text-[#2c4a66] hover:underline">🏆 Clasificación →</button>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5"><span className="text-lg font-black text-stone-800 block" data-testid="club-pj">{r.pj}</span><span className="text-[9px] font-bold text-stone-500 uppercase">Jugados</span></div>
+        <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5"><span className="text-lg font-black text-stone-800 block" data-testid="club-pj">{r.pj}</span><span className="text-[9px] font-bold text-stone-500 uppercase">Jugados</span></div>
         <div className="bg-[#eef4f0] border border-[#c7ddc9] rounded-xl p-2.5"><span className="text-lg font-black text-[#2f5d50] block" data-testid="club-pg">{r.pg}</span><span className="text-[9px] font-bold text-[#2f5d50] uppercase">Ganados</span></div>
         <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2.5"><span className="text-lg font-black text-[#6b3f29] block" data-testid="club-pp">{r.pp}</span><span className="text-[9px] font-bold text-[#6b3f29] uppercase">Perdidos</span></div>
       </div>
       {(porConfirmar > 0 || disputas > 0) && (
-        <button onClick={() => onNavigate('liga')} className="w-full bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2.5 text-left text-[11px] font-bold">
+        <button onClick={() => onNavigate('liga')} className="w-full bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-xl p-2.5 text-left text-[11px] font-bold">
           {porConfirmar > 0 && <span className="block">⏳ {porConfirmar === 1 ? '1 resultado por confirmar' : `${porConfirmar} resultados por confirmar`}</span>}
           {disputas > 0 && <span className="block">⚖️ {disputas === 1 ? '1 impugnación por resolver' : `${disputas} impugnaciones por resolver`}</span>}
         </button>
@@ -5715,6 +6312,11 @@ function convocatoriaVisiblePara(c, user) {
   if (c.creadorId === user.id) return true;
   if ((c.destinatarios || []).length) return c.destinatarios.includes(user.id);
   return String(c.grupo || '').toLowerCase() === String(user.group || '').toLowerCase();
+}
+
+// «Proponer partido» (pestaña 'pachanga') es donde están tus propias propuestas; «Partidos abiertos» ('abiertos'), las de los demás.
+function pestanaConvocatoria(c, usuario) {
+  return c && usuario && c.creadorId !== usuario.id ? 'abiertos' : 'pachanga';
 }
 
 function respuestaDe(c, userId) {
@@ -5924,7 +6526,7 @@ function partidosPendientesDeValorar({ matches, yo, players, misValoraciones, om
 
 const OPCIONES_GUSTO = [
   { key: 'ME_GUSTO', emoji: '👍', texto: 'Me gustó', activo: 'bg-[#2f5d50] text-white border-[#2f5d50]' },
-  { key: 'NORMAL', emoji: '😐', texto: 'Normal', activo: 'bg-[#2c4a66] text-white border-[#2c4a66]' },
+  { key: 'NORMAL', emoji: '😐', texto: 'Normal', activo: 'bg-[#0e6b37] text-white border-[#0e6b37]' },
   { key: 'NO_ME_GUSTO', emoji: '👎', texto: 'No me gustó', activo: 'bg-[#6b3f29] text-white border-[#6b3f29]' }
 ];
 const OPCIONES_IGUALDAD = [
@@ -5989,7 +6591,7 @@ function ValoracionPartidoModal({ partido, yo, players = [], onGuardar, onOmitir
                     type="button"
                     data-testid={`val-${p.id}-${o.key}`}
                     onClick={() => { setVals(prev => (prev[p.id] === o.key ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== p.id)) : { ...prev, [p.id]: o.key })); setError(''); }}
-                    className={`py-1.5 rounded-lg text-[10px] font-black border transition ${v === o.key ? o.activo : 'bg-white text-stone-600 border-stone-200'}`}
+                    className={`py-1.5 rounded-lg text-[10px] font-black border transition ${v === o.key ? o.activo : 'bg-white text-stone-600 border-[#efd9cb]'}`}
                   >
                     <span className="block text-sm leading-none mb-0.5">{o.emoji}</span>{o.texto}
                   </button>
@@ -6014,7 +6616,7 @@ function ValoracionPartidoModal({ partido, yo, players = [], onGuardar, onOmitir
                 type="button"
                 data-testid={`igualdad-${o.key}`}
                 onClick={() => { setIgualdad(prev => (prev === o.key ? '' : o.key)); setError(''); }}
-                className={`py-1.5 rounded-lg text-[10px] font-black border transition ${igualdad === o.key ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-white text-stone-600 border-stone-200'}`}
+                className={`py-1.5 rounded-lg text-[10px] font-black border transition ${igualdad === o.key ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}
               >
                 <span className="block text-sm leading-none mb-0.5">{o.emoji}</span>{o.texto}
               </button>
@@ -6024,8 +6626,8 @@ function ValoracionPartidoModal({ partido, yo, players = [], onGuardar, onOmitir
 
         {error && <p data-testid="val-error" className="text-[11px] font-bold text-[#6b3f29]">⚠️ {error}</p>}
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" data-testid="val-omitir" onClick={() => onOmitir(partido.id)} disabled={enviando} className="py-2 bg-white border border-stone-200 text-stone-600 font-bold text-xs rounded-xl disabled:opacity-50">Ahora no</button>
-          <button type="button" data-testid="val-guardar" onClick={guardar} disabled={enviando || !hayAlgo} className="py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl disabled:opacity-40">{enviando ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" data-testid="val-omitir" onClick={() => onOmitir(partido.id)} disabled={enviando} className="py-2 bg-white border border-[#efd9cb] text-stone-600 font-bold text-xs rounded-xl disabled:opacity-50">Ahora no</button>
+          <button type="button" data-testid="val-guardar" onClick={guardar} disabled={enviando || !hayAlgo} className="py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl disabled:opacity-40">{enviando ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>
     </div>
@@ -6037,7 +6639,7 @@ function RecomendacionesCard({ recomendaciones, onProponer, max = 6 }) {
   const lista = (recomendaciones && recomendaciones.lista) || [];
   const top = lista.slice(0, max);
   return (
-    <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2" data-testid="recomendaciones">
+    <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2" data-testid="recomendaciones">
       <div>
         <h3 className="text-sm font-black text-stone-900">🎯 Rivales recomendados</h3>
         <p className="text-[10px] text-stone-500 mt-0.5">Por nivel parecido y por cómo valoras a la gente tras cada partido. Solo lo ves tú.</p>
@@ -6054,7 +6656,7 @@ function RecomendacionesCard({ recomendaciones, onProponer, max = 6 }) {
               <span className="text-[12px] font-black text-stone-800 block truncate">{r.name}</span>
               <div className="flex flex-wrap gap-1 mt-0.5">
                 {(r.razones.length ? r.razones : ['Nivel parecido']).slice(0, 3).map((t, i) => (
-                  <span key={i} className="text-[9px] font-bold bg-[#eef2f6] text-[#2c4a66] px-1.5 py-0.5 rounded-full">{t}</span>
+                  <span key={i} className="text-[9px] font-bold bg-[#f1f7f3] text-[#0e6b37] px-1.5 py-0.5 rounded-full">{t}</span>
                 ))}
               </div>
             </div>
@@ -6063,7 +6665,7 @@ function RecomendacionesCard({ recomendaciones, onProponer, max = 6 }) {
             type="button"
             data-testid={`rec-proponer-${r.id}`}
             onClick={() => onProponer({ dia: '', hora: '', jugadores: [{ id: r.id, name: r.name }] })}
-            className="shrink-0 px-2.5 py-1 rounded-lg bg-[#2c4a66] text-white text-[11px] font-black"
+            className="shrink-0 px-2.5 py-1 rounded-lg bg-[#0e6b37] text-white text-[11px] font-black"
           >
             Proponer
           </button>
@@ -6095,7 +6697,7 @@ function SelectorJugadores({ candidatos, seleccion, onChange, marca = '🚫 ', c
               key={p.id}
               type="button"
               onClick={() => onChange(marcado ? seleccion.filter(x => x !== p.id) : [...seleccion, p.id])}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? claseMarcado : 'bg-white text-stone-600 border-stone-200'}`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? claseMarcado : 'bg-white text-stone-600 border-[#efd9cb]'}`}
             >
               {marcado ? marca : ''}{p.name}
             </button>
@@ -6175,14 +6777,14 @@ function FiltrosAvisosCard({ currentUser, players, filtros, apiUrl, onSaved }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-4" data-testid="filtros-avisos">
+    <div className="bg-white rounded-2xl p-4 border border-[#efd9cb] shadow-xs space-y-4" data-testid="filtros-avisos">
       <div>
         <h3 className="text-sm font-black text-stone-900">🎚️ Filtros de propuestas de partido</h3>
         <p className="text-[11px] text-stone-500 mt-0.5">Nadie sabe qué has marcado: quien queda fuera simplemente no ve la propuesta ni recibe avisos.</p>
       </div>
 
       <div className="space-y-2.5">
-        <p className="text-[11px] font-black uppercase text-[#2c4a66]">Cuando yo organizo</p>
+        <p className="text-[11px] font-black uppercase text-[#0e6b37]">Cuando yo organizo</p>
         <p className="text-[10px] text-stone-500">Se precargan en cada propuesta nueva y puedes cambiarlos en esa propuesta.</p>
         <div>
           <span className="text-[10px] font-black uppercase text-stone-500">Nunca avisar a{orgExcluidos.length > 0 ? ` (${orgExcluidos.length})` : ''}</span>
@@ -6199,7 +6801,7 @@ function FiltrosAvisosCard({ currentUser, players, filtros, apiUrl, onSaved }) {
       </div>
 
       <div className="space-y-2.5 pt-3 border-t border-stone-100">
-        <p className="text-[11px] font-black uppercase text-[#2c4a66]">Cuando me proponen partidos</p>
+        <p className="text-[11px] font-black uppercase text-[#0e6b37]">Cuando me proponen partidos</p>
         <p className="text-[10px] text-stone-500">Se aplican siempre: no verás ni recibirás aviso de sus propuestas.</p>
         <div>
           <span className="text-[10px] font-black uppercase text-stone-500">Silenciar a{recSilenciados.length > 0 ? ` (${recSilenciados.length})` : ''}</span>
@@ -6216,7 +6818,7 @@ function FiltrosAvisosCard({ currentUser, players, filtros, apiUrl, onSaved }) {
         data-testid="filtros-guardar"
         onClick={guardar}
         disabled={guardando || !sucio}
-        className="w-full py-2 bg-[#2c4a66] text-white rounded-xl text-xs font-bold shadow-xs disabled:opacity-40"
+        className="w-full py-2 bg-[#0e6b37] text-white rounded-xl text-xs font-bold shadow-xs disabled:opacity-40"
       >
         {guardando ? 'Guardando…' : 'Guardar filtros'}
       </button>
@@ -6228,6 +6830,127 @@ function FiltrosAvisosCard({ currentUser, players, filtros, apiUrl, onSaved }) {
 
 // "partido" (opcional): si se abre desde un partido ya creado, la propuesta ofrece plazas de ESE partido
 // (día, hora y sitio son los suyos). Forma: { id, dia:'AAAA-MM-DD', hora:'HH:MM', lugar, url, jugadores:[{id,name}] }.
+// ============================================================
+// GÉNERO Y CATEGORÍAS (solo club). Cada persona es Hombre («H») o Mujer («M»); las propuestas, equipos,
+// rankings y torneos pueden ser Abierta (''), Masculina, Femenina o Mixta. El servidor es quien valida;
+// aquí solo se ofrecen los selectores, se filtran las listas y se pide confirmación cuando el gestor
+// puede saltarse una norma (codigo GENERO_FORZABLE → se repite la llamada con forzar:true).
+// ============================================================
+const CATEGORIAS_GENERO = [
+  { k: '', etiqueta: 'Abierta', corta: 'Abierta', icono: '⚪' },
+  { k: 'MASCULINO', etiqueta: 'Masculina', corta: 'Masc.', icono: '♂️' },
+  { k: 'FEMENINO', etiqueta: 'Femenina', corta: 'Fem.', icono: '♀️' },
+  { k: 'MIXTO', etiqueta: 'Mixta', corta: 'Mixta', icono: '⚧️' },
+];
+
+function categoriaGeneroDe(valor) {
+  const v = String(valor || '').trim().toUpperCase();
+  if (v === 'MASCULINO' || v === 'MASCULINA') return 'MASCULINO';
+  if (v === 'FEMENINO' || v === 'FEMENINA') return 'FEMENINO';
+  if (v === 'MIXTO' || v === 'MIXTA') return 'MIXTO';
+  return '';
+}
+
+function etiquetaCategoriaGenero(valor) {
+  const c = CATEGORIAS_GENERO.find(x => x.k === categoriaGeneroDe(valor));
+  return c ? c.etiqueta : 'Abierta';
+}
+
+// ¿Esta persona (género 'H' | 'M' | '') puede entrar en esa categoría? (la comprobación definitiva la hace el servidor)
+function encajaEnCategoriaGenero(categoria, genero) {
+  const c = categoriaGeneroDe(categoria);
+  if (!c) return true;
+  if (c === 'MASCULINO') return genero === 'H';
+  if (c === 'FEMENINO') return genero === 'M';
+  return genero === 'H' || genero === 'M';
+}
+
+// Filtra una lista de jugadores a quienes encajan en la categoría. Fuera del club no hace nada.
+function filtrarPorCategoriaGenero(lista, categoria) {
+  if (!EDICION_CLUB || !categoriaGeneroDe(categoria)) return lista;
+  return (lista || []).filter(p => encajaEnCategoriaGenero(categoria, p && p.genero));
+}
+
+function InsigniaCategoriaGenero({ genero, className = '', testid }) {
+  if (!EDICION_CLUB) return null;
+  const c = categoriaGeneroDe(genero);
+  if (!c) return null;
+  const color = c === 'MASCULINO' ? 'bg-[#e6eef7] text-[#1f4f82] border-[#bcd0e6]' : (c === 'FEMENINO' ? 'bg-[#fbe9ef] text-[#8f2a52] border-[#efc3d3]' : 'bg-[#efe9f8] text-[#5b3a8c] border-[#d4c6ea]');
+  const e = CATEGORIAS_GENERO.find(x => x.k === c);
+  return <span data-testid={testid} className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-black ${color} ${className}`}>{e.icono} {e.etiqueta}</span>;
+}
+
+// Selector de categoría: Abierta / Masculina / Femenina / Mixta.
+function SelectorCategoriaGenero({ value, onChange, testid = 'cat-genero', etiqueta = 'Categoría', ayuda = '' }) {
+  if (!EDICION_CLUB) return null;
+  const actual = categoriaGeneroDe(value);
+  return (
+    <div className="block">
+      {etiqueta && <span className="text-[10px] font-black uppercase text-stone-500">{etiqueta}</span>}
+      <div className="grid grid-cols-4 gap-1 mt-1" role="radiogroup" aria-label={etiqueta || 'Categoría'}>
+        {CATEGORIAS_GENERO.map(c => (
+          <button
+            key={c.k || 'abierta'} type="button" role="radio" aria-checked={actual === c.k}
+            data-testid={`${testid}-${c.k ? c.k.toLowerCase() : 'abierta'}`}
+            onClick={() => onChange(c.k)}
+            className={`py-1.5 rounded-lg text-[11px] font-black border transition ${actual === c.k ? 'bg-[#005123] text-white border-[#005123]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}
+          >{c.icono} {c.corta}</button>
+        ))}
+      </div>
+      {ayuda && <span className="text-[10px] text-stone-500 block mt-1">{ayuda}</span>}
+    </div>
+  );
+}
+
+// Si el servidor avisa de que algo no encaja pero el gestor puede saltárselo, se pregunta y se repite con forzar:true.
+// «llamar» recibe (forzar:boolean) y devuelve la respuesta del servidor ({ok, error, codigo…}).
+async function conAvisoGenero(llamar) {
+  let r = await llamar(false);
+  if (r && r.ok === false && r.codigo === 'GENERO_FORZABLE' && typeof window !== 'undefined') {
+    const msg = `${r.error || 'Esto no encaja con la categoría.'}\n\nComo gestor puedes saltártelo. ¿Hacerlo igualmente?`;
+    if (window.confirm(msg)) r = await llamar(true);
+  }
+  return r;
+}
+
+// Pantalla obligatoria para quien todavía no ha indicado si es hombre o mujer (solo club).
+function PantallaGenero({ nombre, onGuardar, onSalir, puedeOmitir = false, onOmitir }) {
+  const [elegido, setElegido] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const guardar = async () => {
+    if (!elegido || guardando) return;
+    setGuardando(true); setError('');
+    const r = await onGuardar(elegido);
+    setGuardando(false);
+    if (!r || !r.ok) setError((r && r.error) || 'No se ha podido guardar. Inténtalo de nuevo.');
+  };
+  return (
+    <div className="min-h-screen bg-[#f5f2ea] text-stone-900 flex flex-col justify-center items-center p-4 text-center" data-testid="pantalla-genero">
+      <div className="max-w-xs w-full bg-white rounded-3xl p-6 border border-[#efd9cb] shadow-xl space-y-4">
+        <span className="text-4xl block">🎾</span>
+        <div>
+          <h2 className="text-lg font-black">{nombre ? `Hola, ${String(nombre).split(' ')[0]}` : 'Hola'}</h2>
+          <p className="text-xs text-stone-600 mt-1">Una cosa antes de seguir: necesitamos saber si eres hombre o mujer. Se usa para que los equipos, rankings, torneos y partidos masculinos, femeninos o mixtos te lleguen bien.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Género">
+          {[{ k: 'H', l: 'Hombre', e: '♂️' }, { k: 'M', l: 'Mujer', e: '♀️' }].map(o => (
+            <button key={o.k} type="button" role="radio" aria-checked={elegido === o.k} data-testid={`genero-${o.k}`} onClick={() => { setElegido(o.k); setError(''); }}
+              className={`py-3 rounded-2xl text-sm font-black border-2 transition ${elegido === o.k ? 'bg-[#005123] text-white border-[#005123]' : 'bg-white text-stone-700 border-[#efd9cb]'}`}>
+              <span className="block text-xl">{o.e}</span>{o.l}
+            </button>
+          ))}
+        </div>
+        <p className="text-[10px] text-stone-500">Una vez indicado solo lo puede corregir el gestor del club.</p>
+        {error && <p className="text-[11px] font-bold text-red-600" data-testid="genero-error">{error}</p>}
+        <button type="button" data-testid="genero-guardar" disabled={!elegido || guardando} onClick={guardar} className="w-full py-2.5 bg-[#005123] text-white rounded-xl text-xs font-bold shadow disabled:opacity-40">{guardando ? 'Guardando…' : 'Continuar'}</button>
+        {puedeOmitir && <button type="button" data-testid="genero-omitir" onClick={onOmitir} className="w-full py-2 text-[11px] font-bold text-stone-500 underline">Ahora no (gestor)</button>}
+        <button type="button" onClick={onSalir} className="w-full py-2 bg-stone-100 text-stone-600 rounded-xl text-xs font-bold">Salir</button>
+      </div>
+    </div>
+  );
+}
+
 function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [], fechaInicial = '', horaInicial = '', players = [], currentUser = null, partido = null, filtrosOrg = null, recomendados = [] }) {
   const dirigida = destinatarios.length > 0;
   const deUnPartido = Boolean(partido && partido.id);
@@ -6245,11 +6968,13 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
   const [pista, setPista] = useState(false);
   const [link, setLink] = useState('');
   const [nota, setNota] = useState('');
+  const [categoria, setCategoria] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      setCategoria('');
       setPlazas(dirigida ? Math.min(3, Math.max(1, destinatarios.length)) : 1);
       setFecha(deUnPartido ? partido.dia : (fechaInicial || '')); setHora(deUnPartido ? partido.hora : (horaInicial || '21:00'));
       setLugar(deUnPartido ? (partido.lugar || '') : '');
@@ -6294,6 +7019,7 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
         destinatarios: dirigida ? destinatarios.map(d => d.id) : (usarCirculo ? circulo : []),
         vetados: dirigida ? [] : vetados,
         ...(dirigida ? {} : { nivelMin: textoANivel(nivelMin), nivelMax: textoANivel(nivelMax) }),
+        ...(EDICION_CLUB && !deUnPartido && categoria ? { genero: categoria } : {}),
         ...(deUnPartido ? { partidoId: partido.id, retirados } : {})
       });
     } finally {
@@ -6310,14 +7036,14 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
         </h3>
 
         {dirigida && (
-          <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5 text-[11px] font-bold text-[#2c4a66]">
+          <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2.5 text-[11px] font-bold text-[#0e6b37]">
             Para: {destinatarios.map(d => d.name).join(', ')}. Solo les llegará a ellos.
           </div>
         )}
 
         {deUnPartido ? (
           <>
-            <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5 text-[11px] font-bold text-[#2c4a66] space-y-0.5">
+            <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2.5 text-[11px] font-bold text-[#0e6b37] space-y-0.5">
               <span className="block">📅 {etiquetaFechaDia(fecha)} · {hora}</span>
               {lugar && <span className="block">📍 {lugar}</span>}
               <span className="block font-semibold text-stone-600">Avisamos a quien no tenga partido ese día. Quien pueda te lo dice, tú confirmas a quién y entra directamente en este partido.</span>
@@ -6332,14 +7058,14 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
                       key={j.id}
                       type="button"
                       onClick={() => { setRetirados(prev => prev.includes(j.id) ? prev.filter(x => x !== j.id) : [...prev, j.id]); setError(''); }}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-white text-stone-600 border-stone-200'}`}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}
                     >
                       {marcado ? '✗ ' : ''}{j.name}{currentUser && j.id === currentUser.id ? ' (tú)' : ''}
                     </button>
                   );
                 })}
               </div>
-              <span className="text-[11px] font-black text-[#2c4a66] block mt-1.5">
+              <span className="text-[11px] font-black text-[#0e6b37] block mt-1.5">
                 {plazasPartido > 0 ? `Buscas ${plazasPartido} ${plazasPartido === 1 ? 'jugador' : 'jugadores'}.` : 'Marca a quien no va a poder jugar.'}
               </span>
             </div>
@@ -6361,7 +7087,7 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
               <span className="text-[10px] font-black uppercase text-stone-500">¿Cuántos jugadores buscas?</span>
               <div className="grid grid-cols-3 gap-1.5 mt-1">
                 {[1, 2, 3].map(n => (
-                  <button key={n} type="button" onClick={() => setPlazas(n)} className={`py-1.5 rounded-lg text-xs font-black border transition ${plazas === n ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-white text-stone-600 border-stone-200'}`}>{n}</button>
+                  <button key={n} type="button" onClick={() => setPlazas(n)} className={`py-1.5 rounded-lg text-xs font-black border transition ${plazas === n ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}>{n}</button>
                 ))}
               </div>
             </label>
@@ -6378,6 +7104,14 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
                 autoComplete="off"
               />
             </label>
+
+            {EDICION_CLUB && (
+              <SelectorCategoriaGenero
+                value={categoria} onChange={c => { setCategoria(c); setError(''); }} testid="conv-cat"
+                etiqueta="¿Para quién es?"
+                ayuda={categoria === 'MASCULINO' ? 'Solo la verán hombres.' : categoria === 'FEMENINO' ? 'Solo la verán mujeres.' : categoria === 'MIXTO' ? 'La verán todos; al confirmar jugadores se vigila que haya equilibrio de hombres y mujeres.' : 'La verá todo el mundo.'}
+              />
+            )}
 
             <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
               <input type="checkbox" checked={pista} onChange={e => setPista(e.target.checked)} className="w-4 h-4" />
@@ -6436,7 +7170,7 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
                       key={p.id}
                       type="button"
                       onClick={() => setVetados(prev => prev.includes(p.id) ? prev.filter(x => x !== p.id) : [...prev, p.id])}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-white text-stone-600 border-stone-200'}`}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${marcado ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}
                     >
                       {marcado ? '🚫 ' : ''}{p.name}
                     </button>
@@ -6503,7 +7237,7 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
 
         <div className="flex gap-2">
           <button type="button" onClick={onClose} disabled={enviando} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">Cancelar</button>
-          <button type="submit" disabled={enviando} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Proponer'}</button>
+          <button type="submit" disabled={enviando} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Proponer'}</button>
         </div>
       </form>
     </div>
@@ -6584,7 +7318,7 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleGuardar} className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
+      <form onSubmit={handleGuardar} className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5">
         <span className="font-black text-stone-900 text-xs block">🕒 Marca cuándo estás libre</span>
         <div className="grid grid-cols-3 gap-1.5">
           <label className="block col-span-3 sm:col-span-1">
@@ -6602,7 +7336,7 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
         </div>
         <input type="text" maxLength={200} value={nota} onChange={e => setNota(e.target.value)} placeholder="Nota (opcional): sitios, nivel…" className="w-full border rounded-lg p-1.5 text-xs font-semibold" />
         {error && <div className="bg-[#f6ede6] border border-[#ead3bf] text-[#6b3f29] text-[11px] font-bold rounded-xl p-2">⚠️ {error}</div>}
-        <button type="submit" disabled={enviando} className="w-full py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Guardando…' : 'Publicar mi disponibilidad'}</button>
+        <button type="submit" disabled={enviando} className="w-full py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Guardando…' : 'Publicar mi disponibilidad'}</button>
 
         {mias.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -6616,21 +7350,21 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
         )}
       </form>
 
-      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-3">
+      <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-3">
         <div>
           <span className="font-black text-stone-900 text-xs block">🙋 Quién está disponible</span>
           <span className="text-[11px] text-stone-500 block">Marca a quien quieras y propónle un partido: solo les llegará a ellos.</span>
         </div>
 
         {porDia.length === 0 ? (
-          <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-3 text-center text-[11px] font-bold text-[#6b4d1c]">
+          <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-3 text-center text-[11px] font-bold text-[#7a3412]">
             Nadie ha publicado todavía una franja libre.
           </div>
         ) : porDia.map(g => {
           const elegidosAqui = seleccion.dia === g.dia ? g.lista.filter(d => seleccion.ids.includes(d.idJugador)) : [];
           return (
             <div key={g.dia} className="space-y-1.5">
-              <span className="text-[11px] font-black text-[#2c4a66] block">{etiquetaFechaDia(g.dia)}</span>
+              <span className="text-[11px] font-black text-[#0e6b37] block">{etiquetaFechaDia(g.dia)}</span>
               {g.lista.map(d => {
                 const marcado = seleccion.dia === g.dia && seleccion.ids.includes(d.idJugador);
                 const ocupado = tienePartidoEseDia(matches, { id: d.idJugador, name: d.nombre }, d.dia);
@@ -6639,9 +7373,9 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
                     key={d.id}
                     type="button"
                     onClick={() => alternar(d)}
-                    className={`w-full text-left rounded-xl p-2.5 flex items-center gap-2.5 border transition ${marcado ? 'bg-[#eef2f6] border-[#9fb4c7]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}
+                    className={`w-full text-left rounded-xl p-2.5 flex items-center gap-2.5 border transition ${marcado ? 'bg-[#f1f7f3] border-[#8cc3a0]' : 'bg-stone-50 border-transparent hover:bg-stone-100'}`}
                   >
-                    <span className={`w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-black shrink-0 ${marcado ? 'bg-[#2c4a66] border-[#2c4a66] text-white' : 'border-stone-300 text-transparent'}`}>✓</span>
+                    <span className={`w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-black shrink-0 ${marcado ? 'bg-[#0e6b37] border-[#0e6b37] text-white' : 'border-stone-300 text-transparent'}`}>✓</span>
                     <UserAvatar name={d.nombre} photo={fotoDe(d.idJugador)} size="xs" />
                     <span className="min-w-0 flex-1">
                       <span className="font-bold text-stone-800 text-[12px] block truncate">{d.nombre}</span>
@@ -6653,7 +7387,7 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
                 );
               })}
               {elegidosAqui.length > 0 && (
-                <button type="button" onClick={() => contactar(g)} className="w-full py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl shadow-xs">
+                <button type="button" onClick={() => contactar(g)} className="w-full py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs">
                   💌 Proponer partido a {elegidosAqui.map(d => d.nombre.split(' ')[0]).join(', ')}
                 </button>
               )}
@@ -6665,19 +7399,21 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
   );
 }
 
-function PachangaScreen({ currentUser, players, matches, convocatorias, disponibilidades, resaltarId, trabajando, onBack, onNueva, onResponder, onAsignar, onCancelar, onConvertir, onAnadirAPartido, onAbrirPartido, onGuardarDisp, onEliminarDisp, onContactar, recomendaciones = null }) {
+function PachangaScreen({ currentUser, players, matches, convocatorias, disponibilidades, resaltarId, trabajando, onBack, onNueva, onResponder, onAsignar, onCancelar, onConvertir, onAnadirAPartido, onAbrirPartido, onGuardarDisp, onEliminarDisp, onContactar, recomendaciones = null, modo = null }) {
+  // modo 'proponer' = tus propuestas (+ crear, Disponibles, rivales recomendados); modo 'abiertos' = las de los demás para responder.
   const [vista, setVista] = useState('propuestas');
   const visibles = useMemo(() => {
     const ahora = Date.now();
     return (convocatorias || [])
       .filter(c => c.estado !== 'CANCELADA' && convocatoriaVisiblePara(c, currentUser))
+      .filter(c => modo === 'proponer' ? c.creadorId === currentUser.id : modo === 'abiertos' ? c.creadorId !== currentUser.id : true)
       .map(c => ({ c, fecha: fechaDeConvocatoria(c) }))
       .filter(x => x.fecha && x.fecha.getTime() >= ahora)
       .map(x => ({ ...x, interes: x.c.creadorId !== currentUser.id && x.c.tipo !== 'DIRIGIDA' ? interesDePropuesta(x.c, recomendaciones) : null }))
       // Las que te pueden interesar (⭐) van primero; dentro de cada bloque, por fecha.
       .sort((a, b) => (Number(Boolean(b.interes)) - Number(Boolean(a.interes))) || (a.fecha - b.fecha))
       .map(x => x.c);
-  }, [convocatorias, currentUser, recomendaciones]);
+  }, [convocatorias, currentUser, recomendaciones, modo]);
 
   useEffect(() => {
     if (!resaltarId) return;
@@ -6689,21 +7425,29 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
 
   return (
     <div className="space-y-3">
-      <CabeceraPantalla onBack={onBack} titulo="🙌 Pachanga" tituloAtras="Volver al inicio" />
+      <CabeceraPantalla onBack={onBack} titulo={modo === 'proponer' ? '🙌 Proponer partido' : modo === 'abiertos' ? '🟢 Partidos abiertos' : '🙌 Pachanga'} tituloAtras="Volver al inicio" />
 
-      <div className="flex bg-white p-1 rounded-2xl border border-stone-200 shadow-xs text-[11px] font-bold">
+      {modo === 'abiertos' && (
+        <div data-testid="abiertos-intro" className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs">
+          <p className="text-[11px] text-stone-600 font-medium">
+            Partidos que han propuesto otras personas {EDICION_CLUB ? 'del club' : 'del grupo'} y a los que puedes apuntarte. Pulsa «Puedo jugar» y quien lo organiza decide quién entra.
+          </p>
+        </div>
+      )}
+
+      {modo !== 'abiertos' && <div className="flex bg-white p-1 rounded-2xl border border-[#efd9cb] shadow-xs text-[11px] font-bold">
         {[{ key: 'propuestas', label: '🎾 Propuestas' }, { key: 'disponibles', label: '🕒 Disponibles' }].map(t => (
           <button
             key={t.key}
             onClick={() => setVista(t.key)}
-            className={`flex-1 py-1.5 rounded-xl transition ${vista === t.key ? 'bg-[#2c4a66] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'}`}
+            className={`flex-1 py-1.5 rounded-xl transition ${vista === t.key ? 'bg-[#0e6b37] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'}`}
           >
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {vista === 'disponibles' ? (
+      {vista === 'disponibles' && modo !== 'abiertos' ? (
         <DisponiblesPanel
           currentUser={currentUser}
           players={players}
@@ -6714,20 +7458,27 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
           onContactar={onContactar}
         />
       ) : (<>
-      <RecomendacionesCard recomendaciones={recomendaciones} onProponer={onContactar} />
+      {modo !== 'abiertos' && <RecomendacionesCard recomendaciones={recomendaciones} onProponer={onContactar} />}
 
-      <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-xs space-y-2.5">
+      {modo !== 'abiertos' && <div className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5">
         <p className="text-[11px] text-stone-600 font-medium">
           Propón un partido y avisamos a quien no tenga nada ese día. Quien pueda te lo dice (te llegan solo los avisos de quienes pueden) y tú decides quién entra.
         </p>
-        <button onClick={() => onNueva()} className="w-full bg-[#2c4a66] text-white font-bold text-xs rounded-xl py-2.5 shadow-xs">🙌 Proponer un partido</button>
-      </div>
+        <button onClick={() => onNueva()} className="w-full bg-[#0e6b37] text-white font-bold text-xs rounded-xl py-2.5 shadow-xs">🙌 Proponer un partido</button>
+      </div>}
 
       {visibles.length === 0 ? (
-        <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-4 text-center">
-          <span className="text-xs font-bold text-[#6b4d1c] block">No hay propuestas abiertas ahora mismo</span>
-          <span className="text-[11px] text-[#6b4d1c]">Si te falta gente para un partido, proponlo arriba.</span>
+        modo === 'abiertos' ? (
+          <div data-testid="abiertos-vacio" className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-4 text-center">
+            <span className="text-xs font-bold text-[#7a3412] block">No hay partidos abiertos ahora mismo</span>
+            <span className="text-[11px] text-[#7a3412]">Cuando alguien {EDICION_CLUB ? 'del club' : 'del grupo'} proponga uno, te avisamos y aparecerá aquí. Si te falta gente a ti, usa «Proponer partido».</span>
+          </div>
+        ) : (
+        <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-4 text-center">
+          <span className="text-xs font-bold text-[#7a3412] block">{modo === 'proponer' ? 'No tienes propuestas abiertas' : 'No hay propuestas abiertas ahora mismo'}</span>
+          <span className="text-[11px] text-[#7a3412]">Si te falta gente para un partido, proponlo arriba.</span>
         </div>
+        )
       ) : visibles.map(c => {
         const esMia = c.creadorId === currentUser.id;
         const todas = c.respuestas || [];
@@ -6748,13 +7499,14 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
           <div
             key={c.id}
             id={`conv-${c.id}`}
-            className={`bg-white rounded-2xl p-3.5 border shadow-xs space-y-2.5 ${resaltada ? 'border-[#d9b97c] ring-2 ring-[#efd9a9]' : 'border-stone-200'}`}
+            className={`bg-white rounded-2xl p-3.5 border shadow-xs space-y-2.5 ${resaltada ? 'border-[#e0a070] ring-2 ring-[#f0c9a8]' : 'border-[#efd9cb]'}`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-[10px] font-black uppercase bg-[#eef2f6] text-[#2c4a66] px-2 py-0.5 rounded-full">{badge}</span>
+                <span className="text-[10px] font-black uppercase bg-[#f1f7f3] text-[#0e6b37] px-2 py-0.5 rounded-full">{badge}</span>
+                {c.genero && <InsigniaCategoriaGenero genero={c.genero} className="ml-1" testid={`conv-genero-${c.id}`} />}
                 {interes && (
-                  <span data-testid={`estrella-${c.id}`} className="ml-1 text-[10px] font-black bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9] px-2 py-0.5 rounded-full">⭐ {interes.razon}</span>
+                  <span data-testid={`estrella-${c.id}`} className="ml-1 text-[10px] font-black bg-[#fdf0e6] text-[#7a3412] border border-[#f0c9a8] px-2 py-0.5 rounded-full">⭐ {interes.razon}</span>
                 )}
                 <span className="font-black text-stone-900 text-sm block mt-1.5">{etiquetaConvocatoria(c)}</span>
                 {(c.lugar || c.pistaReservada) && (
@@ -6773,10 +7525,13 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
             )}
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               {deUnPartido && (
-                <button type="button" onClick={() => onAbrirPartido(c.partidoId)} className="text-[11px] font-bold text-[#2c4a66] underline">🎾 Ver el partido</button>
+                <button type="button" onClick={() => onAbrirPartido(c.partidoId)} className="text-[11px] font-bold text-[#0e6b37] underline">🎾 Ver el partido</button>
               )}
               {c.link && (
-                <a href={c.link} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#2c4a66] underline truncate">🔗 Ver reserva</a>
+                <a href={c.link} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#0e6b37] underline truncate">🔗 Ver reserva</a>
+              )}
+              {(esMia || miAsignado) && !convertida && icsDeConvocatoria(c) && (
+                <button type="button" data-testid={`conv-calendario-${c.id}`} onClick={() => descargarICS(`propuesta-${c.id}`, icsDeConvocatoria(c))} className="text-[11px] font-bold text-[#0e6b37] underline">📅 Añadir al calendario</button>
               )}
             </div>
 
@@ -6809,6 +7564,7 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
                       <span className="inline-flex items-center gap-1.5 min-w-0">
                         <UserAvatar name={r.nombre} photo={fotoDe(r.idJugador)} size="xs" />
                         <span className="text-[12px] font-bold text-stone-800 truncate">{r.nombre}</span>
+                        {EDICION_CLUB && c.genero === 'MIXTO' && (() => { const g = ((players.find(p => p.id === r.idJugador) || {}).genero) || ''; return <span className="text-[10px] font-black text-stone-500" title={g === 'H' ? 'Hombre' : g === 'M' ? 'Mujer' : 'Sin indicar'}>{g === 'H' ? '♂️' : g === 'M' ? '♀️' : '·'}</span>; })()}
                       </span>
                       <button
                         onClick={() => onAsignar(c, r.idJugador, !r.asignado)}
@@ -6828,7 +7584,7 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => onCancelar(c)} disabled={ocupado} className="py-2 bg-white border border-[#ead3bf] text-[#6b3f29] font-bold text-xs rounded-xl disabled:opacity-50">Cancelar propuesta</button>
-                  <button onClick={() => (deUnPartido ? onAnadirAPartido(c) : onConvertir(c))} disabled={ocupado || asignados.length === 0} className="py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl disabled:opacity-40">
+                  <button onClick={() => (deUnPartido ? onAnadirAPartido(c) : onConvertir(c))} disabled={ocupado || asignados.length === 0} className="py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl disabled:opacity-40">
                     {ocupado ? (deUnPartido ? 'Añadiendo…' : 'Creando…') : deUnPartido ? '➕ Añadir al partido' : (completa ? '🎾 Crear partido' : 'Crear con los confirmados')}
                   </button>
                 </div>
@@ -6839,7 +7595,7 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
                 {miAsignado ? (
                   <div className="bg-[#eef4f0] border border-[#c7ddc9] text-[#2f5d50] rounded-xl p-2 text-[11px] font-black text-center">✅ {c.creadorNombre.split(' ')[0]} te ha confirmado</div>
                 ) : mia && mia.respuesta === 'SI' ? (
-                  <div className="bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2 text-[11px] font-bold text-center">
+                  <div className="bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-xl p-2 text-[11px] font-bold text-center">
                     Has dicho que puedes · {c.creadorNombre.split(' ')[0]} decidirá quién entra
                   </div>
                 ) : completa && (
@@ -6856,7 +7612,7 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
                   <button
                     onClick={() => onResponder(c, 'NO')}
                     disabled={ocupado}
-                    className={`py-2 font-bold text-xs rounded-xl transition disabled:opacity-40 ${mia && mia.respuesta === 'NO' ? 'bg-stone-700 text-white' : 'bg-white border border-stone-200 text-stone-600'}`}
+                    className={`py-2 font-bold text-xs rounded-xl transition disabled:opacity-40 ${mia && mia.respuesta === 'NO' ? 'bg-stone-700 text-white' : 'bg-white border border-[#efd9cb] text-stone-600'}`}
                   >
                     {mia && mia.respuesta === 'NO' ? 'No puedo ✓' : 'No puedo'}
                   </button>
@@ -6880,7 +7636,7 @@ function BotonAtras({ onClick, titulo = 'Volver' }) {
       onClick={onClick}
       aria-label={titulo}
       title={titulo}
-      className="w-10 h-10 shrink-0 rounded-full bg-white border border-stone-200 shadow-md text-[#2c4a66] hover:bg-[#eef2f6] active:scale-95 transition flex items-center justify-center"
+      className="w-10 h-10 shrink-0 rounded-full bg-white border border-[#efd9cb] shadow-md text-[#0e6b37] hover:bg-[#f1f7f3] active:scale-95 transition flex items-center justify-center"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <polyline points="15 5 8 12 15 19" />
@@ -6894,7 +7650,7 @@ function CabeceraPantalla({ onBack, titulo, tituloAtras }) {
   return (
     <div className="flex items-center gap-3">
       <BotonAtras onClick={onBack} titulo={tituloAtras} />
-      <h2 className="text-sm font-black text-stone-800 bg-white/90 border border-stone-200 shadow-sm rounded-full px-3.5 py-1.5 min-w-0 truncate">
+      <h2 className="text-sm font-black text-stone-800 bg-white/90 border border-[#efd9cb] shadow-sm rounded-full px-3.5 py-1.5 min-w-0 truncate">
         {titulo}
       </h2>
     </div>
@@ -7013,7 +7769,7 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
   const lanzar = async (fn) => { setOcupado(true); try { await fn(); } finally { setOcupado(false); } };
   if (!ap) {
     return (
-      <div data-testid="panel-funciones" className="bg-white rounded-2xl border border-stone-200 p-4">
+      <div data-testid="panel-funciones" className="bg-white rounded-2xl border border-[#efd9cb] p-4">
         <h3 className="text-sm font-black text-stone-800">🎛️ Funciones por usuario</h3>
         <p className="text-xs text-stone-400 mt-1">Cargando permisos…</p>
       </div>
@@ -7022,7 +7778,7 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
   const q = busqueda.trim().toLowerCase();
   return (
     <div className="space-y-3" data-testid="panel-funciones">
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-3">
         <div>
           <h3 className="text-sm font-black text-stone-800">👥 Administradores del club</h3>
           <p className="text-[11px] text-stone-500 mt-0.5">Pueden validar altas, restablecer PINs, crear ligas y resolver resultados. No pueden cambiar las funciones de nadie.</p>
@@ -7032,7 +7788,7 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {[...adminsClub].map(id => (
-              <span key={id} data-testid="admin-club-chip" className="inline-flex items-center gap-1 bg-[#eef2f6] text-[#2c4a66] text-[11px] font-bold px-2.5 py-1 rounded-full">
+              <span key={id} data-testid="admin-club-chip" className="inline-flex items-center gap-1 bg-[#f1f7f3] text-[#0e6b37] text-[11px] font-bold px-2.5 py-1 rounded-full">
                 {nombreDe(id)}
                 <button disabled={ocupado} onClick={() => lanzar(() => onGuardarRol(id, false))} className="font-black disabled:opacity-50" title="Quitar">✕</button>
               </span>
@@ -7048,12 +7804,12 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
             data-testid="nuevo-admin-btn"
             disabled={!idNuevoAdmin || ocupado}
             onClick={() => lanzar(async () => { await onGuardarRol(idNuevoAdmin, true); setIdNuevoAdmin(''); })}
-            className="shrink-0 px-3 py-1.5 bg-[#2c4a66] text-white rounded-lg text-xs font-bold disabled:opacity-40"
+            className="shrink-0 px-3 py-1.5 bg-[#0e6b37] text-white rounded-lg text-xs font-bold disabled:opacity-40"
           >Nombrar</button>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-3">
         <div>
           <h3 className="text-sm font-black text-stone-800">🎛️ Funciones por usuario</h3>
           <p className="text-[11px] text-stone-500 mt-0.5">Actívalas a todos, a ninguno o elige usuarios uno por uno. Tú las tienes siempre.</p>
@@ -7075,13 +7831,13 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
             <button disabled={ocupado} onClick={() => setConfirmar(claveConf(alc))} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold disabled:opacity-50 ${estilo}`} data-testid={`lote-${f.clave}-${alc}`}>{etiqueta}</button>
           ));
           return (
-            <div key={f.clave} data-testid={`funcion-${f.clave}`} className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2">
+            <div key={f.clave} data-testid={`funcion-${f.clave}`} className="bg-stone-50 border border-[#efd9cb] rounded-xl p-3 space-y-2">
               <div className="flex items-start gap-2">
                 <span className="text-xl shrink-0">{f.icono}</span>
                 <div className="min-w-0">
                   <span className="font-black text-stone-800 text-xs block">{f.nombre}</span>
                   <span className="text-[11px] text-stone-500 block">{f.desc}</span>
-                  <span data-testid={`estado-${f.clave}`} className={`text-[11px] font-black block mt-1 ${porDefecto ? 'text-[#2f5d50]' : 'text-[#6b4d1c]'}`}>{estado}</span>
+                  <span data-testid={`estado-${f.clave}`} className={`text-[11px] font-black block mt-1 ${porDefecto ? 'text-[#2f5d50]' : 'text-[#7a3412]'}`}>{estado}</span>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -7098,7 +7854,7 @@ function PanelFuncionesClub({ adminPermisos, players = [], onGuardarFuncion, onG
                     {jugadores.filter(p => !q || String(p.name).toLowerCase().includes(q)).map(p => {
                       const on = valorFuncionPanel(ap, p.id, f.clave);
                       return (
-                        <div key={p.id} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-stone-200 px-2.5 py-1.5">
+                        <div key={p.id} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-[#efd9cb] px-2.5 py-1.5">
                           <span className="text-xs font-bold text-stone-800 truncate">{p.name}{adminsClub.has(String(p.id).toLowerCase()) ? ' · admin' : ''}</span>
                           <button
                             data-testid={`toggle-${f.clave}-${p.id}`}
@@ -7369,7 +8125,7 @@ const CAP_COLOR = {
   verde: { punto: 'bg-emerald-500', texto: 'text-emerald-800', fondo: 'bg-emerald-50 border-emerald-200' },
   ambar: { punto: 'bg-amber-500', texto: 'text-amber-800', fondo: 'bg-amber-50 border-amber-200' },
   rojo: { punto: 'bg-red-500', texto: 'text-red-800', fondo: 'bg-red-50 border-red-200' },
-  sd: { punto: 'bg-stone-400', texto: 'text-stone-600', fondo: 'bg-stone-50 border-stone-200' }
+  sd: { punto: 'bg-stone-400', texto: 'text-stone-600', fondo: 'bg-stone-50 border-[#efd9cb]' }
 };
 const CAP_FACTORES = [1, 2, 4, 10];
 
@@ -7397,7 +8153,7 @@ function PanelCapacidad({ onCargar }) {
   };
   const m = ev && ev.metricas;
   return (
-    <div data-testid="panel-capacidad" className="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+    <div data-testid="panel-capacidad" className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-2">
       <button type="button" data-testid="capacidad-abrir" onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between text-left">
         <h3 className="text-sm font-black text-stone-800">📈 Capacidad y migración</h3>
         <span className="text-[11px] font-bold text-stone-500">{ev ? `${m.dias} ${m.dias === 1 ? 'día' : 'días'}` : ''} {abierto ? '▲' : '▼'}</span>
@@ -7427,10 +8183,10 @@ function PanelCapacidad({ onCargar }) {
                 </p>
               )}
               <div data-testid="capacidad-resumen" className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Usuarios en el día más movido</div><div className="font-black text-stone-800 text-sm">{m.usuariosDia}</div></div>
-                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Lecturas / acciones al día</div><div className="font-black text-stone-800 text-sm">{Math.round(m.getsDia)} / {Math.round(m.postsDia)}</div></div>
-                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Cada lectura</div><div className="font-black text-stone-800 text-sm">{m.kbPorLectura == null ? '–' : `${m.kbPorLectura.toFixed(0)} KB`} · {m.filasPorLectura == null ? '–' : Math.round(m.filasPorLectura)} filas</div></div>
-                <div className="rounded-xl bg-stone-50 border border-stone-200 p-2"><div className="text-stone-500">Pico de peticiones</div><div className="font-black text-stone-800 text-sm">{m.picoMin} / min</div></div>
+                <div className="rounded-xl bg-stone-50 border border-[#efd9cb] p-2"><div className="text-stone-500">Usuarios en el día más movido</div><div className="font-black text-stone-800 text-sm">{m.usuariosDia}</div></div>
+                <div className="rounded-xl bg-stone-50 border border-[#efd9cb] p-2"><div className="text-stone-500">Lecturas / acciones al día</div><div className="font-black text-stone-800 text-sm">{Math.round(m.getsDia)} / {Math.round(m.postsDia)}</div></div>
+                <div className="rounded-xl bg-stone-50 border border-[#efd9cb] p-2"><div className="text-stone-500">Cada lectura</div><div className="font-black text-stone-800 text-sm">{m.kbPorLectura == null ? '–' : `${m.kbPorLectura.toFixed(0)} KB`} · {m.filasPorLectura == null ? '–' : Math.round(m.filasPorLectura)} filas</div></div>
+                <div className="rounded-xl bg-stone-50 border border-[#efd9cb] p-2"><div className="text-stone-500">Pico de peticiones</div><div className="font-black text-stone-800 text-sm">{m.picoMin} / min</div></div>
               </div>
 
               <div data-testid="capacidad-salud" data-estado={ev.estadoSalud} className={`rounded-xl border p-2 space-y-1 ${CAP_COLOR[ev.estadoSalud].fondo}`}>
@@ -7513,7 +8269,7 @@ function PanelVelocidad() {
   const pintaMs = (v) => (v == null ? '–' : `${v}`);
   const lento = (v, umbral) => v != null && v >= umbral;
   return (
-    <div data-testid="panel-velocidad" className="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+    <div data-testid="panel-velocidad" className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-2">
       <button type="button" data-testid="velocidad-abrir" onClick={() => setAbierto(a => !a)} className="w-full flex items-center justify-between text-left">
         <h3 className="text-sm font-black text-stone-800">⏱️ Velocidad de la app</h3>
         <span className="text-[11px] font-bold text-stone-500">{lista.length} {lista.length === 1 ? 'medida' : 'medidas'} {abierto ? '▲' : '▼'}</span>
@@ -7565,7 +8321,43 @@ function PanelVelocidad() {
 // de control que pidió Marcos: (1) validar altas nuevas de Chicos/Chicas antes de que entren a
 // la app, y (2) subir a un invitado de torneo al grupo real cuando corresponda, sin dejar que
 // esa decisión dependa del propio invitado.
-function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onReject, onPromote, idsDuplicados = [], solicitudesPin = [], allPlayers = [], onResetPin, onDiscardPinRequest, esGeneral = true, adminPermisos = null, onGuardarFuncion = async () => {}, onGuardarRol = async () => {}, onCargarMetricas = async () => null }) {
+// Club (gestor): ver y corregir el género de cualquier jugador. Quien aún no lo ha indicado sale primero.
+function PanelGeneroClub({ players = [], onGestionar }) {
+  const [sel, setSel] = useState('');
+  const [trabajando, setTrabajando] = useState(false);
+  const [msg, setMsg] = useState('');
+  const lista = [...players].filter(p => p.group !== 'torneo' && (p.estadoAprobacion || 'APROBADO') === 'APROBADO')
+    .sort((a, b) => (a.genero ? 1 : 0) - (b.genero ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'es'));
+  const sinIndicar = lista.filter(p => !p.genero).length;
+  const p = lista.find(x => x.id === sel) || null;
+  const poner = async (g) => {
+    if (!p || trabajando) return;
+    setTrabajando(true); setMsg('');
+    const r = await onGestionar(p.id, g);
+    setTrabajando(false);
+    setMsg(r && r.ok ? `Guardado: ${p.name} → ${g === 'H' ? 'hombre' : 'mujer'}.` : ((r && r.error) || 'No se ha podido guardar.'));
+  };
+  return (
+    <div data-testid="panel-genero" className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-2">
+      <h3 className="text-sm font-black text-stone-800">Género de los jugadores</h3>
+      <p className="text-[11px] text-stone-500">{sinIndicar === 0 ? 'Todos los jugadores lo han indicado.' : `${sinIndicar} ${sinIndicar === 1 ? 'jugador sin indicar' : 'jugadores sin indicar'} (se les pide al entrar).`} Aquí puedes corregirlo: ellos no pueden cambiarlo una vez indicado.</p>
+      <select data-testid="genero-select" value={sel} onChange={e => { setSel(e.target.value); setMsg(''); }} className="w-full bg-stone-50 border border-stone-300 rounded-lg px-2 py-1.5 text-xs font-semibold">
+        <option value="">Elige un jugador…</option>
+        {lista.map(x => <option key={x.id} value={x.id}>{x.name}{x.genero === 'H' ? ' · hombre' : x.genero === 'M' ? ' · mujer' : ' · sin indicar'}</option>)}
+      </select>
+      {p && (
+        <div className="grid grid-cols-2 gap-2">
+          {[{ k: 'H', l: 'Hombre' }, { k: 'M', l: 'Mujer' }].map(o => (
+            <button key={o.k} type="button" disabled={trabajando} data-testid={`genero-poner-${o.k}`} onClick={() => poner(o.k)} className={`py-2 rounded-lg text-xs font-black border ${p.genero === o.k ? 'bg-[#005123] text-white border-[#005123]' : 'bg-white text-stone-700 border-stone-300'} disabled:opacity-50`}>{p.genero === o.k ? '✓ ' : ''}{o.l}</button>
+          ))}
+        </div>
+      )}
+      {msg && <p data-testid="genero-msg" className="text-[11px] font-bold text-[#2f5d50]">{msg}</p>}
+    </div>
+  );
+}
+
+function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onReject, onPromote, idsDuplicados = [], solicitudesPin = [], allPlayers = [], onResetPin, onDiscardPinRequest, esGeneral = true, adminPermisos = null, onGuardarFuncion = async () => {}, onGuardarRol = async () => {}, onCargarMetricas = async () => null, onGestionarGenero = async () => ({ ok: false }) }) {
   // Restablecer el PIN de cualquier jugador (p. ej. si te llama por teléfono): se elige y se confirma en 2 pasos.
   const [idReset, setIdReset] = useState('');
   const [confirmandoReset, setConfirmandoReset] = useState(false);
@@ -7576,6 +8368,7 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
 
       {EDICION_CLUB && <PanelVelocidad />}
       {EDICION_CLUB && <PanelCapacidad onCargar={onCargarMetricas} />}
+      {EDICION_CLUB && <PanelGeneroClub players={allPlayers} onGestionar={onGestionarGenero} />}
 
       {EDICION_CLUB && esGeneral && (
         <PanelFuncionesClub adminPermisos={adminPermisos} players={allPlayers} onGuardarFuncion={onGuardarFuncion} onGuardarRol={onGuardarRol} />
@@ -7598,14 +8391,14 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-3">
         <h3 className="text-sm font-black text-stone-800">🔑 Solicitudes de PIN</h3>
         {solicitudesPin.length === 0 ? (
           <p className="text-xs text-stone-400">Nadie ha pedido restablecer su PIN.</p>
         ) : (
           <div className="space-y-2">
             {solicitudesPin.map(sol => (
-              <div key={sol.id} data-testid="solicitud-pin" className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-stone-200">
+              <div key={sol.id} data-testid="solicitud-pin" className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-[#efd9cb]">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-stone-800 truncate">{sol.nombre || sol.id}</p>
                   {sol.fecha && <p className="text-[10px] text-stone-500 font-bold">{sol.fecha}</p>}
@@ -7632,13 +8425,13 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
             ))}
           </select>
           {jugadorReset && !confirmandoReset && (
-            <button data-testid="reset-pin-btn" onClick={() => setConfirmandoReset(true)} className="w-full py-2 bg-[#2c4a66] text-white rounded-lg text-xs font-bold">
+            <button data-testid="reset-pin-btn" onClick={() => setConfirmandoReset(true)} className="w-full py-2 bg-[#0e6b37] text-white rounded-lg text-xs font-bold">
               Restablecer PIN de {jugadorReset.name}
             </button>
           )}
           {jugadorReset && confirmandoReset && (
-            <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2.5 space-y-2">
-              <p className="text-[11px] text-[#6b4d1c] font-bold">
+            <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2.5 space-y-2">
+              <p className="text-[11px] text-[#7a3412] font-bold">
                 Se borrará el PIN de {jugadorReset.name}. La próxima vez que entre, la app le pedirá crear uno nuevo (hasta que lo cree, cualquiera que elija su perfil podría fijarlo: avísale para que entre cuanto antes).
               </p>
               <div className="flex gap-2">
@@ -7650,17 +8443,17 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-3">
         <h3 className="text-sm font-black text-stone-800">Altas pendientes de validar</h3>
         {pendingPlayers.length === 0 ? (
           <p className="text-xs text-stone-400">No hay altas esperando validación.</p>
         ) : (
           <div className="space-y-2">
             {pendingPlayers.map(p => (
-              <div key={p.id} className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-stone-200">
+              <div key={p.id} className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-[#efd9cb]">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-stone-800 truncate">{p.name}</p>
-                  <p className="text-[10px] text-stone-500 uppercase font-bold">{EDICION_CLUB ? '' : p.group} {p.phone ? `${EDICION_CLUB ? '' : '· '}${p.phone}` : ''}</p>
+                  <p className="text-[10px] text-stone-500 uppercase font-bold">{EDICION_CLUB ? (p.genero === 'H' ? '♂️ Hombre · ' : p.genero === 'M' ? '♀️ Mujer · ' : '') : p.group} {p.phone ? `${EDICION_CLUB ? '' : '· '}${p.phone}` : ''}</p>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
                   <button onClick={() => onApprove(p.id)} className="px-2.5 py-1.5 bg-[#2f5d50] text-white rounded-lg text-[11px] font-bold">Aprobar</button>
@@ -7673,7 +8466,7 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
       </div>
 
       {!EDICION_CLUB && (
-      <div className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-4 space-y-3">
         <h3 className="text-sm font-black text-stone-800">Invitados de torneo → subir a Chicos/Chicas</h3>
         {promotableGroups.length === 0 ? (
           <p className="text-xs text-stone-400">No hay invitados de torneo pendientes de ascender.</p>
@@ -7684,10 +8477,10 @@ function AdminScreen({ onBack, pendingPlayers, promotableGroups, onApprove, onRe
                 <p className="text-[11px] font-black text-stone-500 uppercase mb-1.5">{g.tournamentName}</p>
                 <div className="space-y-2">
                   {g.guests.map(p => (
-                    <div key={p.id} className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-stone-200">
+                    <div key={p.id} className="flex items-center justify-between gap-2 bg-stone-50 rounded-xl p-2.5 border border-[#efd9cb]">
                       <p className="text-sm font-bold text-stone-800 truncate">{p.name}</p>
                       <div className="flex gap-1.5 shrink-0">
-                        <button onClick={() => onPromote(p.id, p.name, 'chicos')} className="px-2.5 py-1.5 bg-[#2c4a66] text-white rounded-lg text-[11px] font-bold">A Chicos</button>
+                        <button onClick={() => onPromote(p.id, p.name, 'chicos')} className="px-2.5 py-1.5 bg-[#0e6b37] text-white rounded-lg text-[11px] font-bold">A Chicos</button>
                         <button onClick={() => onPromote(p.id, p.name, 'chicas')} className="px-2.5 py-1.5 bg-[#4a3350] text-white rounded-lg text-[11px] font-bold">A Chicas</button>
                       </div>
                     </div>
@@ -7711,7 +8504,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
     <div className="space-y-3">
       <CabeceraPantalla onBack={onBack} titulo="🔔 Avisos" tituloAtras="Volver al inicio" />
 
-      <div className="bg-gradient-to-r from-[#d9b97c] to-[#6b4d1c] rounded-2xl px-4 py-2.5 text-white shadow-sm flex items-center gap-2.5">
+      <div className="bg-gradient-to-r from-[#e0a070] to-[#7a3412] rounded-2xl px-4 py-2.5 text-white shadow-sm flex items-center gap-2.5">
         <span className="text-xl shrink-0">🔔</span>
         <h2 className="text-base font-black flex-1 min-w-0">Tus pendientes</h2>
         <span className="text-[11px] font-black bg-white/25 px-2.5 py-1 rounded-full shrink-0">
@@ -7722,7 +8515,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
       {currentUser && <PushNotificationsCard currentUser={currentUser} apiUrl={apiUrl} />}
 
       {alerts.length === 0 ? (
-        <div className="bg-white rounded-2xl p-6 text-center border border-stone-200">
+        <div className="bg-white rounded-2xl p-6 text-center border border-[#efd9cb]">
           <p className="text-3xl mb-1">✅</p>
           <p className="text-sm font-bold text-stone-700">¡Estás al día! No tienes ninguna acción pendiente.</p>
         </div>
@@ -7732,7 +8525,7 @@ function AlertsScreen({ alerts, onBack, currentUser, apiUrl, alertPreferences, r
             <button
               key={a.id}
               onClick={a.action}
-              className="w-full text-left bg-white rounded-2xl p-4 border border-stone-200 shadow-xs hover:border-[#d9b97c] transition flex items-center gap-3"
+              className="w-full text-left bg-white rounded-2xl p-4 border border-[#efd9cb] shadow-xs hover:border-[#e0a070] transition flex items-center gap-3"
             >
               <span className="text-3xl shrink-0">{a.icon}</span>
               <div className="min-w-0 flex-1">
@@ -8398,7 +9191,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl text-left space-y-4">
         {cargarHistorialPerfil && histPerfil.estado === 'cargando' && (
-          <p data-testid="perfil-hist-cargando" role="status" className="text-[11px] font-bold text-[#6b4d1c] bg-[#faf3e7] border border-[#d9b97c] rounded-xl px-3 py-2">⏳ Cargando el historial completo… las cifras se completarán en unos segundos.</p>
+          <p data-testid="perfil-hist-cargando" role="status" className="text-[11px] font-bold text-[#7a3412] bg-[#fdf0e6] border border-[#e0a070] rounded-xl px-3 py-2">⏳ Cargando el historial completo… las cifras se completarán en unos segundos.</p>
         )}
         {cargarHistorialPerfil && histPerfil.estado === 'error' && (
           <p data-testid="perfil-hist-error" role="alert" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl px-3 py-2">
@@ -8421,24 +9214,24 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               <div className="flex items-center gap-1.5">
                 <h3 className="text-base font-black text-stone-900">{user.name}</h3>
                 {user.isLeftHanded && (
-                  <span className="text-[9px] bg-[#eef2f6] text-[#2c4a66] font-extrabold px-1.5 py-0.5 rounded-full border border-[#9fb4c7]">
+                  <span className="text-[9px] bg-[#f1f7f3] text-[#0e6b37] font-extrabold px-1.5 py-0.5 rounded-full border border-[#8cc3a0]">
                     👈 Zurdo
                   </span>
                 )}
               </div>
-              {!EDICION_CLUB && <p className="text-xs text-[#2c4a66] font-bold">{user.titulo}</p>}
+              {!EDICION_CLUB && <p className="text-xs text-[#0e6b37] font-bold">{user.titulo}</p>}
               {isCurrentUser && (
                 <div className="flex gap-2 mt-0.5">
                   <button
                     onClick={() => fileInputRef.current && fileInputRef.current.click()}
                     disabled={uploading}
-                    className="text-[10px] text-stone-500 underline font-semibold hover:text-[#2c4a66]"
+                    className="text-[10px] text-stone-500 underline font-semibold hover:text-[#0e6b37]"
                   >
                     {uploading ? 'Guardando foto...' : 'Cambiar foto'}
                   </button>
                   <button
                     onClick={() => setEditing(!editing)}
-                    className="text-[10px] text-[#2c4a66] underline font-semibold"
+                    className="text-[10px] text-[#0e6b37] underline font-semibold"
                   >
                     {editing ? 'Cancelar edición' : '✏️ Editar mis datos'}
                   </button>
@@ -8450,7 +9243,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
         </div>
 
         {isCurrentUser && editing && (
-          <form onSubmit={handleSaveProfileData} className="bg-stone-50 p-3 rounded-2xl border border-stone-200 space-y-2 text-xs">
+          <form onSubmit={handleSaveProfileData} className="bg-stone-50 p-3 rounded-2xl border border-[#efd9cb] space-y-2 text-xs">
             <div>
               <label className="block text-[10px] font-bold text-stone-600 mb-0.5">Nombre completo</label>
               <input
@@ -8478,7 +9271,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                   type="checkbox"
                   checked={editIsLeftHanded}
                   onChange={e => setEditIsLeftHanded(e.target.checked)}
-                  className="w-4 h-4 text-[#2c4a66] rounded accent-[#2c4a66]"
+                  className="w-4 h-4 text-[#0e6b37] rounded accent-[#0e6b37]"
                 />
                 <span className="font-bold text-xs text-stone-800">Soy jugador Zurdo 👈</span>
               </label>
@@ -8502,7 +9295,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
             <button
               type="submit"
               disabled={savingData}
-              className="w-full py-2 bg-[#2c4a66] text-white rounded-xl font-bold shadow-xs transition"
+              className="w-full py-2 bg-[#0e6b37] text-white rounded-xl font-bold shadow-xs transition"
             >
               {savingData ? 'Guardando...' : 'Guardar Cambios'}
             </button>
@@ -8624,8 +9417,8 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
             )}
 
             {EDICION_CLUB && posicionesClub && (vistaPJ === 'liga' || vistaPJ === 'torneos') && posicionesClub[vistaPJ] && (
-              <div data-testid="perfil-posicion" className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5 space-y-0.5">
-                <span className="text-[9px] uppercase font-black text-[#2c4a66] block">Clasificación por puntos</span>
+              <div data-testid="perfil-posicion" className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2.5 space-y-0.5">
+                <span className="text-[9px] uppercase font-black text-[#0e6b37] block">Clasificación por puntos</span>
                 <span data-testid="perfil-posicion-actual" className="text-[11px] font-bold text-stone-800 block">{posicionesClub[vistaPJ].anio}: {textoPuesto(posicionesClub[vistaPJ].actual)}</span>
                 <span data-testid="perfil-posicion-historico" className="text-[11px] font-semibold text-stone-600 block">Histórico: {textoPuesto(posicionesClub[vistaPJ].historico)}</span>
               </div>
@@ -8635,7 +9428,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               <button
                 type="button"
                 onClick={() => setSelectedStatCategory(selectedStatCategory === 'pj' ? null : 'pj')}
-                className={`border rounded-xl p-2 transition ${selectedStatCategory === 'pj' ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-50 border-stone-200 hover:bg-stone-100'}`}
+                className={`border rounded-xl p-2 transition ${selectedStatCategory === 'pj' ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-stone-50 border-[#efd9cb] hover:bg-stone-100'}`}
               >
                 <span className="text-base font-black block">{vistaPJActual.played}</span>
                 <span className="text-[9px] uppercase font-bold opacity-80">PJ</span>
@@ -8659,7 +9452,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                 <span className="text-[9px] uppercase font-bold opacity-80">Perdidos</span>
               </button>
 
-              <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2 text-[#2c4a66]">
+              <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2 text-[#0e6b37]">
                 <span className="text-base font-black block">{vistaPJActual.winRate}%</span>
                 <span className="text-[9px] uppercase font-bold opacity-80">% Éxito</span>
               </div>
@@ -8673,7 +9466,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               <button
                 type="button"
                 onClick={() => setSelectedStatCategory(selectedStatCategory === 'cenas' ? null : 'cenas')}
-                className={`border rounded-xl p-2.5 transition ${selectedStatCategory === 'cenas' ? 'bg-[#6b4d1c] text-white border-[#6b4d1c]' : 'bg-[#faf3e7] border-[#efd9a9] text-[#6b4d1c] hover:bg-[#faf3e7]'}`}
+                className={`border rounded-xl p-2.5 transition ${selectedStatCategory === 'cenas' ? 'bg-[#7a3412] text-white border-[#7a3412]' : 'bg-[#fdf0e6] border-[#f0c9a8] text-[#7a3412] hover:bg-[#fdf0e6]'}`}
               >
                 <span className="text-base font-black block">{statsCalculated.dinnerYesList.length}</span>
                 <span className="text-[10px] font-bold uppercase">Cenas 🍻</span>
@@ -8690,8 +9483,8 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-center pt-2">
-              <button onClick={() => setSelectedStatCategory(selectedStatCategory === 'puntos' ? null : 'puntos')} className={`border rounded-xl p-2.5 transition flex flex-col items-center justify-center ${selectedStatCategory === 'puntos' ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-900 text-white border-stone-700 hover:bg-stone-800'}`}>
-                <span className="text-lg font-black block text-[#9fb4c7]">{user.hibrido || 0} pts</span>
+              <button onClick={() => setSelectedStatCategory(selectedStatCategory === 'puntos' ? null : 'puntos')} className={`border rounded-xl p-2.5 transition flex flex-col items-center justify-center ${selectedStatCategory === 'puntos' ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-stone-900 text-white border-stone-700 hover:bg-stone-800'}`}>
+                <span className="text-lg font-black block text-[#8cc3a0]">{user.hibrido || 0} pts</span>
                 <span className="text-[10px] font-bold uppercase">Historial Puntos 🏅</span>
               </button>
               <button onClick={() => setSelectedStatCategory(selectedStatCategory === 'bote' ? null : 'bote')} className={`border rounded-xl p-2.5 transition flex flex-col items-center justify-center ${selectedStatCategory === 'bote' ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-stone-900 text-white border-stone-700 hover:bg-stone-800'}`}>
@@ -8774,12 +9567,12 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                 )}
               </div>
 
-              <div className="bg-[#eef2f6]/80 border border-[#c3d3e0] p-2.5 rounded-2xl">
-                <span className="text-[9px] font-black text-[#2c4a66] uppercase block mb-1">🎯 Rival Fetiche</span>
+              <div className="bg-[#f1f7f3]/80 border border-[#cfe3d6] p-2.5 rounded-2xl">
+                <span className="text-[9px] font-black text-[#0e6b37] uppercase block mb-1">🎯 Rival Fetiche</span>
                 {statsCalculated.easiestRival ? (
                   <div>
                     <span className="font-extrabold text-stone-900 block truncate">{statsCalculated.easiestRival.name}</span>
-                    <span className="text-[10px] font-bold text-[#2c4a66]">
+                    <span className="text-[10px] font-bold text-[#0e6b37]">
                       {statsCalculated.easiestRival.pct}% Ganados ({statsCalculated.easiestRival.wonAgainst}/{statsCalculated.easiestRival.played})
                     </span>
                   </div>
@@ -8788,12 +9581,12 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                 )}
               </div>
 
-              <div className="bg-[#faf3e7]/80 border border-[#efd9a9] p-2.5 rounded-2xl">
-                <span className="text-[9px] font-black text-[#6b4d1c] uppercase block mb-1">⚠️ Pareja Gafe</span>
+              <div className="bg-[#fdf0e6]/80 border border-[#f0c9a8] p-2.5 rounded-2xl">
+                <span className="text-[9px] font-black text-[#7a3412] uppercase block mb-1">⚠️ Pareja Gafe</span>
                 {statsCalculated.worstPartner ? (
                   <div>
                     <span className="font-extrabold text-stone-900 block truncate">{statsCalculated.worstPartner.name}</span>
-                    <span className="text-[10px] font-bold text-[#6b4d1c]">
+                    <span className="text-[10px] font-bold text-[#7a3412]">
                       {statsCalculated.worstPartner.pct}% Derrotas ({statsCalculated.worstPartner.lost}/{statsCalculated.worstPartner.played})
                     </span>
                   </div>
@@ -8818,21 +9611,21 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               </span>
 
               {sinDatos ? (
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-center">
+                <div className="bg-stone-50 border border-[#efd9cb] rounded-2xl p-3 text-center">
                   <span className="text-[11px] text-stone-400 italic">
                     Todavía no habéis coincidido en ningún partido (ni oficial ni amistoso).
                   </span>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-[#eef2f6]/80 border border-[#c3d3e0] p-2.5 rounded-2xl">
-                    <span className="text-[9px] font-black text-[#2c4a66] uppercase block mb-1">🤝 Como Pareja</span>
+                  <div className="bg-[#f1f7f3]/80 border border-[#cfe3d6] p-2.5 rounded-2xl">
+                    <span className="text-[9px] font-black text-[#0e6b37] uppercase block mb-1">🤝 Como Pareja</span>
                     {totalJuntos > 0 ? (
                       <div>
                         <span className="font-extrabold text-stone-900 block">
                           {hh.partnerWon}V - {hh.partnerLost}D
                         </span>
-                        <span className="text-[10px] font-bold text-[#2c4a66]">
+                        <span className="text-[10px] font-bold text-[#0e6b37]">
                           {totalJuntos} {totalJuntos === 1 ? 'partido jugado' : 'partidos jugados'} juntos
                         </span>
                       </div>
@@ -8841,14 +9634,14 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                     )}
                   </div>
 
-                  <div className="bg-[#faf3e7]/80 border border-[#efd9a9] p-2.5 rounded-2xl">
-                    <span className="text-[9px] font-black text-[#6b4d1c] uppercase mb-1 flex items-center gap-1"><PadelRacketsIcon /> Como Rivales</span>
+                  <div className="bg-[#fdf0e6]/80 border border-[#f0c9a8] p-2.5 rounded-2xl">
+                    <span className="text-[9px] font-black text-[#7a3412] uppercase mb-1 flex items-center gap-1"><PadelRacketsIcon /> Como Rivales</span>
                     {totalRivales > 0 ? (
                       <div>
                         <span className="font-extrabold text-stone-900 block">
                           Tú {hh.viewerWonVsProfile} - {hh.profileWonVsViewer} {user.name?.split(' ')[0] || 'Él/Ella'}
                         </span>
-                        <span className="text-[10px] font-bold text-[#6b4d1c]">
+                        <span className="text-[10px] font-bold text-[#7a3412]">
                           {totalRivales} {totalRivales === 1 ? 'enfrentamiento' : 'enfrentamientos'}
                         </span>
                       </div>
@@ -8860,10 +9653,10 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               )}
 
               {hh.recent.length > 0 && (
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-2.5 space-y-1 mt-1">
+                <div className="bg-stone-50 border border-[#efd9cb] rounded-2xl p-2.5 space-y-1 mt-1">
                   <span className="text-[9px] font-black text-stone-500 uppercase block mb-1">🕑 Últimos cruces</span>
                   {[...hh.recent].reverse().slice(0, 5).map((r, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-[10px] border-b border-stone-200/70 last:border-0 pb-1 last:pb-0">
+                    <div key={idx} className="flex justify-between items-center text-[10px] border-b border-[#efd9cb]/70 last:border-0 pb-1 last:pb-0">
                       <span className="text-stone-500">{fechaCompleta(r.date, r.fechaISO)}</span>
                       {r.tipo === 'pareja' ? (
                         <span className={`font-bold ${r.ganaron ? 'text-[#2f5d50]' : 'text-[#6b3f29]'}`}>
@@ -8886,7 +9679,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
         {selectedStatCategory && (
           <div className="bg-stone-900 text-white rounded-2xl p-3 space-y-2 border border-stone-700 animate-fadeIn text-xs">
             <div className="flex justify-between items-center border-b border-stone-800 pb-1.5">
-              <span className="font-black text-[#9fb4c7] text-[11px] uppercase tracking-wide">
+              <span className="font-black text-[#8cc3a0] text-[11px] uppercase tracking-wide">
                 📋 {getDetailTitle()} ({getDetailItems().length})
               </span>
               <button
@@ -8917,7 +9710,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
                       <>
                         <div className="flex justify-between text-[10px] font-bold text-stone-300">
                           <span>📅 {fechaCompleta(item.date, item.fechaISO)}</span>
-                          <span className={'pts' in item ? 'text-[#9fb4c7]' : 'text-[#d9a582]'}>
+                          <span className={'pts' in item ? 'text-[#8cc3a0]' : 'text-[#d9a582]'}>
                             {'pts' in item ? `Suma: ${item.pts > 0 ? '+'+item.pts : item.pts} pts` : `Añade: +${item.bote} €`}
                           </span>
                         </div>
@@ -8964,7 +9757,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
         <div className="space-y-2 pt-1 border-t border-stone-100">
           {!EDICION_CLUB && (
           <div className="flex items-center justify-between gap-2">
-            <div className={`flex-1 rounded-2xl p-3 border ${streakAndTrend.winStreak >= 2 ? 'bg-gradient-to-br from-[#faf3e7] to-[#faf3e7] border-[#d9b97c]' : 'bg-stone-50 border-stone-200'}`}>
+            <div className={`flex-1 rounded-2xl p-3 border ${streakAndTrend.winStreak >= 2 ? 'bg-gradient-to-br from-[#fdf0e6] to-[#fdf0e6] border-[#e0a070]' : 'bg-stone-50 border-[#efd9cb]'}`}>
               <span className="text-[9px] font-black text-stone-500 uppercase tracking-wide block">Racha actual</span>
               <span className="text-xl font-black text-stone-900 block mt-0.5">
                 {streakAndTrend.winStreak >= 2 ? `🔥 Racha: ${streakAndTrend.winStreak}` : streakAndTrend.winStreak === 1 ? '✅ 1 victoria seguida' : '—'}
@@ -8976,7 +9769,7 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
           </div>
           )}
 
-          <div className="bg-white rounded-2xl p-3 border border-stone-200">
+          <div className="bg-white rounded-2xl p-3 border border-[#efd9cb]">
             <span className="text-[10px] font-black text-stone-600 uppercase tracking-wide block mb-1">
               📊 Partidos y victorias (últimos 6 meses){EDICION_CLUB ? '' : ' · Liga + Amistosos + Torneos'}
             </span>
@@ -9015,12 +9808,12 @@ function UserProfileModal({ isOpen, onClose, user, matches, tournaments, allDinn
               )}
             </div>
 
-            <div className="bg-[#faf3e7]/80 border border-[#efd9a9] p-2.5 rounded-2xl">
-              <span className="text-[9px] font-black text-[#6b4d1c] uppercase block mb-1">📉 Peor Modalidad</span>
+            <div className="bg-[#fdf0e6]/80 border border-[#f0c9a8] p-2.5 rounded-2xl">
+              <span className="text-[9px] font-black text-[#7a3412] uppercase block mb-1">📉 Peor Modalidad</span>
               {tournamentStats.worstMode ? (
                 <div>
                   <span className="font-extrabold text-stone-900 block truncate">{tournamentStats.worstMode.name}</span>
-                  <span className="text-[10px] font-bold text-[#6b4d1c]">
+                  <span className="text-[10px] font-bold text-[#7a3412]">
                     {tournamentStats.worstMode.winRate}% Éxito ({tournamentStats.worstMode.won}/{tournamentStats.worstMode.played})
                   </span>
                 </div>
@@ -9048,6 +9841,10 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
   // fijas durante todo el torneo (la pareja sube/baja de pista junta) o rotativas (cada ronda
   // se reparten de nuevo los 4 jugadores de cada pista en parejas nuevas).
   const [pozoFixedPairs, setPozoFixedPairs] = useState(false);
+  // Club: categoría del torneo (Abierta / Masculina / Femenina / Mixta). Filtra quién se puede convocar y, en la
+  // categoría Mixta, el Pozo (parejas fijas) y el Americano (parejas rotativas) fuerzan parejas hombre + mujer
+  // (las que sobran de un género juegan juntas). El servidor vuelve a comprobar la categoría al guardar.
+  const [tGenero, setTGenero] = useState('');
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
   const [tDate, setTDate] = useState(pre && pre.fecha ? pre.fecha : todayStr);
@@ -9062,6 +9859,12 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
 
   const [tDuration, setTDuration] = useState(120);
   const [tMatchTime, setTMatchTime] = useState(20);
+  // Fases finales: las pistas y los horarios no se piden al crear; se indican al configurar el cuadro (paso 4).
+  const [elimPistas, setElimPistas] = useState(4);
+  const [elimMin, setElimMin] = useState(90);
+  const [elimHasta, setElimHasta] = useState('22:00');
+  const [elimDescanso, setElimDescanso] = useState(30);
+  const [elimProponer, setElimProponer] = useState(true);
   const [coOrganizerIds, setCoOrganizerIds] = useState([]);
 
   // NUEVO: Buscador de jugadores
@@ -9095,6 +9898,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
         selected: pre ? pre.ids.includes(p.id) : false, // Vienen desmarcados salvo los apuntados en una convocatoria
         isGuest: false,
         isLeftHanded: Boolean(p.isLeftHanded),
+        genero: p.genero || '',
         // NUEVO: empieza "pendiente" (igual que en los partidos de liga) para que cada
         // jugador tenga que confirmar expresamente si se queda al 3º tiempo del torneo,
         // en vez de darlo por hecho como "SI" desde el principio.
@@ -9188,32 +9992,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
   const handleAutoBalanceTeams = () => {
     const selected = participants.filter(p => p.selected);
     if (selected.length < 2) return;
-
-    const cap1 = selected.find(p => p.id === captain1Id);
-    const cap2 = selected.find(p => p.id === captain2Id);
-    
-    const rest = selected
-      .filter(p => p.id !== captain1Id && p.id !== captain2Id)
-      .sort((a, b) => b.level - a.level);
-
-    let team1 = cap1 ? [cap1] : [];
-    let team2 = cap2 ? [cap2] : [];
-
-    // Repartimos primero igualando el NÚMERO de jugadores por equipo (indispensable),
-    // y solo usamos el nivel como criterio de desempate cuando ambos equipos están igualados en tamaño.
-    rest.forEach(p => {
-      if (team1.length < team2.length) {
-        team1.push(p);
-      } else if (team2.length < team1.length) {
-        team2.push(p);
-      } else {
-        const sum1 = team1.reduce((acc, item) => acc + item.level, 0);
-        const sum2 = team2.reduce((acc, item) => acc + item.level, 0);
-        if (sum1 <= sum2) team1.push(p);
-        else team2.push(p);
-      }
-    });
-
+    const { team1 } = repartirEquiposMotor({ jugadores: selected, cap1Id: captain1Id, cap2Id: captain2Id, porGenero: esMixto, nivel: p => p.level });
     const team1Ids = new Set(team1.map(p => p.id));
     setParticipants(prev => prev.map(p => {
       if (!p.selected) return p;
@@ -9246,11 +10025,20 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
 
   const selectedPlayers = participants.filter(p => p.selected);
   const selectedCount = selectedPlayers.length;
-  const neededForCourts = (Number(tCourts) || 1) * 4;
+  const neededForCourts = tournamentMode === 'eliminatorio' ? Math.max(4, Number(targetPlayers) || 4) : (Number(tCourts) || 1) * 4;
 
   const filteredParticipants = participants.filter(p => 
-    normalizeName(p.name).includes(normalizeName(playerSearch))
+    normalizeName(p.name).includes(normalizeName(playerSearch)) &&
+    (!EDICION_CLUB || p.isGuest || encajaEnCategoriaGenero(tGenero, p.genero))
   );
+  const esMixto = EDICION_CLUB && categoriaGeneroDe(tGenero) === 'MIXTO';
+  // En un Pozo mixto las parejas son siempre fijas (la pareja hombre + mujer sube o baja unida).
+  const pozoFijasEfectivas = pozoFixedPairs || esMixto;
+  const cambiarCategoriaTorneo = (c) => {
+    setTGenero(c);
+    // Quien ya estaba marcado y no encaja con la nueva categoría se desmarca.
+    setParticipants(prev => prev.map(p => (p.selected && !p.isGuest && !encajaEnCategoriaGenero(c, p.genero) ? { ...p, selected: false } : p)));
+  };
 
   const teamStats = (() => {
     const team1Players = selectedPlayers.filter(p => p.assignedTeam === 1);
@@ -9282,7 +10070,8 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
     setIsGenerating(true);
     setTimeout(() => {
       try {
-        const base = { jugadores: selectedPlayers, pistas: Number(tCourts) || 1, duracion: tDuration, minutosPartido: tMatchTime, ajustes: ajustesActuales() };
+        const esElim = tournamentMode === 'eliminatorio';
+        const base = { jugadores: selectedPlayers, pistas: esElim ? Math.max(1, Number(elimPistas) || 1) : (Number(tCourts) || 1), duracion: tDuration, minutosPartido: esElim ? elimMin : tMatchTime, ajustes: ajustesActuales() };
         let res;
         if (tournamentMode === 'equipos') {
           const cap1 = selectedPlayers.find(p => p.id === captain1Id);
@@ -9293,12 +10082,21 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
           ]);
           res = construirCuadroMotor({ ...base, modo: 'equipos', equipoA: teamStats.team1Players, equipoB: teamStats.team2Players });
         } else {
-          res = construirCuadroMotor({ ...base, modo: tournamentMode, parejasFijasPozo: pozoFixedPairs, formatoEliminatorio: formatoElim });
+          res = construirCuadroMotor({ ...base, modo: tournamentMode, parejasFijasPozo: pozoFijasEfectivas, mixto: esMixto && (tournamentMode === 'pozo' || tournamentMode === 'americano' || tournamentMode === 'eliminatorio'), formatoEliminatorio: formatoElim });
         }
-        setGeneratedFixture(res.rounds || []);
+        let rondasFinales = res.rounds || [];
+        const avisosFinales = [...(res.avisos || [])];
+        // Fases finales: la app propone las rondas con día, hora y pista según las pistas y el horario indicados.
+        if (esElim && elimProponer) {
+          const dias = gtDiasRango(tDate, tFinEfectivo).map(f => ({ fecha: f, desde: tStartTime, hasta: elimHasta, pistas: Math.max(1, Number(elimPistas) || 1) }));
+          const plan = gtPlanificar({ cuadros: [{ key: 'e', nombre: tName, rounds: rondasFinales }], config: { minutosPartido: elimMin, descansoMin: elimDescanso, dias } });
+          rondasFinales = gtAplicarCalendario(rondasFinales, 'e', plan.asignacion);
+          (plan.avisos || []).forEach(a => avisosFinales.push(a));
+        }
+        setGeneratedFixture(rondasFinales);
         setPozoMeta(res.pozoMeta || null);
         setGruposMeta(res.grupos || null);
-        setAvisosCuadro(res.avisos || []);
+        setAvisosCuadro(avisosFinales);
         setStep(5);
       } catch (e) {
         setAvisosCuadro(['No se ha podido calcular el cuadro: ' + (e && e.message ? e.message : 'error desconocido')]);
@@ -9333,12 +10131,13 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
       endDate: tFinEfectivo,
       startTime: tStartTime,
       date: `${tDate} ${tStartTime}`,
-      courts: Number(tCourts) || 1,
+      courts: tournamentMode === 'eliminatorio' ? Math.max(1, Number(elimPistas) || 1) : (Number(tCourts) || 1),
       targetPlayers: Number(targetPlayers) || ((Number(tCourts) || 1) * 4),
       duration: tDuration,
-      matchTime: Number(tMatchTime) || 20,
+      matchTime: tournamentMode === 'eliminatorio' ? (Number(elimMin) || 90) : (Number(tMatchTime) || 20),
       creatorId: currentUserId,
       coOrganizerIds: coOrganizerIds,
+      ...(EDICION_CLUB && categoriaGeneroDe(tGenero) ? { generoCategoria: categoriaGeneroDe(tGenero) } : {}),
       participants: selectedPlayers,
       rounds: generatedFixture,
       teams: generatedTeams,
@@ -9379,6 +10178,10 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
               <input type="text" value={tName} onChange={e => setTName(e.target.value)} className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold text-stone-900" />
             </div>
 
+            {EDICION_CLUB && (
+              <SelectorCategoriaGenero value={tGenero} onChange={cambiarCategoriaTorneo} testid="torneo-cat" etiqueta="¿Quién puede jugar?" ayuda={tGenero === 'MIXTO' ? 'Podrán entrar hombres y mujeres. En Pozo, Americano y Eliminatorio las parejas serán hombre + mujer (si sobran de un género, esas juegan juntas); en el Ryder los equipos se reparten con los mismos hombres y mujeres.' : ''} />
+            )}
+
             <div className="grid grid-cols-2 gap-2 bg-[#f2eef2]/70 p-3 rounded-2xl border border-[#ddc9de]">
               <div>
                 <label className="block text-[10px] font-black text-[#4a3350] uppercase tracking-wide mb-1">📅 Fecha Inicio *</label>
@@ -9398,16 +10201,16 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
             <div>
               <label className="block text-[11px] font-bold text-stone-600 mb-1.5">Formato de Competición</label>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setTournamentMode('pozo')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'pozo' ? 'bg-[#eef2f6] border-[#2c4a66] text-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}>
+                <button type="button" onClick={() => setTournamentMode('pozo')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'pozo' ? 'bg-[#f1f7f3] border-[#0e6b37] text-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}>
                   <span className="font-black block text-xs">🔄 Pozo Continuo</span>
                 </button>
-                <button type="button" onClick={() => setTournamentMode('americano')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'americano' ? 'bg-[#eef2f6] border-[#2c4a66] text-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}>
+                <button type="button" onClick={() => setTournamentMode('americano')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'americano' ? 'bg-[#f1f7f3] border-[#0e6b37] text-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}>
                   <span className="font-black block text-xs">🇺🇸 Americano</span>
                 </button>
-                <button type="button" onClick={() => setTournamentMode('eliminatorio')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'eliminatorio' ? 'bg-[#eef2f6] border-[#2c4a66] text-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}>
+                <button type="button" onClick={() => setTournamentMode('eliminatorio')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'eliminatorio' ? 'bg-[#f1f7f3] border-[#0e6b37] text-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}>
                   <span className="font-black block text-xs">🥇 Fases Finales</span>
                 </button>
-                <button type="button" onClick={() => setTournamentMode('equipos')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'equipos' ? 'bg-[#2c4a66] text-white border-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}>
+                <button type="button" onClick={() => setTournamentMode('equipos')} className={`p-3 rounded-2xl border text-left transition ${tournamentMode === 'equipos' ? 'bg-[#0e6b37] text-white border-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}>
                   <span className="font-black block text-xs">🛡️ Por Equipos (Ryder)</span>
                 </button>
               </div>
@@ -9420,7 +10223,9 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                   <button
                     type="button"
                     onClick={() => setPozoFixedPairs(false)}
-                    className={`p-2.5 rounded-2xl border text-left transition ${!pozoFixedPairs ? 'bg-[#eef2f6] border-[#2c4a66] text-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}
+                    disabled={esMixto}
+                    data-testid="pozo-rotativas"
+                    className={`p-2.5 rounded-2xl border text-left transition ${esMixto ? 'opacity-40 cursor-not-allowed ' : ''}${!pozoFijasEfectivas ? 'bg-[#f1f7f3] border-[#0e6b37] text-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}
                   >
                     <span className="font-black block text-xs">🔀 Rotativas</span>
                     <span className="text-[9px] opacity-80 block">Cada ronda se forman parejas nuevas en cada pista</span>
@@ -9428,17 +10233,20 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                   <button
                     type="button"
                     onClick={() => setPozoFixedPairs(true)}
-                    className={`p-2.5 rounded-2xl border text-left transition ${pozoFixedPairs ? 'bg-[#eef2f6] border-[#2c4a66] text-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-stone-50 border-stone-200 text-stone-600'}`}
+                    data-testid="pozo-fijas"
+                    className={`p-2.5 rounded-2xl border text-left transition ${pozoFijasEfectivas ? 'bg-[#f1f7f3] border-[#0e6b37] text-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-stone-50 border-[#efd9cb] text-stone-600'}`}
                   >
                     <span className="font-black block text-xs">🤝 Fijas</span>
                     <span className="text-[9px] opacity-80 block">La misma pareja sube o baja de pista junta todo el torneo</span>
                   </button>
                 </div>
+                {esMixto && <p data-testid="pozo-mixto-nota" className="text-[10px] text-[#5b3a8c] font-bold mt-1.5">⚧️ En un Pozo mixto las parejas son siempre fijas: un hombre y una mujer, que suben o bajan de pista juntos.</p>}
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+            <div className={`grid gap-2 ${tournamentMode === 'eliminatorio' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {tournamentMode !== 'eliminatorio' && (
+              <div className="bg-stone-50 p-2.5 rounded-xl border border-[#efd9cb]">
                 <label className="block text-[10px] font-bold text-stone-500 mb-1">Pistas CTC</label>
                 <div className="flex items-center justify-center gap-1.5 mt-0.5">
                   <button type="button" onClick={() => handleCourtsChange((Number(tCourts) || 1) - 1)} className="w-7 h-7 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg font-black text-stone-700 flex items-center justify-center">-</button>
@@ -9446,8 +10254,9 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                   <button type="button" onClick={() => handleCourtsChange((Number(tCourts) || 1) + 1)} className="w-7 h-7 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg font-black text-stone-700 flex items-center justify-center">+</button>
                 </div>
               </div>
-              <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-                <label className="block text-[10px] font-bold text-stone-500 mb-1">Jugadores Esperados</label>
+              )}
+              <div className="bg-stone-50 p-2.5 rounded-xl border border-[#efd9cb]">
+                <label className="block text-[10px] font-bold text-stone-500 mb-1">{tournamentMode === 'eliminatorio' ? 'Jugadores a completar (2 por pareja)' : 'Jugadores Esperados'}</label>
                 <div className="flex items-center justify-center gap-1.5 mt-0.5">
                   <button type="button" onClick={() => { setHasManuallyEditedTarget(true); setTargetPlayers(prev => Math.max(4, (Number(prev) || 4) - 1)); }} className="w-7 h-7 bg-white border border-stone-300 hover:bg-stone-100 rounded-lg font-black text-stone-700 flex items-center justify-center">-</button>
                   <input type="text" inputMode="numeric" value={targetPlayers} onChange={e => { setHasManuallyEditedTarget(true); const val = e.target.value.replace(/\D/g, ''); setTargetPlayers(val === '' ? '' : Math.max(4, parseInt(val, 10))); }} className="w-12 bg-white border border-stone-300 rounded-lg p-1 font-black text-center text-sm" />
@@ -9456,7 +10265,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
               </div>
             </div>
 
-            <button onClick={() => setStep(2)} className="w-full py-2.5 bg-[#2c4a66] hover:bg-[#2c4a66] text-white font-bold rounded-xl shadow-xs transition mt-2">
+            <button onClick={() => setStep(2)} className="w-full py-2.5 bg-[#0e6b37] hover:bg-[#0e6b37] text-white font-bold rounded-xl shadow-xs transition mt-2">
               Siguiente: Convocatoria →
             </button>
           </div>
@@ -9465,25 +10274,25 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
         {/* PASO 2: CONVOCATORIA DE JUGADORES Y VALORACIÓN (SIN EQUIPOS) */}
         {step === 2 && (
           <div className="space-y-3.5 text-xs">
-            <div className={`p-3 rounded-2xl border text-center transition flex justify-between items-center ${selectedCount < neededForCourts ? 'bg-[#faf3e7] border-[#d9b97c] text-[#6b4d1c]' : 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]'}`}>
+            <div className={`p-3 rounded-2xl border text-center transition flex justify-between items-center ${selectedCount < neededForCourts ? 'bg-[#fdf0e6] border-[#e0a070] text-[#7a3412]' : 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]'}`}>
               <div className="text-left">
                 <span className="font-black text-sm block">{selectedCount} / {targetPlayers} convocados</span>
                 <span className="text-[10px] font-semibold opacity-85">
-                  {selectedCount < neededForCourts ? `⚠️ Faltan ${neededForCourts - selectedCount} para completar las ${tCourts} pistas` : '✓ Cupo suficiente'}
+                  {selectedCount < neededForCourts ? (tournamentMode === 'eliminatorio' ? `⚠️ Faltan ${neededForCourts - selectedCount} para completar los ${neededForCourts} jugadores esperados` : `⚠️ Faltan ${neededForCourts - selectedCount} para completar las ${tCourts} pistas`) : '✓ Cupo suficiente'}
                 </span>
               </div>
               <span className="text-2xl">{selectedCount >= neededForCourts ? '🎾' : '⏳'}</span>
             </div>
 
-            <form onSubmit={handleAddGuest} className="bg-[#eef2f6]/80 p-3 rounded-2xl border border-[#c3d3e0] space-y-2">
-              <label className="font-extrabold text-[#2c4a66] block text-[11px]">➕ Añadir Participante Invitado</label>
+            <form onSubmit={handleAddGuest} className="bg-[#f1f7f3]/80 p-3 rounded-2xl border border-[#cfe3d6] space-y-2">
+              <label className="font-extrabold text-[#0e6b37] block text-[11px]">➕ Añadir Participante Invitado</label>
               <div className="flex items-center gap-2">
-                <input type="text" placeholder="Nombre" value={guestName} onChange={e => setGuestName(e.target.value)} className="flex-1 bg-white border border-[#9fb4c7] rounded-xl p-2 text-xs font-semibold" />
-                <label className="flex items-center gap-1 cursor-pointer bg-white border border-[#9fb4c7] px-2 py-1 rounded-xl">
-                  <input type="checkbox" checked={guestIsLeftHanded} onChange={e => setGuestIsLeftHanded(e.target.checked)} className="w-3.5 h-3.5 text-[#2c4a66] accent-[#2c4a66]" />
-                  <span className="text-[10px] font-bold text-[#2c4a66]">👈 Zurdo</span>
+                <input type="text" placeholder="Nombre" value={guestName} onChange={e => setGuestName(e.target.value)} className="flex-1 bg-white border border-[#8cc3a0] rounded-xl p-2 text-xs font-semibold" />
+                <label className="flex items-center gap-1 cursor-pointer bg-white border border-[#8cc3a0] px-2 py-1 rounded-xl">
+                  <input type="checkbox" checked={guestIsLeftHanded} onChange={e => setGuestIsLeftHanded(e.target.checked)} className="w-3.5 h-3.5 text-[#0e6b37] accent-[#0e6b37]" />
+                  <span className="text-[10px] font-bold text-[#0e6b37]">👈 Zurdo</span>
                 </label>
-                <button type="submit" className="bg-[#2c4a66] text-white font-bold px-3 py-2 rounded-xl text-xs">Añadir</button>
+                <button type="submit" className="bg-[#0e6b37] text-white font-bold px-3 py-2 rounded-xl text-xs">Añadir</button>
               </div>
             </form>
 
@@ -9500,15 +10309,15 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
 
             <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
               {filteredParticipants.map(p => (
-                <div key={p.id} className={`p-2 rounded-xl border flex items-center justify-between transition ${p.selected ? 'bg-white border-[#9fb4c7] ring-1 ring-[#c3d3e0]' : 'bg-stone-50 border-stone-200 opacity-70'}`}>
+                <div key={p.id} className={`p-2 rounded-xl border flex items-center justify-between transition ${p.selected ? 'bg-white border-[#8cc3a0] ring-1 ring-[#cfe3d6]' : 'bg-stone-50 border-[#efd9cb] opacity-70'}`}>
                   <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                    <input type="checkbox" checked={p.selected} onChange={() => handleTogglePlayer(p.id)} className="w-4 h-4 rounded text-[#2c4a66] accent-[#2c4a66] cursor-pointer shrink-0" />
+                    <input type="checkbox" checked={p.selected} onChange={() => handleTogglePlayer(p.id)} className="w-4 h-4 rounded text-[#0e6b37] accent-[#0e6b37] cursor-pointer shrink-0" />
                     <UserAvatar name={p.name} photo={p.photo} size="xs" />
                     <span className="font-bold text-stone-800 text-[11px] truncate block">{p.name}</span>
                   </div>
                   {p.selected && (
                     <div className="flex items-center gap-2 shrink-0">
-                      <button type="button" onClick={() => handleToggleLeftHanded(p.id)} className={`text-[9px] px-1.5 py-0.5 rounded-md font-extrabold border transition ${p.isLeftHanded ? 'bg-[#eef2f6] text-[#2c4a66] border-[#9fb4c7]' : 'bg-stone-100 text-stone-400 border-stone-200'}`}>
+                      <button type="button" onClick={() => handleToggleLeftHanded(p.id)} className={`text-[9px] px-1.5 py-0.5 rounded-md font-extrabold border transition ${p.isLeftHanded ? 'bg-[#f1f7f3] text-[#0e6b37] border-[#8cc3a0]' : 'bg-stone-100 text-stone-400 border-[#efd9cb]'}`}>
                         👈 {p.isLeftHanded ? 'Zurdo' : 'Diestro'}
                       </button>
                       <StarRating value={p.level} onChange={(lvl) => handleLevelChange(p.id, lvl)} />
@@ -9524,7 +10333,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
             {/* NUEVO: Selección rápida de capitanes y guardado de borrador si es Ryder */}
             {tournamentMode === 'equipos' && selectedCount >= 4 && (
               <div className="bg-stone-900 text-white p-3 rounded-2xl border border-stone-700 mt-4 space-y-3">
-                <span className="text-[10px] font-black text-[#9fb4c7] uppercase block">Delegar en Capitanes</span>
+                <span className="text-[10px] font-black text-[#8cc3a0] uppercase block">Delegar en Capitanes</span>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[9px] font-bold text-stone-400 mb-1">Capitán Azul 🔵</label>
@@ -9551,12 +10360,12 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                 <button 
                   onClick={() => handleLaunchTournament('BOCETO_EQUIPOS')} 
                   disabled={selectedCount < 4 || !captain1Id || !captain2Id} 
-                  className="flex-1 py-2 bg-gradient-to-r from-[#2c4a66] to-[#2c4a66] text-white font-bold rounded-xl shadow-xs disabled:opacity-50"
+                  className="flex-1 py-2 bg-gradient-to-r from-[#0e6b37] to-[#0e6b37] text-white font-bold rounded-xl shadow-xs disabled:opacity-50"
                 >
                   Guardar y Avisar Capitanes
                 </button>
               ) : (
-                <button onClick={() => setStep(4)} disabled={selectedCount < 4} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold rounded-xl shadow-xs disabled:opacity-50">
+                <button onClick={() => setStep(4)} disabled={selectedCount < 4} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold rounded-xl shadow-xs disabled:opacity-50">
                   Siguiente →
                 </button>
               )}
@@ -9569,15 +10378,15 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
           <div className="space-y-3.5 text-xs">
             <div className="bg-stone-900 text-white rounded-2xl p-3.5 space-y-3 border border-stone-700 shadow-sm">
               <div className="flex justify-between items-center border-b border-stone-800 pb-2">
-                <span className="font-black text-xs text-[#9fb4c7] uppercase tracking-wide">🛡️ Configuración Ryder</span>
-                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${teamStats.isBalanced ? 'bg-[#a9c4ad]/20 text-[#a9c4ad] border border-[#a9c4ad]/40' : 'bg-[#d9b97c]/20 text-[#d9b97c] border border-[#d9b97c]/40'}`}>
+                <span className="font-black text-xs text-[#8cc3a0] uppercase tracking-wide">🛡️ Configuración Ryder</span>
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${teamStats.isBalanced ? 'bg-[#a9c4ad]/20 text-[#a9c4ad] border border-[#a9c4ad]/40' : 'bg-[#e0a070]/20 text-[#e0a070] border border-[#e0a070]/40'}`}>
                   {teamStats.isBalanced ? '✓ Equilibrado' : '⚠️ Desnivelado'} (Δ {teamStats.delta})
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div className="bg-stone-800/80 p-2 rounded-xl border border-[#9fb4c7]/40">
-                  <label className="block text-[10px] font-black text-[#9fb4c7] uppercase tracking-wider mb-1">Capitán Azul 🔵</label>
+                <div className="bg-stone-800/80 p-2 rounded-xl border border-[#8cc3a0]/40">
+                  <label className="block text-[10px] font-black text-[#8cc3a0] uppercase tracking-wider mb-1">Capitán Azul 🔵</label>
                   <select value={captain1Id} onChange={e => setCaptain1Id(e.target.value)} className="w-full bg-stone-900 border border-stone-700 rounded-lg p-1.5 font-bold text-white text-xs truncate">
                     {selectedPlayers.map(p => <option key={p.id} value={p.id} disabled={p.id === captain2Id}>{p.name}</option>)}
                   </select>
@@ -9590,7 +10399,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                 </div>
               </div>
 
-              <button type="button" onClick={handleAutoBalanceTeams} className="w-full py-2 bg-gradient-to-r from-[#2c4a66] to-[#6b3f29] hover:from-[#9fb4c7] text-white font-black rounded-xl text-xs shadow-md transition">
+              <button type="button" onClick={handleAutoBalanceTeams} className="w-full py-2 bg-gradient-to-r from-[#0e6b37] to-[#6b3f29] hover:from-[#8cc3a0] text-white font-black rounded-xl text-xs shadow-md transition">
                 ⚡ Auto-Equilibrar Escuadras
               </button>
             </div>
@@ -9602,8 +10411,8 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                     <UserAvatar name={p.name} photo={p.photo} size="xs" />
                     <span className="font-bold text-stone-800 text-[11px] truncate">{p.name}</span>
                   </div>
-                  <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200 shrink-0">
-                    <button type="button" disabled={p.id === captain1Id || p.id === captain2Id} onClick={() => handleTeamToggle(p.id, 1)} className={`px-2 py-0.5 rounded-md text-[10px] font-black transition ${p.assignedTeam === 1 ? 'bg-[#2c4a66] text-white shadow-xs' : 'text-stone-400'}`}>
+                  <div className="flex bg-stone-100 p-0.5 rounded-lg border border-[#efd9cb] shrink-0">
+                    <button type="button" disabled={p.id === captain1Id || p.id === captain2Id} onClick={() => handleTeamToggle(p.id, 1)} className={`px-2 py-0.5 rounded-md text-[10px] font-black transition ${p.assignedTeam === 1 ? 'bg-[#0e6b37] text-white shadow-xs' : 'text-stone-400'}`}>
                       🔵 Azul
                     </button>
                     <button type="button" disabled={p.id === captain1Id || p.id === captain2Id} onClick={() => handleTeamToggle(p.id, 2)} className={`px-2 py-0.5 rounded-md text-[10px] font-black transition ${p.assignedTeam === 2 ? 'bg-[#6b3f29] text-white shadow-xs' : 'text-stone-400'}`}>
@@ -9621,7 +10430,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
 
             <div className="flex gap-2 pt-1">
               <button onClick={() => setStep(2)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl">← Volver</button>
-              <button onClick={() => setStep(4)} disabled={!captainsValidated} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold rounded-xl shadow-xs disabled:opacity-50">Configurar Motor →</button>
+              <button onClick={() => setStep(4)} disabled={!captainsValidated} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold rounded-xl shadow-xs disabled:opacity-50">Configurar Motor →</button>
             </div>
           </div>
         )}
@@ -9630,13 +10439,13 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
         {step === 4 && (() => {
           const nombresSel = nombresCortosTorneo(selectedPlayers);
           const nParejas = Math.floor(selectedCount / 2);
-          const admiteFijas = tournamentMode === 'americano' || tournamentMode === 'eliminatorio' || tournamentMode === 'equipos';
+          const admiteFijas = (tournamentMode === 'americano' && !esMixto) || tournamentMode === 'eliminatorio' || tournamentMode === 'equipos';
           const admitePartido = tournamentMode === 'americano' || tournamentMode === 'equipos';
           const enFija = new Set(ajFijas.flat());
           const opciones = (excluir) => selectedPlayers.filter(p => !excluir.includes(p.id));
           const avisoSobran = tournamentMode === 'eliminatorio' && selectedCount % 2 === 1
             ? `Hay ${selectedCount} jugadores: uno se queda sin pareja. Añade otro o quita a uno.` : '';
-          const avisoFijaPozo = tournamentMode === 'pozo' && pozoFixedPairs && selectedCount % 2 === 1
+          const avisoFijaPozo = tournamentMode === 'pozo' && pozoFijasEfectivas && selectedCount % 2 === 1
             ? 'Con parejas fijas hace falta un número par de jugadores.' : '';
           const juegaPorRonda = Math.min(Math.floor(selectedCount / 4), Number(tCourts) || 1) * 4;
           const descansanPorRonda = selectedCount - juegaPorRonda;
@@ -9653,31 +10462,64 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
             <textarea rows={7} value={customGeminiRules} readOnly className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 text-[10px] font-mono leading-tight text-stone-800" />
 
             {tournamentMode === 'eliminatorio' && (
-              <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-3 space-y-2">
-                <h4 className="font-black text-[#2c4a66] text-xs">🥇 ¿Cómo quieres el formato? (obligatorio)</h4>
-                <button type="button" disabled={!grupoDisponible} onClick={() => setFormatoElim('grupos')} className={`w-full p-2.5 rounded-xl border text-left transition disabled:opacity-40 ${formatoElim === 'grupos' ? 'bg-white border-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-white border-stone-200'}`}>
+              <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-3 space-y-2">
+                <h4 className="font-black text-[#0e6b37] text-xs">🥇 ¿Cómo quieres el formato? (obligatorio)</h4>
+                <button type="button" disabled={!grupoDisponible} onClick={() => setFormatoElim('grupos')} className={`w-full p-2.5 rounded-xl border text-left transition disabled:opacity-40 ${formatoElim === 'grupos' ? 'bg-white border-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-white border-[#efd9cb]'}`}>
                   <span className="font-black block text-xs">Fase de grupos + cuadro final</span>
                   <span className="text-[10px] text-stone-500 block">{grupoDisponible ? `Con ${nParejas} parejas: ${nParejas >= 13 ? '4 grupos' : '2 grupos'}, todas contra todas; los mejores pasan a semifinales.` : 'Hacen falta al menos 6 parejas (12 jugadores).'}</span>
                 </button>
-                <button type="button" onClick={() => setFormatoElim('directo')} className={`w-full p-2.5 rounded-xl border text-left transition ${formatoElim === 'directo' ? 'bg-white border-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'bg-white border-stone-200'}`}>
+                <button type="button" onClick={() => setFormatoElim('directo')} className={`w-full p-2.5 rounded-xl border text-left transition ${formatoElim === 'directo' ? 'bg-white border-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'bg-white border-[#efd9cb]'}`}>
                   <span className="font-black block text-xs">Cuadro directo (eliminación)</span>
                   <span className="text-[10px] text-stone-500 block">Quien pierde sale. Si no se completa el cuadro, las mejores parejas pasan directas a la siguiente ronda.</span>
                 </button>
               </div>
             )}
 
-            <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-3">
+            {tournamentMode === 'eliminatorio' && (
+              <div data-testid="wiz-elim-pistas" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2.5">
+                <h4 className="font-black text-stone-800 text-xs">🏟️ Pistas y horarios</h4>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input data-testid="wiz-elim-proponer" type="checkbox" checked={elimProponer} onChange={e => setElimProponer(e.target.checked)} className="w-4 h-4 accent-[#0e6b37]" />
+                  <span className="font-semibold text-stone-700 text-[11px]">Que la app proponga las rondas con día, hora y pista</span>
+                </label>
+                {elimProponer && (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-[10px] font-bold text-stone-500">Pistas disponibles
+                        <input data-testid="wiz-elim-npistas" type="number" min="1" max="12" value={elimPistas} onChange={e => setElimPistas(e.target.value)} className="w-full mt-0.5 border border-stone-300 rounded-lg p-1.5 text-[11px] font-semibold" />
+                      </label>
+                      <label className="text-[10px] font-bold text-stone-500">Duración del partido
+                        <select data-testid="wiz-elim-min" value={elimMin} onChange={e => setElimMin(Number(e.target.value))} className="w-full mt-0.5 border border-stone-300 rounded-lg p-1.5 text-[11px] font-semibold bg-white">{[60, 75, 90, 105, 120].map(n => <option key={n} value={n}>{n} min</option>)}</select>
+                      </label>
+                      <label className="text-[10px] font-bold text-stone-500">Se juega desde
+                        <input data-testid="wiz-elim-desde" type="time" value={tStartTime} onChange={e => setTStartTime(e.target.value)} className="w-full mt-0.5 border border-stone-300 rounded-lg p-1.5 text-[11px] font-semibold" />
+                      </label>
+                      <label className="text-[10px] font-bold text-stone-500">hasta las
+                        <input data-testid="wiz-elim-hasta" type="time" value={elimHasta} onChange={e => setElimHasta(e.target.value)} className="w-full mt-0.5 border border-stone-300 rounded-lg p-1.5 text-[11px] font-semibold" />
+                      </label>
+                    </div>
+                    <label className="text-[10px] font-bold text-stone-500 block">Descanso mínimo entre partidos de una misma pareja
+                      <select data-testid="wiz-elim-descanso" value={elimDescanso} onChange={e => setElimDescanso(Number(e.target.value))} className="w-full mt-0.5 border border-stone-300 rounded-lg p-1.5 text-[11px] font-semibold bg-white">{[0, 15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} min</option>)}</select>
+                    </label>
+                    <p className="text-[10px] text-stone-400">Se reparte entre {gtDiasRango(tDate, tFinEfectivo).length} {gtDiasRango(tDate, tFinEfectivo).length === 1 ? 'día' : 'días'} (del {tDate} al {tFinEfectivo}). Si no caben todos los partidos, te lo avisará y podrás ajustarlo.</p>
+                  </div>
+                )}
+                {!elimProponer && <p className="text-[10px] text-stone-400">Sin horarios: los partidos se crean sin día ni hora y los organizas tú.</p>}
+              </div>
+            )}
+
+            <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-3">
               <h4 className="font-black text-stone-800 text-xs">⚙️ Ajustes del cuadro</h4>
 
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={ajZurdos} onChange={e => setAjZurdos(e.target.checked)} className="w-4 h-4 accent-[#2c4a66]" />
+                <input type="checkbox" checked={ajZurdos} onChange={e => setAjZurdos(e.target.checked)} className="w-4 h-4 accent-[#0e6b37]" />
                 <span className="font-semibold text-stone-700 text-[11px]">Evitar dos zurdos en la misma pareja</span>
               </label>
 
               <div className="space-y-1.5">
                 <span className="block text-[11px] font-bold text-stone-600">Que no coincidan</span>
                 {ajSeparar.map((x, i) => (
-                  <div key={i} className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-lg px-2 py-1">
+                  <div key={i} className="flex items-center justify-between bg-stone-50 border border-[#efd9cb] rounded-lg px-2 py-1">
                     <span className="text-[11px] font-semibold text-stone-700 truncate">{nombresSel[x.a] || '?'} y {nombresSel[x.b] || '?'} · {x.tipo === 'partido' ? 'ni de pareja ni de rivales' : 'no de pareja'}</span>
                     <button type="button" onClick={() => setAjSeparar(prev => prev.filter((_, k) => k !== i))} className="text-stone-400 hover:text-red-600 font-black px-1">×</button>
                   </div>
@@ -9697,15 +10539,18 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                       <option value="partido">Ni pareja ni rivales</option>
                     </select>
                   )}
-                  <button type="button" disabled={!nuevoSep.a || !nuevoSep.b || (nuevoSep.tipo !== 'partido' && ajFijas.some(f => (f[0] === nuevoSep.a && f[1] === nuevoSep.b) || (f[0] === nuevoSep.b && f[1] === nuevoSep.a)))} onClick={() => { setAjSeparar(prev => [...prev, { a: nuevoSep.a, b: nuevoSep.b, tipo: admitePartido ? nuevoSep.tipo : 'pareja' }]); setNuevoSep({ a: '', b: '', tipo: nuevoSep.tipo }); }} className="bg-[#2c4a66] text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] disabled:opacity-40">Añadir</button>
+                  <button type="button" disabled={!nuevoSep.a || !nuevoSep.b || (nuevoSep.tipo !== 'partido' && ajFijas.some(f => (f[0] === nuevoSep.a && f[1] === nuevoSep.b) || (f[0] === nuevoSep.b && f[1] === nuevoSep.a)))} onClick={() => { setAjSeparar(prev => [...prev, { a: nuevoSep.a, b: nuevoSep.b, tipo: admitePartido ? nuevoSep.tipo : 'pareja' }]); setNuevoSep({ a: '', b: '', tipo: nuevoSep.tipo }); }} className="bg-[#0e6b37] text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] disabled:opacity-40">Añadir</button>
                 </div>
               </div>
 
+              {esMixto && tournamentMode === 'americano' && (
+                <p data-testid="americano-mixto-nota" className="text-[10px] text-[#5b3a8c] font-bold">⚧️ Americano mixto: en cada ronda las parejas son un hombre y una mujer y van rotando (si sobran de un género, esas juegan juntas).</p>
+              )}
               {admiteFijas && (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5" data-testid="ajuste-fijas">
                   <span className="block text-[11px] font-bold text-stone-600">Parejas fijas (juegan siempre juntos)</span>
                   {ajFijas.map((f, i) => (
-                    <div key={i} className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-lg px-2 py-1">
+                    <div key={i} className="flex items-center justify-between bg-stone-50 border border-[#efd9cb] rounded-lg px-2 py-1">
                       <span className="text-[11px] font-semibold text-stone-700 truncate">🤝 {nombresSel[f[0]] || '?'} y {nombresSel[f[1]] || '?'}</span>
                       <button type="button" onClick={() => setAjFijas(prev => prev.filter((_, k) => k !== i))} className="text-stone-400 hover:text-red-600 font-black px-1">×</button>
                     </div>
@@ -9719,7 +10564,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                       <option value="">Jugador…</option>
                       {opciones([...enFija, nuevaFija.a]).map(p => <option key={p.id} value={p.id}>{nombresSel[p.id]}</option>)}
                     </select>
-                    <button type="button" disabled={!nuevaFija.a || !nuevaFija.b || ajSeparar.some(x => (x.a === nuevaFija.a && x.b === nuevaFija.b) || (x.a === nuevaFija.b && x.b === nuevaFija.a))} onClick={() => { setAjFijas(prev => [...prev, [nuevaFija.a, nuevaFija.b]]); setNuevaFija({ a: '', b: '' }); }} className="bg-[#2c4a66] text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] disabled:opacity-40">Añadir</button>
+                    <button type="button" disabled={!nuevaFija.a || !nuevaFija.b || ajSeparar.some(x => (x.a === nuevaFija.a && x.b === nuevaFija.b) || (x.a === nuevaFija.b && x.b === nuevaFija.a))} onClick={() => { setAjFijas(prev => [...prev, [nuevaFija.a, nuevaFija.b]]); setNuevaFija({ a: '', b: '' }); }} className="bg-[#0e6b37] text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] disabled:opacity-40">Añadir</button>
                   </div>
                   {tournamentMode === 'equipos' && <p className="text-[10px] text-stone-400">En el Ryder, las dos personas de una pareja fija deben estar en el mismo equipo.</p>}
                 </div>
@@ -9728,7 +10573,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
             </div>
 
             {(avisoSobran || avisoFijaPozo || avisoBanquillo) && (
-              <div className="bg-[#faf3e7] border border-[#d9b97c] text-[#6b4d1c] rounded-xl p-2.5 text-[11px] font-semibold space-y-1">
+              <div className="bg-[#fdf0e6] border border-[#e0a070] text-[#7a3412] rounded-xl p-2.5 text-[11px] font-semibold space-y-1">
                 {avisoSobran && <p>⚠️ {avisoSobran}</p>}
                 {avisoFijaPozo && <p>⚠️ {avisoFijaPozo}</p>}
                 {avisoBanquillo && <p>ℹ️ {avisoBanquillo}</p>}
@@ -9742,7 +10587,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
 
             <div className="flex gap-2 pt-1">
               <button onClick={() => setStep(tournamentMode === 'equipos' ? 3 : 2)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl">← Volver</button>
-              <button onClick={handleGenerateWithGemini} disabled={isGenerating || (tournamentMode === 'eliminatorio' && !formatoElim)} className="flex-1 py-2 bg-gradient-to-r from-[#4a3350] to-[#2c4a66] text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50">
+              <button onClick={handleGenerateWithGemini} disabled={isGenerating || (tournamentMode === 'eliminatorio' && !formatoElim)} className="flex-1 py-2 bg-gradient-to-r from-[#4a3350] to-[#0e6b37] text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50">
                 {isGenerating ? '🔄 Calculando...' : (tournamentMode === 'eliminatorio' && !formatoElim ? 'Elige el formato' : '🎾 Generar Cuadro')}
               </button>
             </div>
@@ -9764,14 +10609,14 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
             </div>
 
             {avisosCuadro.length > 0 && (
-              <div className="bg-[#faf3e7] border border-[#d9b97c] text-[#6b4d1c] rounded-xl p-2.5 text-[11px] font-semibold space-y-1">
+              <div className="bg-[#fdf0e6] border border-[#e0a070] text-[#7a3412] rounded-xl p-2.5 text-[11px] font-semibold space-y-1">
                 {avisosCuadro.map((a, i) => <p key={i}>⚠️ {a}</p>)}
               </div>
             )}
 
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {generatedFixture.map((r, rIdx) => (
-                <div key={r.round} className="bg-stone-50 p-2 rounded-xl border border-stone-200 space-y-1">
+                <div key={r.round} className="bg-stone-50 p-2 rounded-xl border border-[#efd9cb] space-y-1">
                   <div className="flex justify-between text-[10px] font-bold text-stone-500 mb-1">
                     <span className="uppercase text-stone-900">{r.phase || `Ronda ${r.round}`}</span>
                     <span>⏱️ {r.timeLabel}</span>
@@ -9780,7 +10625,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                     <div className="text-[10px] text-stone-500 font-semibold">😴 Descansan: {r.descansan.map(id => { const q = selectedPlayers.find(x => x.id === id); return q ? q.name.split(' ')[0] : '?'; }).join(', ')}</div>
                   )}
                   {(r.matches || []).map((m, mIdx) => (
-                    <div key={m.id || mIdx} className="bg-white p-1.5 rounded-lg border border-stone-200 text-[10px]">
+                    <div key={m.id || mIdx} className="bg-white p-1.5 rounded-lg border border-[#efd9cb] text-[10px]">
                       {editingMatchInfo?.id === m.id ? (
                         <div className="space-y-1.5 p-1">
                           <input type="text" value={editingMatchInfo.court} onChange={e => setEditingMatchInfo({...editingMatchInfo, court: e.target.value})} className="w-full border rounded p-1 font-bold bg-stone-50" placeholder="Pista"/>
@@ -9793,13 +10638,13 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
                         </div>
                       ) : (
                         <div className="flex justify-between items-center group">
-                          <span className="bg-[#f2eef2] text-[#4a3350] font-bold px-1.5 py-0.5 rounded truncate max-w-[60px]">{m.court}</span>
+                          <span className="bg-[#f2eef2] text-[#4a3350] font-bold px-1.5 py-0.5 rounded truncate max-w-[110px]">{m.hora ? `${etiquetaHorarioPartido(m)} · ` : ''}{m.court}</span>
                           <div className="flex items-center gap-1 overflow-hidden mx-1 flex-1 justify-center">
                             <span className="truncate font-semibold">{m.team1}</span>
                             <span className="text-stone-400 font-bold text-[9px]">vs</span>
                             <span className="truncate font-semibold">{m.team2}</span>
                           </div>
-                          <button onClick={() => setEditingMatchInfo({...m, rIdx, mIdx})} className="text-[10px] text-stone-400 hover:text-[#2c4a66] px-1 font-bold opacity-50 group-hover:opacity-100" title="Editar este partido">
+                          <button onClick={() => setEditingMatchInfo({...m, rIdx, mIdx})} className="text-[10px] text-stone-400 hover:text-[#0e6b37] px-1 font-bold opacity-50 group-hover:opacity-100" title="Editar este partido">
                             ✏️
                           </button>
                         </div>
@@ -9869,17 +10714,17 @@ function TournamentMatchResultModal({ torneo, partido, currentUserId, esAdmin = 
         </div>
 
         <div className="space-y-1.5 text-xs">
-          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 1 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-stone-200 text-stone-700'}`}>
+          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 1 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-[#efd9cb] text-stone-700'}`}>
             {m.team1 || 'Por definir'} {miLado === 1 && <span className="text-[9px] font-black text-[#4a3350]">(tu pareja)</span>}
           </div>
           <div className="text-center text-[10px] font-black text-stone-400">VS</div>
-          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 2 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-stone-200 text-stone-700'}`}>
+          <div className={`p-2.5 rounded-xl border font-bold ${hayResultado && m.winner === 2 ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-[#efd9cb] text-stone-700'}`}>
             {m.team2 || 'Por definir'} {miLado === 2 && <span className="text-[9px] font-black text-[#4a3350]">(tu pareja)</span>}
           </div>
         </div>
 
         {hayResultado && (
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs space-y-0.5">
+          <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5 text-xs space-y-0.5">
             <p className="font-black text-stone-800">{m.score}</p>
             <p className="text-[10px] text-stone-500">Gana: <strong>{nombreGanador}</strong></p>
             {m.anotadoPorNombre && <p className="text-[10px] text-stone-500">Anotado por {m.anotadoPorNombre}</p>}
@@ -9887,7 +10732,7 @@ function TournamentMatchResultModal({ torneo, partido, currentUserId, esAdmin = 
         )}
 
         {estado === 'PENDIENTE_CONFIRMAR' && (
-          <p className="text-[11px] bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2.5 font-semibold">
+          <p className="text-[11px] bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-xl p-2.5 font-semibold">
             ⏳ Cuenta desde que se anotó. La pareja rival puede confirmarlo o impugnarlo{cerrado ? '' : ' hasta que se cierre la ronda'}.
           </p>
         )}
@@ -10056,17 +10901,17 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
                 onClick={() => setWinnerTeam(1)}
                 className={`w-full p-2.5 rounded-2xl border text-left transition flex flex-col gap-1 ${
                   winnerTeam === 1
-                    ? 'bg-[#eef2f6]/90 border-[#2c4a66] ring-2 ring-[#9fb4c7] text-[#2c4a66] shadow-xs'
-                    : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-[#f1f7f3]/90 border-[#0e6b37] ring-2 ring-[#8cc3a0] text-[#0e6b37] shadow-xs'
+                    : 'bg-stone-50 border-[#efd9cb] text-stone-700 hover:bg-stone-100'
                 }`}
               >
                 <div className="flex justify-between items-center">
                   <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
-                    winnerTeam === 1 ? 'bg-[#2c4a66] text-white' : 'bg-stone-200 text-stone-700'
+                    winnerTeam === 1 ? 'bg-[#0e6b37] text-white' : 'bg-stone-200 text-stone-700'
                   }`}>
                     Pareja 1
                   </span>
-                  {winnerTeam === 1 && <span className="text-[10px] font-black text-[#2c4a66]">🏆 GANADORES SELECCIONADOS</span>}
+                  {winnerTeam === 1 && <span className="text-[10px] font-black text-[#0e6b37]">🏆 GANADORES SELECCIONADOS</span>}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -10088,17 +10933,17 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
                 onClick={() => setWinnerTeam(2)}
                 className={`w-full p-2.5 rounded-2xl border text-left transition flex flex-col gap-1 ${
                   winnerTeam === 2
-                    ? 'bg-[#faf3e7]/90 border-[#6b4d1c] ring-2 ring-[#d9b97c] text-[#6b4d1c] shadow-xs'
-                    : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-[#fdf0e6]/90 border-[#7a3412] ring-2 ring-[#e0a070] text-[#7a3412] shadow-xs'
+                    : 'bg-stone-50 border-[#efd9cb] text-stone-700 hover:bg-stone-100'
                 }`}
               >
                 <div className="flex justify-between items-center">
                   <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md ${
-                    winnerTeam === 2 ? 'bg-[#6b4d1c] text-white' : 'bg-stone-200 text-stone-700'
+                    winnerTeam === 2 ? 'bg-[#7a3412] text-white' : 'bg-stone-200 text-stone-700'
                   }`}>
                     Pareja 2
                   </span>
-                  {winnerTeam === 2 && <span className="text-[10px] font-black text-[#6b4d1c]">🏆 GANADORES SELECCIONADOS</span>}
+                  {winnerTeam === 2 && <span className="text-[10px] font-black text-[#7a3412]">🏆 GANADORES SELECCIONADOS</span>}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -10117,7 +10962,7 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
             </div>
           </div>
 
-          <div className="bg-stone-50 p-3 rounded-2xl border border-stone-200 space-y-2.5">
+          <div className="bg-stone-50 p-3 rounded-2xl border border-[#efd9cb] space-y-2.5">
             <div className="flex justify-between items-center">
               <div>
                 <label className="font-extrabold text-stone-800 text-[10px] uppercase block">
@@ -10130,7 +10975,7 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
                   <button
                     type="button"
                     onClick={handleAddSet}
-                    className="px-2 py-0.5 bg-[#2c4a66] hover:bg-[#2c4a66] text-white rounded-md text-[10px] font-bold"
+                    className="px-2 py-0.5 bg-[#0e6b37] hover:bg-[#0e6b37] text-white rounded-md text-[10px] font-bold"
                   >
                     + Set {sets.length + 1}
                   </button>
@@ -10149,7 +10994,7 @@ function MatchVisualScoreModal({ isOpen, onClose, title, subtitle, team1Name, te
 
             <div className="space-y-1.5">
               {sets.map((setVal, idx) => (
-                <div key={idx} className="bg-white p-2 rounded-xl border border-stone-200 flex items-center justify-between">
+                <div key={idx} className="bg-white p-2 rounded-xl border border-[#efd9cb] flex items-center justify-between">
                   <span className="text-[10px] font-extrabold uppercase text-stone-500 w-14">
                     {idx === 2 ? 'Set 3 (Tie)' : `Set ${idx + 1}`}
                   </span>
@@ -10258,7 +11103,7 @@ function LinkPlayerSlotModal({ isOpen, onClose, slotName, allRegisteredPlayers, 
             <button type="button" onClick={onClose} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl">
               Cancelar
             </button>
-            <button type="submit" className="flex-1 py-2 bg-[#2c4a66] hover:bg-[#2c4a66] text-white font-bold rounded-xl shadow-xs">
+            <button type="submit" className="flex-1 py-2 bg-[#0e6b37] hover:bg-[#0e6b37] text-white font-bold rounded-xl shadow-xs">
               Vincular Perfil
             </button>
           </div>
@@ -10288,7 +11133,7 @@ function SwapPlayerModal({ isOpen, onClose, match, sourcePlayerId, onConfirmSwap
         </div>
         
         <div className="space-y-3 text-xs">
-          <div className="bg-stone-50 p-3 rounded-2xl border border-stone-200 text-center">
+          <div className="bg-stone-50 p-3 rounded-2xl border border-[#efd9cb] text-center">
             <span className="text-[10px] font-black uppercase text-stone-500 block mb-1">Vas a mover a</span>
             <div className="flex items-center justify-center gap-2">
               <UserAvatar name={sourcePlayer.name} photo={sourcePlayer.photo} size="sm" />
@@ -10305,12 +11150,12 @@ function SwapPlayerModal({ isOpen, onClose, match, sourcePlayerId, onConfirmSwap
                 <button
                   key={targetP.id}
                   onClick={() => onConfirmSwap(match.id, sourcePlayer.id, targetP.id)}
-                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-stone-200 bg-white hover:bg-[#eef2f6] hover:border-[#9fb4c7] transition"
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-[#efd9cb] bg-white hover:bg-[#f1f7f3] hover:border-[#8cc3a0] transition"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-xl text-[#9fb4c7]">⇄</span>
+                    <span className="text-xl text-[#8cc3a0]">⇄</span>
                     <div className="text-left">
-                      <span className="block text-[10px] font-black text-[#2c4a66] uppercase">Intercambiar por</span>
+                      <span className="block text-[10px] font-black text-[#0e6b37] uppercase">Intercambiar por</span>
                       <span className="block font-bold text-sm text-stone-900">{targetP.name}</span>
                     </div>
                   </div>
@@ -10339,6 +11184,8 @@ function SwapPlayerModal({ isOpen, onClose, match, sourcePlayerId, onConfirmSwap
 // reconoce a la persona. Si varias encajan, pregunta cuál eres; si el perfil aún no tiene PIN, ofrece fijarlo.
 // Estética de la pantalla de acceso. Edición club: la del escudo del Real Club de Tenis Coruña
 // (verde #005123, tierra batida #b35517, fondo claro). Edición grupo: la de siempre.
+// Escudo del club para la edición de amigos (jpg, fondo blanco).
+const ESCUDO_GRUPO_SRC = 'data:image/jpeg;base64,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';
 const LOGO_CLUB_SRC = 'data:image/png;base64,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';
 const TEMA_ACCESO = EDICION_CLUB ? {
   pagina: 'min-h-screen bg-[#f5f2ea] text-stone-900 flex flex-col justify-center items-center p-4',
@@ -10354,18 +11201,19 @@ const TEMA_ACCESO = EDICION_CLUB ? {
   ok: 'text-[#005123] bg-[#e6f0ea] border-[#bcd5c5]',
   volver: 'bg-stone-100 hover:bg-stone-200 text-stone-700',
 } : {
-  pagina: 'min-h-screen bg-stone-900 text-white flex flex-col justify-center items-center p-4',
-  tarjeta: 'max-w-md w-full bg-stone-800 rounded-3xl p-6 border border-stone-700 shadow-2xl',
-  titulo: 'text-2xl font-black text-center mb-1',
-  sub: 'text-stone-400', fuerte: 'text-stone-300',
-  campo: 'bg-stone-700 border border-stone-600 text-white placeholder-stone-400 focus:border-[#9fb4c7]',
-  primario: 'bg-[#2c4a66] hover:bg-[#9fb4c7] text-white',
-  secundario: 'bg-stone-700 hover:bg-stone-600 text-[#9fb4c7] hover:text-white border border-dashed border-stone-500',
-  enlace: 'text-stone-400 hover:text-white', enlaceAcento: 'text-[#9fb4c7] hover:text-white',
-  opcion: 'bg-stone-700/60 hover:bg-[#2c4a66] border border-stone-600/40',
-  error: 'text-[#d9a582]',
-  ok: 'text-[#bfd8cf] bg-[#2f5d50]/30 border-[#2f5d50]',
-  volver: 'bg-stone-700 text-stone-300',
+  // Verde y arcilla del escudo (paleta C)
+  pagina: 'min-h-screen bg-[#fffdf9] text-stone-900 flex flex-col justify-center items-center p-4',
+  tarjeta: 'max-w-md w-full bg-white rounded-3xl p-6 border border-[#efd9cb] shadow-xl',
+  titulo: 'text-2xl font-black text-center mb-1 text-[#0e6b37]',
+  sub: 'text-stone-500', fuerte: 'text-stone-700',
+  campo: 'bg-white border border-stone-300 text-stone-900 placeholder-stone-400 focus:border-[#0e6b37]',
+  primario: 'bg-[#0e6b37] hover:bg-[#14864a] text-white',
+  secundario: 'bg-white hover:bg-[#fbf1ea] text-[#c0431b] border border-dashed border-[#c0431b]',
+  enlace: 'text-stone-500 hover:text-[#0e6b37]', enlaceAcento: 'text-[#c0431b] hover:text-[#8f2f10]',
+  opcion: 'bg-[#f1f7f3] hover:bg-[#e1efe6] text-stone-900 border border-[#cfe3d6]',
+  error: 'text-[#b3261e]',
+  ok: 'text-[#0e6b37] bg-[#e6f2ea] border-[#bcd9c6]',
+  volver: 'bg-stone-100 hover:bg-stone-200 text-stone-700',
 };
 
 function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegistro, eventoId = '' }) {
@@ -10446,7 +11294,7 @@ function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegi
         {EDICION_CLUB ? (
           <img data-testid="acceso-logo-club" src={LOGO_CLUB_SRC} alt="Real Club de Tenis Coruña" className="block w-28 h-auto mx-auto mb-3" draggable={false} />
         ) : (
-          <div className="w-16 h-16 bg-[#2c4a66] rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">🎾</div>
+          <img data-testid="acceso-logo-grupo" src={ESCUDO_GRUPO_SRC} alt="Escudo" className="block w-28 h-28 object-contain mx-auto mb-3" draggable={false} />
         )}
         <h1 className={T.titulo}>{NOMBRE_APP}</h1>
 
@@ -10463,25 +11311,25 @@ function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegi
             <input data-testid="acceso-inv-tel" type="tel" autoComplete="off" value={inv.telefono} onChange={e => { setInv({ ...inv, telefono: e.target.value }); setError(''); }} placeholder="Teléfono móvil" className={campo} />
             <input data-testid="acceso-inv-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={inv.pin} onChange={e => { setInv({ ...inv, pin: e.target.value.replace(/\D/g, '') }); setError(''); }} placeholder="Elige un PIN de 4 cifras" className={`${campo} text-center tracking-[0.5em] font-black`} />
             {error && <p data-testid="acceso-error" className={`text-xs ${T.error} font-bold`}>{error}</p>}
-            <button data-testid="acceso-inv-submit" type="submit" disabled={cargando} className="w-full py-3 bg-[#2f5d50] hover:bg-[#3b7565] text-white font-black rounded-2xl text-sm shadow-md transition disabled:opacity-60">{cargando ? 'Creando tu acceso…' : 'Crear acceso y apuntarme'}</button>
+            <button data-testid="acceso-inv-submit" type="submit" disabled={cargando} className="w-full py-3 bg-[#0e6b37] hover:bg-[#14864a] text-white font-black rounded-2xl text-sm shadow-md transition disabled:opacity-60">{cargando ? 'Creando tu acceso…' : 'Crear acceso y apuntarme'}</button>
             <button type="button" onClick={() => { setVista('inicio'); setError(''); }} className={`w-full text-xs ${T.enlace} font-semibold underline`}>Volver</button>
           </form>
         ) : vista === 'inicio' ? (
           <>
             {eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok && (
-              <div data-testid="acceso-evento" className="bg-[#2c4a66]/30 border border-[#2c4a66] rounded-2xl p-3 mb-4 text-center">
-                <span className="text-[10px] font-black text-[#9fb4c7] uppercase tracking-wide block">📣 Te han convocado</span>
+              <div data-testid="acceso-evento" className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-3 mb-4 text-center">
+                <span className="text-[10px] font-black text-[#c0431b] uppercase tracking-wide block">📣 Te han convocado</span>
                 <span className="text-sm font-black block mt-0.5">{infoEvento.titulo}</span>
-                <span className="text-[11px] text-stone-300 font-semibold block">{etiquetaConvocatoria(infoEvento)}{infoEvento.lugar ? ` · ${infoEvento.lugar}` : ''}</span>
+                <span className="text-[11px] text-stone-600 font-semibold block">{etiquetaConvocatoria(infoEvento)}{infoEvento.lugar ? ` · ${infoEvento.lugar}` : ''}</span>
               </div>
             )}
             {eventoId && !EDICION_CLUB && infoEvento && !infoEvento.ok && (
-              <p data-testid="acceso-evento-cerrado" className="text-[11px] text-stone-300 font-semibold bg-stone-700/50 border border-stone-600 rounded-2xl p-3 mb-4 text-center">Esta convocatoria no admite altas de invitados (o ya está cerrada). Si ya tienes cuenta, entra con tu nombre y tu PIN.</p>
+              <p data-testid="acceso-evento-cerrado" className="text-[11px] text-stone-600 font-semibold bg-stone-100 border border-[#efd9cb] rounded-2xl p-3 mb-4 text-center">Esta convocatoria no admite altas de invitados (o ya está cerrada). Si ya tienes cuenta, entra con tu nombre y tu PIN.</p>
             )}
             <p className={`${T.sub} text-xs text-center mb-5`}>Acceso protegido con tu nombre y tu PIN</p>
             <div className="space-y-2.5">
               {eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok && (
-                <button data-testid="acceso-soy-invitado" onClick={() => { setVista('invitado'); setError(''); }} className="w-full py-3 bg-[#2f5d50] hover:bg-[#3b7565] text-white font-black rounded-2xl text-sm shadow-md transition">🎾 Aún no tengo cuenta: apuntarme</button>
+                <button data-testid="acceso-soy-invitado" onClick={() => { setVista('invitado'); setError(''); }} className="w-full py-3 bg-[#0e6b37] hover:bg-[#14864a] text-white font-black rounded-2xl text-sm shadow-md transition">🎾 Aún no tengo cuenta: apuntarme</button>
               )}
               <button data-testid="acceso-entrar" onClick={() => setVista('form')} className={`w-full py-3 ${T.primario} font-black rounded-2xl text-sm shadow-md transition`}>{eventoId && !EDICION_CLUB && infoEvento && infoEvento.ok ? 'Ya tengo cuenta · Entrar' : 'Entrar'}</button>
               <button data-testid="acceso-registro" onClick={() => onRegistro(true)} className={`w-full py-3 ${T.secundario} rounded-2xl text-sm font-bold transition`}>➕ Registrarme (soy nuevo)</button>
@@ -10549,10 +11397,10 @@ function PantallaAcceso({ apiUrl, onLogin, onRegister, syncing, registro, onRegi
 // Sesión antigua (guardada antes de existir los tokens) o caducada: se pide el PIN una vez para continuar.
 function PantallaConfirmarPin({ usuario, apiUrl, onPinSuccess, onSalir }) {
   return (
-    <div className="min-h-screen bg-stone-900 text-white flex flex-col justify-center items-center p-4 text-center" data-testid="confirmar-pin">
+    <div className={`${TEMA_ACCESO.pagina} text-center`} data-testid="confirmar-pin">
       <div className="max-w-xs w-full space-y-2">
-        <h2 className="text-lg font-black">Hola, {String(usuario.name || '').split(' ')[0]} 👋</h2>
-        <p className="text-xs text-stone-400">Por seguridad, confirma tu PIN para seguir.</p>
+        <h2 className="text-lg font-black text-stone-900">Hola, {String(usuario.name || '').split(' ')[0]} 👋</h2>
+        <p className="text-xs text-stone-500">Por seguridad, confirma tu PIN para seguir.</p>
       </div>
       <PinModal isOpen={true} onClose={onSalir} targetUser={{ ...usuario, pin: '*' }} onPinSuccess={onPinSuccess} apiUrl={apiUrl} solicitudesPin={[]} />
     </div>
@@ -10565,11 +11413,16 @@ function RegisterPlayerForm({ onCancel, onRegister, syncing }) {
   const [newUserGroup, setNewUserGroup] = useState('Chicos');
   const [newUserPlaytomic, setNewUserPlaytomic] = useState('');
   const [newUserPin, setNewUserPin] = useState('');
+  const [newUserGenero, setNewUserGenero] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!newUserName.trim()) {
       alert('Por favor, introduce tu nombre y apellido.');
+      return;
+    }
+    if (EDICION_CLUB && !newUserGenero) {
+      alert('Indica si eres hombre o mujer.');
       return;
     }
     if (newUserPin.trim().length !== 4) {
@@ -10581,7 +11434,8 @@ function RegisterPlayerForm({ onCancel, onRegister, syncing }) {
       telefono: newUserPhone.trim(),
       grupo: newUserGroup,
       playtomic: newUserPlaytomic.trim(),
-      pin: newUserPin.trim()
+      pin: newUserPin.trim(),
+      ...(EDICION_CLUB ? { genero: newUserGenero } : {})
     });
   };
 
@@ -10600,14 +11454,27 @@ function RegisterPlayerForm({ onCancel, onRegister, syncing }) {
         <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>¿A qué grupo perteneces? (orientativo)</label>
         <div className="flex gap-2">
           {[{ key: 'Chicos', label: 'Chicos (Jueves)' }, { key: 'Chicas', label: 'Chicas (Martes)' }].map(g => (
-            <button type="button" key={g.key} onClick={() => setNewUserGroup(g.key)} className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${newUserGroup === g.key ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-700 text-stone-300 border-stone-600'}`}>
+            <button type="button" key={g.key} onClick={() => setNewUserGroup(g.key)} className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${newUserGroup === g.key ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-600 border-stone-300'}`}>
               {g.label}
             </button>
           ))}
         </div>
-        <p className="text-[10px] text-stone-400 mt-1">
+        <p className="text-[10px] text-stone-500 mt-1">
           Es solo orientativo: el administrador revisará y confirmará tu alta antes de que puedas entrar.
         </p>
+      </div>
+      )}
+      {EDICION_CLUB && (
+      <div>
+        <label className={`block text-xs font-bold ${TEMA_ACCESO.fuerte} mb-1`}>Soy… *</label>
+        <div className="flex gap-2" role="radiogroup" aria-label="Género">
+          {[{ k: 'H', l: 'Hombre' }, { k: 'M', l: 'Mujer' }].map(g => (
+            <button type="button" role="radio" aria-checked={newUserGenero === g.k} data-testid={`alta-genero-${g.k}`} key={g.k} onClick={() => setNewUserGenero(g.k)} className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${newUserGenero === g.k ? TEMA_ACCESO.primario : TEMA_ACCESO.campo}`}>
+              {g.l}
+            </button>
+          ))}
+        </div>
+        <p className={`text-[10px] ${TEMA_ACCESO.sub} mt-1`}>Se usa para equipos, rankings y torneos masculinos, femeninos o mixtos. Después solo lo puede corregir el gestor.</p>
       </div>
       )}
       {EDICION_CLUB && (
@@ -10707,8 +11574,8 @@ const isOnlyPlaytomicLink = useMemo(() => {
         <form onSubmit={handleSubmit} className="space-y-3">
           <textarea rows={4} required disabled={enviando} value={playtomicText} onChange={e => { setPlaytomicText(e.target.value); setFormError(''); setAviso(null); }} placeholder="Pega el texto copiado de Playtomic o el enlace..." className="w-full border rounded-xl p-2.5 text-xs font-semibold disabled:bg-stone-50 disabled:text-stone-500" />
           {isOnlyPlaytomicLink && (
-            <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-2">
-              <span className="text-[10px] font-black uppercase text-[#2c4a66] block">Datos adicionales requeridos</span>
+            <div className="bg-stone-50 p-2.5 rounded-xl border border-[#efd9cb] space-y-2">
+              <span className="text-[10px] font-black uppercase text-[#0e6b37] block">Datos adicionales requeridos</span>
               <span className="text-[10px] text-stone-500 block -mt-1">
                 Has pegado solo un enlace, sin los detalles del partido. Rellena esto a mano o no se creará el partido.
               </span>
@@ -10730,25 +11597,25 @@ const isOnlyPlaytomicLink = useMemo(() => {
             </div>
           )}
           {enviando && (
-            <div className="bg-[#eef2f6] border border-[#c3d3e0] text-[#2c4a66] text-[11px] font-bold rounded-xl p-2.5">
+            <div className="bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] text-[11px] font-bold rounded-xl p-2.5">
               ⏳ Creando el partido… puede tardar unos segundos. Por favor, no lo vuelvas a pegar: aparecerá en la lista en cuanto termine.
             </div>
           )}
           {aviso && aviso.status === 'duplicado' && (
-            <div className="bg-[#faf3e7] border border-[#d9b97c] text-[#6b4d1c] rounded-xl p-3 space-y-2">
+            <div className="bg-[#fdf0e6] border border-[#e0a070] text-[#7a3412] rounded-xl p-3 space-y-2">
               <p className="text-xs font-black">✋ Este partido ya está en la app{aviso.fecha ? ` (${aviso.fecha})` : ''}.</p>
               <p className="text-[11px] font-medium">
                 No se ha creado otro. Si necesitas actualizar algo (jugadores, fecha, hora…), hazlo desde dentro de ese partido con «🔄 Recargar Playtomic» o editando los jugadores.
               </p>
               {aviso.id && (
-                <button type="button" onClick={() => onOpenExisting(aviso.id)} className="w-full py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl">
+                <button type="button" onClick={() => onOpenExisting(aviso.id)} className="w-full py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl">
                   Ver ese partido
                 </button>
               )}
             </div>
           )}
           {aviso && aviso.status === 'timeout' && (
-            <div className="bg-[#faf3e7] border border-[#d9b97c] text-[#6b4d1c] text-[11px] font-bold rounded-xl p-2.5">
+            <div className="bg-[#fdf0e6] border border-[#e0a070] text-[#7a3412] text-[11px] font-bold rounded-xl p-2.5">
               ⏱️ El servidor está tardando más de lo normal. Es posible que el partido SÍ se haya creado: cierra esta ventana y mira la lista antes de volver a pegarlo (si lo pegas otra vez y ya existe, la app te avisará y no lo duplicará).
             </div>
           )}
@@ -10759,7 +11626,7 @@ const isOnlyPlaytomicLink = useMemo(() => {
           )}
           <div className="flex gap-2">
             <button type="button" onClick={onClose} disabled={enviando} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">{aviso ? 'Cerrar' : 'Cancelar'}</button>
-            <button type="submit" disabled={syncing || enviando || (aviso && aviso.status === 'duplicado')} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Creando…' : 'Crear Partido'}</button>
+            <button type="submit" disabled={syncing || enviando || (aviso && aviso.status === 'duplicado')} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Creando…' : 'Crear Partido'}</button>
           </div>
         </form>
       </div>
@@ -10884,7 +11751,7 @@ function BloqueCargarHistorial({ tramos, esCargado, cargando = false, onCargar, 
         type="button"
         disabled={cargando}
         onClick={async () => { setError(''); const r = await onCargar(siguiente.t); if (r && r.ok === false) setError(r.error || 'No se ha podido cargar.'); }}
-        className="w-full bg-[#2c4a66] disabled:opacity-60 text-white font-bold py-2 px-3 rounded-xl text-xs"
+        className="w-full bg-[#0e6b37] disabled:opacity-60 text-white font-bold py-2 px-3 rounded-xl text-xs"
       >
         {cargando ? 'Cargando…' : `⬇ Cargar más · ${etiquetaTramo(siguiente.t)} (${siguiente.n} ${siguiente.n === 1 ? unidad[0] : unidad[1]})`}
       </button>
@@ -10984,6 +11851,24 @@ function partidosOficialesSinResultado({ matches, yo, ahora = new Date() }) {
 }
 
 const INTERVALO_COMPROBAR_VERSION_MS = 5 * 60 * 1000;
+
+// RECARGA AUTOMÁTICA DE DATOS (club y grupo). La app no se queda con lo que cargó al abrirse: pregunta al servidor, con una
+// petición mínima (?rev=1, que no lee ninguna hoja), si alguien ha guardado algo, y solo en ese caso descarga todo.
+//  · Al volver a la app (más de 1 min desde la última comprobación) se pregunta al momento.
+//  · Con la app a la vista: cada 2 min; si no se toca nada en 3 min, cada 5. Si el servidor falla, el intervalo se duplica (hasta 15 min).
+//  · En segundo plano no se hace nada. Un aviso (push) que llega con la app abierta recarga al instante.
+//  · Al volver tras más de 10 min sin descargar nada, se recarga aunque el número no haya cambiado (cubre ediciones a mano en el Sheet).
+const REFRESCO_VISIBLE_MS = 2 * 60 * 1000;
+const REFRESCO_INACTIVO_MS = 5 * 60 * 1000;
+const REFRESCO_INACTIVIDAD_MS = 3 * 60 * 1000;
+const REFRESCO_MAXIMO_MS = 15 * 60 * 1000;
+const REFRESCO_VOLVER_MIN_MS = 60 * 1000;
+const REFRESCO_CARGA_VIEJA_MS = 10 * 60 * 1000;
+function intervaloRefresco(inactivoMs, fallos) {
+  const base = inactivoMs > REFRESCO_INACTIVIDAD_MS ? REFRESCO_INACTIVO_MS : REFRESCO_VISIBLE_MS;
+  return Math.min(REFRESCO_MAXIMO_MS, base * Math.pow(2, Math.min(4, Math.max(0, fallos || 0))));
+}
+
 
 function bundleEnEjecucion() {
   try {
@@ -11103,7 +11988,7 @@ function ActualizadorVersion() {
         )}
         <button
           onClick={actualizarAhora}
-          className="mt-4 w-full py-3 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white rounded-xl text-sm font-bold shadow transition"
+          className="mt-4 w-full py-3 bg-[#0e6b37] hover:bg-[#8cc3a0] text-white rounded-xl text-sm font-bold shadow transition"
         >
           Actualizar ahora
         </button>
@@ -11133,10 +12018,10 @@ export default function App() {
 // (queda "impugnado" y SIGUE contando hasta que el gestor lo mantenga, lo corrija o lo anule).
 // ============================================================================
 const ESTADO_PARTIDO_COMP = {
-  REGISTRADO: { texto: 'Pendiente de confirmar', clase: 'bg-[#faf3e7] text-[#6b4d1c] border-[#efd9a9]' },
+  REGISTRADO: { texto: 'Pendiente de confirmar', clase: 'bg-[#fdf0e6] text-[#7a3412] border-[#f0c9a8]' },
   VALIDADO: { texto: 'Confirmado', clase: 'bg-[#eef4f0] text-[#2f5d50] border-[#c7ddc9]' },
   EN_DISPUTA: { texto: 'Impugnado', clase: 'bg-[#f6ede6] text-[#6b3f29] border-[#ead3bf]' },
-  ANULADO: { texto: 'Anulado', clase: 'bg-stone-100 text-stone-500 border-stone-200' }
+  ANULADO: { texto: 'Anulado', clase: 'bg-stone-100 text-stone-500 border-[#efd9cb]' }
 };
 
 const mismoIdComp = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
@@ -11321,7 +12206,7 @@ function TarjetaPartidoComp({ partido, datos, players, currentUser, esGestor, tr
   const activo = partido.estado !== 'ANULADO';
 
   return (
-    <div data-testid={`partido-comp-${partido.id}`} className={`rounded-2xl border p-3 space-y-2 text-xs ${activo ? 'bg-white border-stone-200' : 'bg-stone-50 border-stone-200 opacity-70'}`}>
+    <div data-testid={`partido-comp-${partido.id}`} className={`rounded-2xl border p-3 space-y-2 text-xs ${activo ? 'bg-white border-[#efd9cb]' : 'bg-stone-50 border-[#efd9cb] opacity-70'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <span className="text-[10px] text-stone-500 font-semibold block">{fechaCortaComp(partido.fecha)}{anotadoPor ? ` · anotado por ${anotadoPor}` : ''}</span>
@@ -11358,7 +12243,7 @@ function TarjetaPartidoComp({ partido, datos, players, currentUser, esGestor, tr
             <button disabled={trabajando} onClick={() => onAccion('ANULAR_PARTIDO_COMP', { idPartido: partido.id })} className="px-3 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-bold text-[11px] disabled:opacity-50">Retirar (me equivoqué)</button>
           )}
           {esGestor && activo && (
-            <button data-testid="resolver-partido" disabled={trabajando} onClick={() => setModo('resolver')} className="px-3 py-1.5 bg-[#eef2f6] text-[#2c4a66] border border-[#c3d3e0] rounded-lg font-black text-[11px] disabled:opacity-50">🛡️ Gestionar</button>
+            <button data-testid="resolver-partido" disabled={trabajando} onClick={() => setModo('resolver')} className="px-3 py-1.5 bg-[#f1f7f3] text-[#0e6b37] border border-[#cfe3d6] rounded-lg font-black text-[11px] disabled:opacity-50">🛡️ Gestionar</button>
           )}
         </div>
       )}
@@ -11375,8 +12260,8 @@ function TarjetaPartidoComp({ partido, datos, players, currentUser, esGestor, tr
       )}
 
       {modo === 'resolver' && (
-        <div className="space-y-1.5 bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5">
-          <span className="text-[10px] font-black text-[#2c4a66] uppercase block">Gestionar este resultado</span>
+        <div className="space-y-1.5 bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2.5">
+          <span className="text-[10px] font-black text-[#0e6b37] uppercase block">Gestionar este resultado</span>
           <div className="flex flex-wrap gap-1.5">
             {partido.estado !== 'VALIDADO' && (
               <button data-testid="resolver-mantener" disabled={trabajando} onClick={() => onAccion('RESOLVER_PARTIDO_COMP', { idPartido: partido.id, resolucion: 'MANTENER' }, () => setModo(null))} className="px-3 py-1.5 bg-[#2f5d50] text-white rounded-lg font-black text-[11px] disabled:opacity-50">Mantener resultado</button>
@@ -11386,7 +12271,7 @@ function TarjetaPartidoComp({ partido, datos, players, currentUser, esGestor, tr
           <div className="space-y-1">
             <span className="text-[10px] font-bold text-stone-600 block">O corregir: la victoria pasa a {otroEtiqueta} (ahora figura {ganadorEtiqueta})</span>
             <input value={marcadorNuevo} onChange={e => setMarcadorNuevo(e.target.value)} maxLength={40} placeholder="Marcador correcto (opcional)" className="w-full border border-stone-300 rounded-xl p-2 text-xs bg-white" />
-            <button data-testid="resolver-corregir" disabled={trabajando} onClick={() => onAccion('RESOLVER_PARTIDO_COMP', { idPartido: partido.id, resolucion: 'CORREGIR', ganador: partido.ganador === 'A' ? 'B' : 'A', marcador: marcadorNuevo.trim() }, () => setModo(null))} className="px-3 py-1.5 bg-[#2c4a66] text-white rounded-lg font-black text-[11px] disabled:opacity-50">Corregir ganador</button>
+            <button data-testid="resolver-corregir" disabled={trabajando} onClick={() => onAccion('RESOLVER_PARTIDO_COMP', { idPartido: partido.id, resolucion: 'CORREGIR', ganador: partido.ganador === 'A' ? 'B' : 'A', marcador: marcadorNuevo.trim() }, () => setModo(null))} className="px-3 py-1.5 bg-[#0e6b37] text-white rounded-lg font-black text-[11px] disabled:opacity-50">Corregir ganador</button>
           </div>
           <button onClick={() => setModo(null)} className="text-[10px] font-bold text-stone-500 underline">Cerrar</button>
         </div>
@@ -11425,8 +12310,8 @@ function AnotarResultadoModal({ comp, datos, players, currentUser, esGestor, tra
             </select>
           </div>
         ) : (
-          <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-xl p-2.5 text-xs">
-            <span className="text-[10px] font-bold text-[#2c4a66] uppercase block">Tu equipo</span>
+          <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2.5 text-xs">
+            <span className="text-[10px] font-bold text-[#0e6b37] uppercase block">Tu equipo</span>
             <span className="font-black text-stone-900">{aId ? etiqueta(aId) : 'No estás apuntado en esta competición'}</span>
           </div>
         )}
@@ -11442,10 +12327,10 @@ function AnotarResultadoModal({ comp, datos, players, currentUser, esGestor, tra
         <div>
           <label className="block text-[10px] font-bold text-stone-600 mb-1">¿Quién ganó?</label>
           <div className="grid grid-cols-2 gap-2">
-            <button data-testid="gana-a" type="button" onClick={() => setGanador('A')} className={`py-2.5 rounded-xl text-xs font-black border transition ${ganador === 'A' ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-stone-50 text-stone-700 border-stone-200'}`}>
+            <button data-testid="gana-a" type="button" onClick={() => setGanador('A')} className={`py-2.5 rounded-xl text-xs font-black border transition ${ganador === 'A' ? 'bg-[#2f5d50] text-white border-[#2f5d50]' : 'bg-stone-50 text-stone-700 border-[#efd9cb]'}`}>
               {esGestor && !miParticipante ? (aId ? etiqueta(aId) : 'A') : 'Ganamos nosotros'}
             </button>
-            <button data-testid="gana-b" type="button" onClick={() => setGanador('B')} className={`py-2.5 rounded-xl text-xs font-black border transition ${ganador === 'B' ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-stone-50 text-stone-700 border-stone-200'}`}>
+            <button data-testid="gana-b" type="button" onClick={() => setGanador('B')} className={`py-2.5 rounded-xl text-xs font-black border transition ${ganador === 'B' ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-stone-50 text-stone-700 border-[#efd9cb]'}`}>
               {esGestor && !miParticipante ? (bId ? etiqueta(bId) : 'B') : 'Ganaron ellos'}
             </button>
           </div>
@@ -11464,7 +12349,7 @@ function AnotarResultadoModal({ comp, datos, players, currentUser, esGestor, tra
 
         {error && <p className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2" data-testid="error-anotar">{error}</p>}
 
-        <button data-testid="enviar-resultado" disabled={!puedeEnviar} onClick={() => onEnviar({ compId: comp.id, a: aId, b: bId, ganador, marcador: marcador.trim(), fecha })} className="w-full py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">
+        <button data-testid="enviar-resultado" disabled={!puedeEnviar} onClick={() => onEnviar({ compId: comp.id, a: aId, b: bId, ganador, marcador: marcador.trim(), fecha })} className="w-full py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">
           {trabajando ? 'Guardando…' : 'Guardar resultado'}
         </button>
       </div>
@@ -11489,8 +12374,8 @@ function PanelGestorComp({ comp, datos, players, trabajando, error, onAccion }) 
   const tieneRegistrados = (id) => datos.partidos.some(m => m.estado !== 'ANULADO' && mismoIdComp(m.compId, comp.id) && (mismoIdComp(m.a, id) || mismoIdComp(m.b, id)));
 
   return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-3 text-xs" data-testid="panel-gestor">
-      <span className="text-[10px] font-black text-[#2c4a66] uppercase tracking-wider block">🛡️ Gestionar «{comp.nombre}»</span>
+    <div className="bg-white border border-[#efd9cb] rounded-2xl p-3.5 space-y-3 text-xs" data-testid="panel-gestor">
+      <span className="text-[10px] font-black text-[#0e6b37] uppercase tracking-wider block">🛡️ Gestionar «{comp.nombre}»</span>
 
       <div className="space-y-1.5">
         <span className="text-[10px] font-bold text-stone-600 block">Apuntar {pareja ? 'una pareja' : 'un jugador'}</span>
@@ -11505,7 +12390,7 @@ function PanelGestorComp({ comp, datos, players, trabajando, error, onAccion }) 
           </select>
         )}
         <input data-testid="gest-grupo" value={grupo} onChange={e => setGrupo(e.target.value)} maxLength={30} placeholder="Grupo o categoría (opcional)" className="w-full border border-stone-300 rounded-xl p-2 text-xs" />
-        <button data-testid="gest-anadir" disabled={!listo || trabajando} onClick={() => onAccion('ANADIR_PARTICIPANTE_COMP', { compId: comp.id, jugadores: pareja ? [sel1, sel2] : [sel1], grupo: grupo.trim() }, () => { setSel1(''); setSel2(''); })} className="px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Apuntar</button>
+        <button data-testid="gest-anadir" disabled={!listo || trabajando} onClick={() => onAccion('ANADIR_PARTICIPANTE_COMP', { compId: comp.id, jugadores: pareja ? [sel1, sel2] : [sel1], grupo: grupo.trim() }, () => { setSel1(''); setSel2(''); })} className="px-3 py-2 bg-[#0e6b37] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Apuntar</button>
       </div>
 
       {partsComp.length > 0 && (
@@ -11550,12 +12435,12 @@ function CrearCompeticionForm({ trabajando, error, onCrear, onCancelar }) {
   const [fechaFin, setFechaFin] = useState('');
   const fechasOk = Boolean(fechaInicio) && Boolean(fechaFin) && fechaFin >= fechaInicio;
   return (
-    <div className="bg-white border border-[#c3d3e0] rounded-2xl p-3.5 space-y-2 text-xs" data-testid="form-crear-comp">
-      <span className="text-[10px] font-black text-[#2c4a66] uppercase tracking-wider block">Nueva competición</span>
+    <div className="bg-white border border-[#cfe3d6] rounded-2xl p-3.5 space-y-2 text-xs" data-testid="form-crear-comp">
+      <span className="text-[10px] font-black text-[#0e6b37] uppercase tracking-wider block">Nueva competición</span>
       <input data-testid="comp-nombre" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={60} placeholder="Ej: Liga de otoño" className="w-full border border-stone-300 rounded-xl p-2 text-xs font-semibold" />
       <div className="grid grid-cols-2 gap-2">
         {[{ k: 'PAREJAS', l: 'Por parejas' }, { k: 'INDIVIDUAL', l: 'Individual' }].map(o => (
-          <button key={o.k} type="button" data-testid={`comp-mod-${o.k}`} onClick={() => setModalidad(o.k)} className={`py-2 rounded-xl text-[11px] font-black border ${modalidad === o.k ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-50 text-stone-700 border-stone-200'}`}>{o.l}</button>
+          <button key={o.k} type="button" data-testid={`comp-mod-${o.k}`} onClick={() => setModalidad(o.k)} className={`py-2 rounded-xl text-[11px] font-black border ${modalidad === o.k ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-stone-50 text-stone-700 border-[#efd9cb]'}`}>{o.l}</button>
         ))}
       </div>
       <input value={descripcion} onChange={e => setDescripcion(e.target.value)} maxLength={200} placeholder="Descripción (opcional)" className="w-full border border-stone-300 rounded-xl p-2 text-xs" />
@@ -11572,7 +12457,7 @@ function CrearCompeticionForm({ trabajando, error, onCrear, onCancelar }) {
       <p className="text-[10px] text-stone-500">La competición se cierra sola 7 días después de la fecha en que termina.</p>
       {error && <p className="text-[11px] font-bold text-[#6b3f29]">{error}</p>}
       <div className="flex gap-2">
-        <button data-testid="comp-crear" disabled={trabajando || !nombre.trim() || !fechasOk} onClick={() => onCrear({ nombre: nombre.trim(), modalidad, descripcion: descripcion.trim(), fechaInicio, fechaFin })} className="px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Crear</button>
+        <button data-testid="comp-crear" disabled={trabajando || !nombre.trim() || !fechasOk} onClick={() => onCrear({ nombre: nombre.trim(), modalidad, descripcion: descripcion.trim(), fechaInicio, fechaFin })} className="px-3 py-2 bg-[#0e6b37] text-white rounded-xl font-black text-[11px] disabled:opacity-40">Crear</button>
         <button onClick={onCancelar} className="px-3 py-2 bg-stone-100 text-stone-600 rounded-xl font-bold text-[11px]">Cancelar</button>
       </div>
     </div>
@@ -11620,7 +12505,7 @@ function ClasificacionModulo({ modulo, currentUser, players, datosComp, torneos,
     : 'Cuenta los partidos de los torneos del club y de las competiciones de esta pestaña. Los torneos antiguos que no guardan quién jugó cada partido no entran.';
   return (
     <div className="space-y-3" data-testid={`clas-${modulo}`}>
-      <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#efd9cb] p-3.5 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-black text-stone-900">{titulo}</h3>
           <span className="text-[10px] text-stone-500 font-semibold shrink-0" data-testid="clas-periodo-actual">{periodo === 'TODO' ? 'Histórico' : `Temporada ${periodo}`}</span>
@@ -11649,7 +12534,7 @@ function ClasificacionModulo({ modulo, currentUser, players, datosComp, torneos,
               {filas.map(f => {
                 const soyYo = mismoIdEq(f.id, currentUser.id);
                 return (
-                  <tr key={f.id} data-testid={`fila-pts-${f.id}`} className={`border-t border-stone-100 ${soyYo ? 'bg-[#eef2f6] font-black' : ''}`}>
+                  <tr key={f.id} data-testid={`fila-pts-${f.id}`} className={`border-t border-stone-100 ${soyYo ? 'bg-[#f1f7f3] font-black' : ''}`}>
                     <td className="py-2 text-stone-400 font-black">{f.pos === 1 ? '🥇' : f.pos === 2 ? '🥈' : f.pos === 3 ? '🥉' : f.pos}</td>
                     <td className="py-2 text-stone-900 truncate max-w-[140px]">{nombreCortoJugadorComp(f.nombre) || f.nombre}</td>
                     <td className="py-2 text-center text-stone-600">{f.pj}</td>
@@ -11717,8 +12602,8 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
       {(porConfirmar.length > 0 || disputas.length > 0) && (
         <div className="space-y-2" data-testid="bandeja-pendientes">
           {porConfirmar.length > 0 && (
-            <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3 space-y-2">
-              <span className="text-[11px] font-black text-[#6b4d1c] block">⏳ {porConfirmar.length === 1 ? 'Tienes 1 resultado por confirmar' : `Tienes ${porConfirmar.length} resultados por confirmar`}</span>
+            <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3 space-y-2">
+              <span className="text-[11px] font-black text-[#7a3412] block">⏳ {porConfirmar.length === 1 ? 'Tienes 1 resultado por confirmar' : `Tienes ${porConfirmar.length} resultados por confirmar`}</span>
               {porConfirmar.map(m => (
                 <TarjetaPartidoComp key={m.id} partido={m} datos={datos} players={players} currentUser={currentUser} esGestor={false} trabajando={trabajando} onAccion={ejecutar} />
               ))}
@@ -11745,7 +12630,7 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
 
       {modo === 'comp' && (<>
       {comps.length === 0 ? (
-        <div className="bg-white border border-stone-200 rounded-2xl p-5 text-center space-y-2" data-testid="sin-competiciones">
+        <div className="bg-white border border-[#efd9cb] rounded-2xl p-5 text-center space-y-2" data-testid="sin-competiciones">
           <span className="text-3xl block">🏆</span>
           <p className="text-sm font-black text-stone-800">Todavía no hay ninguna competición</p>
           <p className="text-[11px] text-stone-500">{esGestor ? 'Crea la primera liga o ranking y apunta a los participantes.' : 'Cuando el club cree una liga o un ranking aparecerá aquí.'}</p>
@@ -11754,14 +12639,14 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
         <>
           <div className="flex gap-1.5 overflow-x-auto pb-1" data-testid="selector-competicion">
             {comps.map(c => (
-              <button key={c.id} onClick={() => { setCompId(c.id); setGrupoFiltro(''); setVerPanel(false); }} className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border transition ${compActual && c.id === compActual.id ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-white text-stone-600 border-stone-200'}`}>
+              <button key={c.id} onClick={() => { setCompId(c.id); setGrupoFiltro(''); setVerPanel(false); }} className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border transition ${compActual && c.id === compActual.id ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-600 border-[#efd9cb]'}`}>
                 {c.nombre}{c.estado === 'CERRADA' ? ' · cerrada' : ''}
               </button>
             ))}
           </div>
 
           {compActual && (
-            <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-3">
+            <div className="bg-white rounded-2xl border border-[#efd9cb] p-3.5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="text-sm font-black text-stone-900 truncate">{compActual.nombre}</h3>
@@ -11771,7 +12656,7 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
                   {compActual.descripcion && <span className="text-[11px] text-stone-500 block mt-0.5">{compActual.descripcion}</span>}
                 </div>
                 {puedeAnotar && (
-                  <button data-testid="abrir-anotar" onClick={() => { setErrorAnotar(''); setAnotando(true); }} className="shrink-0 px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px]">✍️ Anotar resultado</button>
+                  <button data-testid="abrir-anotar" onClick={() => { setErrorAnotar(''); setAnotando(true); }} className="shrink-0 px-3 py-2 bg-[#0e6b37] text-white rounded-xl font-black text-[11px]">✍️ Anotar resultado</button>
                 )}
               </div>
 
@@ -11800,7 +12685,7 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
                     {tabla.map(f => {
                       const soyYo = participanteEsMiembroComp(f, currentUser.id);
                       return (
-                        <tr key={f.id} data-testid={`fila-${f.id}`} className={`border-t border-stone-100 ${soyYo ? 'bg-[#eef2f6] font-black' : ''}`}>
+                        <tr key={f.id} data-testid={`fila-${f.id}`} className={`border-t border-stone-100 ${soyYo ? 'bg-[#f1f7f3] font-black' : ''}`}>
                           <td className="py-2 text-stone-400 font-black">{f.pos === 1 ? '🥇' : f.pos === 2 ? '🥈' : f.pos === 3 ? '🥉' : f.pos}</td>
                           <td className="py-2 text-stone-900 truncate max-w-[140px]">{f.etiqueta}{f.grupo && grupos.length > 1 && !grupoFiltro ? <span className="text-[9px] text-stone-400 font-semibold"> · {f.grupo}</span> : null}</td>
                           <td className="py-2 text-center text-stone-600">{f.pj}</td>
@@ -11846,11 +12731,11 @@ function CompeticionesScreen({ currentUser, esGestor, datos, players, apiUrl, on
           {creando ? (
             <CrearCompeticionForm trabajando={trabajando} error={error} onCancelar={() => { setCreando(false); setError(''); }} onCrear={(c) => ejecutar('CREAR_COMPETICION', c, (j) => { setCreando(false); setCompId(j.id); })} />
           ) : (
-            <button data-testid="abrir-crear-comp" onClick={() => { setCreando(true); setError(''); }} className="w-full py-2.5 bg-white border border-[#c3d3e0] text-[#2c4a66] rounded-xl font-black text-xs">+ Nueva competición</button>
+            <button data-testid="abrir-crear-comp" onClick={() => { setCreando(true); setError(''); }} className="w-full py-2.5 bg-white border border-[#cfe3d6] text-[#0e6b37] rounded-xl font-black text-xs">+ Nueva competición</button>
           )}
           {compActual && (
             <>
-              <button data-testid="abrir-panel-gestor" onClick={() => setVerPanel(v => !v)} className="w-full py-2.5 bg-[#eef2f6] border border-[#c3d3e0] text-[#2c4a66] rounded-xl font-black text-xs">{verPanel ? 'Ocultar gestión' : `🛡️ Gestionar «${compActual.nombre}»`}</button>
+              <button data-testid="abrir-panel-gestor" onClick={() => setVerPanel(v => !v)} className="w-full py-2.5 bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] rounded-xl font-black text-xs">{verPanel ? 'Ocultar gestión' : `🛡️ Gestionar «${compActual.nombre}»`}</button>
               {verPanel && <PanelGestorComp comp={compActual} datos={datos} players={players} trabajando={trabajando} error={error} onAccion={ejecutar} />}
             </>
           )}
@@ -11939,7 +12824,7 @@ function EstadisticasOtraAppCard() {
       {token && stats ? (
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-stone-50 border border-stone-200 rounded-xl p-2"><span className="text-base font-black block" data-testid="otra-pj">{stats.pj}</span><span className="text-[9px] uppercase font-bold text-stone-500">PJ</span></div>
+            <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2"><span className="text-base font-black block" data-testid="otra-pj">{stats.pj}</span><span className="text-[9px] uppercase font-bold text-stone-500">PJ</span></div>
             <div className="bg-[#eef4f0] border border-[#c7ddc9] rounded-xl p-2 text-[#2f5d50]"><span className="text-base font-black block" data-testid="otra-pg">{stats.pg}</span><span className="text-[9px] uppercase font-bold">Ganados</span></div>
             <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2 text-[#6b3f29]"><span className="text-base font-black block" data-testid="otra-pp">{stats.pp}</span><span className="text-[9px] uppercase font-bold">Perdidos</span></div>
           </div>
@@ -11952,21 +12837,21 @@ function EstadisticasOtraAppCard() {
         <div className="space-y-2">
           <p className="text-[11px] text-stone-500">¿Juegas también en {NOMBRE_OTRA_APP}? Vincula tu cuenta para ver aquí tus partidos jugados, ganados y perdidos de allí. Es opcional y puedes desvincularla cuando quieras.</p>
           {!abierto ? (
-            <button data-testid="abrir-vinculo" onClick={() => { setAbierto(true); setError(''); }} className="px-3 py-2 bg-[#eef2f6] border border-[#c3d3e0] text-[#2c4a66] rounded-xl font-black text-[11px]">Vincular mi cuenta</button>
+            <button data-testid="abrir-vinculo" onClick={() => { setAbierto(true); setError(''); }} className="px-3 py-2 bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] rounded-xl font-black text-[11px]">Vincular mi cuenta</button>
           ) : (
-            <div className="space-y-1.5 bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+            <div className="space-y-1.5 bg-stone-50 border border-[#efd9cb] rounded-xl p-2.5">
               <input data-testid="vinculo-nombre" value={nombre} onChange={e => { setNombre(e.target.value); setOpciones(null); }} placeholder={`Tu nombre y apellido en ${NOMBRE_OTRA_APP}`} className="w-full border border-stone-300 rounded-xl p-2 text-xs font-semibold bg-white" />
               <input data-testid="vinculo-pin" type="password" inputMode="numeric" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} placeholder={`Tu PIN de 4 cifras en ${NOMBRE_OTRA_APP}`} className="w-full border border-stone-300 rounded-xl p-2 text-xs font-semibold bg-white" />
               {opciones && (
                 <div className="space-y-1">
                   <span className="text-[10px] font-bold text-stone-600 block">¿Cuál eres?</span>
                   {opciones.map(o => (
-                    <button key={o.id} onClick={() => vincular(o.id)} className="w-full text-left px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-[11px] font-bold">{o.nombre}</button>
+                    <button key={o.id} onClick={() => vincular(o.id)} className="w-full text-left px-2.5 py-1.5 bg-white border border-[#efd9cb] rounded-lg text-[11px] font-bold">{o.nombre}</button>
                   ))}
                 </div>
               )}
               <div className="flex gap-2">
-                <button data-testid="vinculo-enviar" disabled={cargando} onClick={() => vincular()} className="px-3 py-2 bg-[#2c4a66] text-white rounded-xl font-black text-[11px] disabled:opacity-50">{cargando ? 'Vinculando…' : 'Vincular'}</button>
+                <button data-testid="vinculo-enviar" disabled={cargando} onClick={() => vincular()} className="px-3 py-2 bg-[#0e6b37] text-white rounded-xl font-black text-[11px] disabled:opacity-50">{cargando ? 'Vinculando…' : 'Vincular'}</button>
                 <button onClick={() => { setAbierto(false); setError(''); setOpciones(null); }} className="px-3 py-2 bg-stone-100 text-stone-600 rounded-xl font-bold text-[11px]">Cancelar</button>
               </div>
             </div>
@@ -12140,6 +13025,642 @@ function tpInfoInicio(propuestas, yoId, hoy = hoyISOLocal()) {
   return null;
 }
 
+// Aviso en la casilla «Torneos» del Inicio por los torneos por categorías: organizador con parejas por admitir,
+// o inscripciones abiertas en las que todavía no tienes pareja.
+function gtInfoInicio(gts, yoId, hoy = hoyISOLocal()) {
+  const lista = (gts || []).filter(g => g && g.estado === 'INSCRIPCION');
+  const porAdmitir = lista.filter(g => g.soyOrg).reduce((n, g) => n + (g.parejas || []).filter(p => p.estado === 'INSCRITA').length, 0);
+  if (porAdmitir > 0) return { detalle: `${porAdmitir} ${porAdmitir === 1 ? 'pareja por admitir' : 'parejas por admitir'}`, aviso: true };
+  const abierto = lista.find(g => gtPlazoAbierto(g, hoy) && !(g.parejas || []).some(p => p.mia));
+  if (abierto) return { detalle: `🏟️ ${abierto.nombre}: inscripciones abiertas`, aviso: true };
+  return null;
+}
+
+// ============================================================================
+// TORNEOS POR CATEGORÍAS (club) · pantallas
+// Un torneo grande tiene categorías (Masculina, Femenina, Mixta…) y divisiones por nivel dentro de cada una.
+// Las parejas se apuntan solas; quien organiza las admite, las reparte, define pistas y días y publica.
+// Al publicar, cada división pasa a ser un torneo normal (con sus horas y pistas).
+// ============================================================================
+const GT_CAMPO = 'w-full border border-stone-300 rounded-xl px-3 py-2 text-xs font-semibold text-stone-800 bg-white';
+const GT_CAMPO_S = 'border border-stone-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-stone-800 bg-white';
+const GT_ESTADO_ETQ = {
+  INSCRIPCION: ['📝 Inscripción abierta', 'bg-[#fdf0e6] text-[#7a3412] border-[#f0c9a8]'],
+  PUBLICADO: ['✅ Calendario publicado', 'bg-[#eef4f0] text-[#2f5d50] border-[#c7ddc9]'],
+  CANCELADO: ['🚫 Cancelado', 'bg-[#f6ede6] text-[#6b3f29] border-[#ead3bf]']
+};
+const gtHoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// ¿Pueden apuntarse las parejas ahora mismo?
+function gtPlazoAbierto(gt, hoy) {
+  const c = (gt && gt.config) || {};
+  return Boolean(gt) && gt.estado === 'INSCRIPCION' && c.abierta !== false && !(c.inscripcionHasta && (hoy || gtHoyLocal()) > c.inscripcionHasta);
+}
+// De lo que se edita en pantalla (nivelMin '' → null) a lo que espera el servidor.
+const gtCategoriasPayload = cats => (cats || []).map(c => ({
+  ...(c.id ? { id: c.id } : {}), nombre: String(c.nombre || '').trim(),
+  ...(EDICION_CLUB ? { genero: categoriaGeneroDe(c.genero) } : {}),
+  divisiones: (c.divisiones || []).map(d => ({ ...(d.id ? { id: d.id } : {}), nombre: String(d.nombre || '').trim(), nivelMin: d.nivelMin === '' || d.nivelMin === null || d.nivelMin === undefined ? null : Number(d.nivelMin) }))
+}));
+const gtDivisionesPorDefecto = () => [{ nombre: '1ª', nivelMin: '' }, { nombre: '2ª', nivelMin: '' }, { nombre: '3ª', nivelMin: '' }];
+
+// Editor de categorías y divisiones (crear y configurar). conParejas: { 'c1': n, 'c1/d1': n } para no dejar quitar lo que ya tiene parejas.
+function GtEditorCategorias({ categorias, onChange, conParejas = {}, testid = 'gt-cats' }) {
+  const setCat = (i, patch) => onChange(categorias.map((c, k) => (k === i ? { ...c, ...patch } : c)));
+  const setDiv = (i, j, patch) => setCat(i, { divisiones: categorias[i].divisiones.map((d, k) => (k === j ? { ...d, ...patch } : d)) });
+  const presets = ['Masculina', 'Femenina', 'Mixta'].filter(n => !categorias.some(c => String(c.nombre).trim().toLowerCase() === n.toLowerCase()));
+  return (
+    <div className="space-y-2" data-testid={testid}>
+      {categorias.map((c, i) => (
+        <div key={c.id || `n${i}`} className="bg-stone-50 border border-[#efd9cb] rounded-2xl p-2.5 space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <input data-testid={`${testid}-nombre-${i}`} value={c.nombre} maxLength={40} onChange={e => setCat(i, { nombre: e.target.value })} placeholder="Categoría (p. ej. Masculina)" className={`${GT_CAMPO_S} flex-1 font-black`} />
+            <button type="button" data-testid={`${testid}-quitar-${i}`} disabled={Boolean(c.id && conParejas[c.id])} title={c.id && conParejas[c.id] ? 'Tiene parejas: muévelas antes' : 'Quitar categoría'} onClick={() => onChange(categorias.filter((_, k) => k !== i))} className="px-2 py-1 text-stone-400 hover:text-red-600 font-black disabled:opacity-30">🗑️</button>
+          </div>
+          <SelectorCategoriaGenero value={c.genero} onChange={g => setCat(i, { genero: g })} testid={`${testid}-genero-${i}`} etiqueta="¿Quién puede apuntarse?" ayuda={categoriaGeneroDe(c.genero) === 'MIXTO' ? 'Cada pareja: un hombre y una mujer.' : ''} />
+          {c.divisiones.map((d, j) => (
+            <div key={d.id || `n${j}`} className="flex items-center gap-1.5 pl-3">
+              <span className="text-stone-300 text-xs">↳</span>
+              <input data-testid={`${testid}-div-${i}-${j}`} value={d.nombre} maxLength={40} onChange={e => setDiv(i, j, { nombre: e.target.value })} placeholder="División (1ª, 2ª…)" className={`${GT_CAMPO_S} flex-1`} />
+              <input data-testid={`${testid}-nivel-${i}-${j}`} type="number" step="0.1" min="0" max="10" value={d.nivelMin === null || d.nivelMin === undefined ? '' : d.nivelMin} onChange={e => setDiv(i, j, { nivelMin: e.target.value })} placeholder="Nivel mín." className={`${GT_CAMPO_S} w-20`} />
+              <button type="button" data-testid={`${testid}-quitardiv-${i}-${j}`} disabled={Boolean(c.id && d.id && conParejas[`${c.id}/${d.id}`])} title={c.id && d.id && conParejas[`${c.id}/${d.id}`] ? 'Tiene parejas: muévelas antes' : 'Quitar división'} onClick={() => setCat(i, { divisiones: c.divisiones.filter((_, k) => k !== j) })} className="px-1.5 text-stone-400 hover:text-red-600 font-black disabled:opacity-30">×</button>
+            </div>
+          ))}
+          <div className="flex items-center gap-2 pl-3">
+            <button type="button" data-testid={`${testid}-adddiv-${i}`} disabled={c.divisiones.length >= 12} onClick={() => setCat(i, { divisiones: [...c.divisiones, { nombre: `${c.divisiones.length + 1}ª`, nivelMin: '' }] })} className="text-[11px] font-bold text-[#0e6b37] disabled:opacity-40">+ División</button>
+            <span className="text-[10px] text-stone-400">El nivel mínimo es opcional: con él la app reparte por nivel; sin él, por tamaño.</span>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-1.5">
+        {presets.map(n => (
+          <button key={n} type="button" data-testid={`${testid}-add-${n}`} disabled={categorias.length >= 8} onClick={() => onChange([...categorias, { nombre: n, genero: n === 'Masculina' ? 'MASCULINO' : n === 'Femenina' ? 'FEMENINO' : 'MIXTO', divisiones: gtDivisionesPorDefecto() }])} className="px-2.5 py-1 bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] rounded-lg text-[11px] font-bold disabled:opacity-40">+ {n}</button>
+        ))}
+        <button type="button" data-testid={`${testid}-add-otra`} disabled={categorias.length >= 8} onClick={() => onChange([...categorias, { nombre: '', divisiones: gtDivisionesPorDefecto() }])} className="px-2.5 py-1 bg-white border border-stone-300 text-stone-600 rounded-lg text-[11px] font-bold disabled:opacity-40">+ Otra categoría</button>
+      </div>
+    </div>
+  );
+}
+
+// Indisponibilidades de una pareja: días en que no puede, y horas antes/después de las cuales no puede.
+function GtEditorIndisp({ value, onChange, desde, hasta, testid = 'gt-indisp' }) {
+  const v = value || {};
+  const dias = gtDiasRango(desde, hasta);
+  const noDias = v.noDias || [];
+  const alterna = f => onChange({ ...v, noDias: noDias.includes(f) ? noDias.filter(x => x !== f) : [...noDias, f] });
+  return (
+    <div className="space-y-1.5" data-testid={testid}>
+      {dias.length > 0 && (
+        <div>
+          <span className="block text-[10px] font-bold text-stone-500 mb-1">No podéis jugar estos días</span>
+          <div className="flex flex-wrap gap-1">
+            {dias.map(f => (
+              <button key={f} type="button" data-testid={`${testid}-dia-${f}`} onClick={() => alterna(f)} className={`px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${noDias.includes(f) ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-white text-stone-600 border-stone-300'}`}>{gtFechaCorta(f)}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-[10px] font-bold text-stone-500">No antes de las
+          <input data-testid={`${testid}-antes`} type="time" value={v.noAntes || ''} onChange={e => onChange({ ...v, noAntes: e.target.value })} className={`${GT_CAMPO_S} w-full mt-0.5`} />
+        </label>
+        <label className="text-[10px] font-bold text-stone-500">No después de las
+          <input data-testid={`${testid}-despues`} type="time" value={v.noDespues || ''} onChange={e => onChange({ ...v, noDespues: e.target.value })} className={`${GT_CAMPO_S} w-full mt-0.5`} />
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function GtNuevoModal({ isOpen, onClose, onSubmit }) {
+  const [nombre, setNombre] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [lugar, setLugar] = useState('');
+  const [descripcion, setDescripcion] = useState('');
+  const [plazo, setPlazo] = useState('');
+  const [maxParejas, setMaxParejas] = useState(128);
+  const [categorias, setCategorias] = useState(() => [{ nombre: 'Masculina', genero: 'MASCULINO', divisiones: gtDivisionesPorDefecto() }, { nombre: 'Femenina', genero: 'FEMENINO', divisiones: gtDivisionesPorDefecto() }]);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  if (!isOpen) return null;
+  const valido = nombre.trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(desde) && categorias.length > 0 && categorias.every(c => c.nombre.trim());
+  const enviar = async () => {
+    setEnviando(true); setError('');
+    const r = await onSubmit({ nombre: nombre.trim(), fechaInicio: desde, fechaFin: hasta || desde, lugar: lugar.trim(), descripcion: descripcion.trim(), inscripcionHasta: plazo, maxParejas: Number(maxParejas) || 128, categorias: gtCategoriasPayload(categorias) });
+    setEnviando(false);
+    if (r && r.ok) onClose(); else setError((r && r.error) || 'No se ha podido crear.');
+  };
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+      <div data-testid="gt-nuevo-modal" className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+        <h3 className="text-base font-black text-stone-900">🏟️ Torneo por categorías</h3>
+        <p className="text-[11px] text-stone-500">Define desde el principio las categorías y divisiones: las parejas se apuntarán a una de ellas. Podrás ajustarlas después según las inscripciones.</p>
+        <input data-testid="gt-nuevo-nombre" value={nombre} maxLength={80} onChange={e => setNombre(e.target.value)} placeholder="Nombre (p. ej. Torneo Estrella Galicia)" className={GT_CAMPO} />
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-[10px] font-bold text-stone-500">Empieza
+            <input data-testid="gt-nuevo-desde" type="date" value={desde} onChange={e => { setDesde(e.target.value); if (hasta && hasta < e.target.value) setHasta(e.target.value); }} className={`${GT_CAMPO} mt-0.5`} />
+          </label>
+          <label className="text-[10px] font-bold text-stone-500">Termina
+            <input data-testid="gt-nuevo-hasta" type="date" min={desde || undefined} value={hasta} onChange={e => setHasta(e.target.value)} className={`${GT_CAMPO} mt-0.5`} />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-[10px] font-bold text-stone-500">Inscripción hasta (opcional)
+            <input data-testid="gt-nuevo-plazo" type="date" value={plazo} onChange={e => setPlazo(e.target.value)} className={`${GT_CAMPO} mt-0.5`} />
+          </label>
+          <label className="text-[10px] font-bold text-stone-500">Máximo de parejas
+            <input data-testid="gt-nuevo-max" type="number" min="2" max="200" value={maxParejas} onChange={e => setMaxParejas(e.target.value)} className={`${GT_CAMPO} mt-0.5`} />
+          </label>
+        </div>
+        <input data-testid="gt-nuevo-lugar" value={lugar} maxLength={80} onChange={e => setLugar(e.target.value)} placeholder="Lugar (opcional)" className={GT_CAMPO} />
+        <textarea data-testid="gt-nuevo-descripcion" value={descripcion} maxLength={400} onChange={e => setDescripcion(e.target.value)} placeholder="Descripción (opcional)" rows={2} className={GT_CAMPO} />
+        <div>
+          <h4 className="text-[11px] font-black text-stone-700 mb-1.5">Categorías y divisiones</h4>
+          <GtEditorCategorias categorias={categorias} onChange={setCategorias} testid="gt-nuevo-cats" />
+        </div>
+        {error && <p data-testid="gt-nuevo-error" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 py-2.5 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
+          <button data-testid="gt-nuevo-crear" disabled={!valido || enviando} onClick={enviar} className="flex-1 py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">{enviando ? 'Creando…' : 'Crear torneo'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GrandesTorneosPanel({ gts, puedeCrear, onNuevo, onAbrir }) {
+  const lista = gts || [];
+  if (!puedeCrear && !lista.length) return null;
+  return (
+    <div data-testid="gt-panel" className="bg-white border border-[#efd9cb] rounded-3xl p-4 shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-black text-stone-900 text-sm">🏟️ Torneos por categorías</h3>
+        {puedeCrear && <button data-testid="gt-nuevo" onClick={onNuevo} className="px-3 py-1.5 bg-[#0e6b37] text-white rounded-xl text-[11px] font-black">➕ Nuevo</button>}
+      </div>
+      {lista.length === 0 && <p className="text-[11px] text-stone-500">Torneos grandes con categorías y divisiones: las parejas se apuntan solas y la app propone el calendario. Aún no hay ninguno.</p>}
+      {lista.map(g => {
+        const e = GT_ESTADO_ETQ[g.estado] || GT_ESTADO_ETQ.INSCRIPCION;
+        const mias = (g.parejas || []).filter(p => p.mia);
+        return (
+          <button key={g.id} data-testid={`gt-card-${g.id}`} onClick={() => onAbrir(g.id)} className="w-full text-left bg-stone-50 hover:bg-[#f1f7f3] border border-[#efd9cb] rounded-2xl p-3 space-y-1">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-black text-stone-900 text-sm leading-tight">{g.nombre}</span>
+              <span className={`shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-md border ${e[1]}`}>{e[0]}</span>
+            </div>
+            <div className="text-[11px] text-stone-500 font-semibold">{gtFechaCorta(g.fechaInicio)}{g.fechaFin && g.fechaFin !== g.fechaInicio ? ` – ${gtFechaCorta(g.fechaFin)}` : ''}{g.lugar ? ` · ${g.lugar}` : ''}</div>
+            <div className="text-[11px] text-stone-600 font-bold">{(g.parejas || []).length} {(g.parejas || []).length === 1 ? 'pareja' : 'parejas'} · {((g.config || {}).categorias || []).length} categorías{mias.length ? ' · ✅ Tienes pareja apuntada' : ''}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function GrandTorneoScreen({ gt, players, currentUser, torneos, onBack, onAccion, onPublicar, onAbrirTorneo }) {
+  const cfg = gt.config || {};
+  const cats = cfg.categorias || [];
+  const esOrg = Boolean(gt.soyOrg);
+  const enInsc = gt.estado === 'INSCRIPCION';
+  const publicado = gt.estado === 'PUBLICADO';
+  const hoy = gtHoyLocal();
+  const plazoAbierto = gtPlazoAbierto(gt, hoy);
+  const [tab, setTab] = useState(publicado ? 'divisiones' : 'inscripcion');
+  const [trabajando, setTrabajando] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const jugadores = useMemo(() => (players || []).filter(p => p && p.id && p.name && !p.isGuest), [players]);
+  const byId = useMemo(() => { const o = {}; (players || []).forEach(p => { o[String(p.id).trim().toLowerCase()] = p; }); return o; }, [players]);
+  const nivelDe = p => gtNivelPareja([p.j1, p.j2], byId);
+  const parejas = gt.parejas || [];
+  const mias = parejas.filter(p => p.mia);
+  const catDe = id => cats.find(c => c.id === id);
+  const divNombre = p => { const c = catDe(p.categoria); const d = c && (c.divisiones || []).find(x => x.id === p.division); return d ? d.nombre : 'Sin división'; };
+  const conParejas = useMemo(() => { const o = {}; parejas.forEach(p => { o[p.categoria] = (o[p.categoria] || 0) + 1; if (p.division) o[`${p.categoria}/${p.division}`] = (o[`${p.categoria}/${p.division}`] || 0) + 1; }); return o; }, [parejas]);
+
+  const ejecutar = async (accion, datos, okTexto) => {
+    if (trabajando) return { ok: false, error: 'Espera un momento.' };
+    setTrabajando(true); setMsg(null);
+    let r;
+    try { r = await onAccion(accion, { idGt: gt.id, ...datos }); } catch (e) { r = { ok: false, error: 'No se ha podido conectar con el servidor.' }; }
+    setTrabajando(false);
+    if (r && r.ok) { if (okTexto) setMsg({ ok: true, t: okTexto }); } else setMsg({ ok: false, t: (r && r.error) || 'No se ha podido hacer.' });
+    return r || { ok: false };
+  };
+
+  // ---------- Inscripción ----------
+  const [fCat, setFCat] = useState('');
+  const [fPareja, setFPareja] = useState('');
+  const [fIndisp, setFIndisp] = useState({});
+  const [fNota, setFNota] = useState('');
+  const [editIndisp, setEditIndisp] = useState(null);   // { id, indisp }
+  const [confirmaBaja, setConfirmaBaja] = useState('');
+  const yaEn = id => mias.some(p => p.categoria === id);
+  const inscribir = async () => {
+    const r = await ejecutar('INSCRIBIR_PAREJA_GT', { categoria: fCat, jugador2: fPareja, indisp: fIndisp, nota: fNota }, 'Pareja apuntada. El organizador la confirmará.');
+    if (r.ok) { setFCat(''); setFPareja(''); setFIndisp({}); setFNota(''); }
+  };
+  const chip = p => p.estado === 'ADMITIDA' ? <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md border bg-[#eef4f0] text-[#2f5d50] border-[#c7ddc9]">✓ Admitida</span> : <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md border bg-[#fdf0e6] text-[#7a3412] border-[#f0c9a8]">⏳ Pendiente</span>;
+  const nombrePareja = p => `${p.j1Nombre} y ${p.j2Nombre}`;
+
+  const tabInscripcion = (
+    <div className="space-y-3">
+      {plazoAbierto && (
+        <div data-testid="gt-insc" className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+          <h4 className="font-black text-stone-800 text-xs">➕ Apunta a tu pareja</h4>
+          <select data-testid="gt-insc-cat" value={fCat} onChange={e => setFCat(e.target.value)} className={GT_CAMPO}>
+            <option value="">Categoría…</option>
+            {cats.map(c => { const noMia = EDICION_CLUB && !encajaEnCategoriaGenero(c.genero, currentUser.genero); return <option key={c.id} value={c.id} disabled={yaEn(c.id) || noMia}>{c.nombre}{categoriaGeneroDe(c.genero) && !new RegExp(etiquetaCategoriaGenero(c.genero).slice(0, 4), 'i').test(c.nombre) ? ` · ${etiquetaCategoriaGenero(c.genero).toLowerCase()}` : ''}{yaEn(c.id) ? ' (ya apuntado)' : (noMia ? ' (no es para ti)' : '')}</option>; })}
+          </select>
+          <select data-testid="gt-insc-pareja" value={fPareja} onChange={e => setFPareja(e.target.value)} className={GT_CAMPO}>
+            <option value="">Tu pareja…</option>
+            {(() => { const cs = cats.find(c => c.id === fCat); const g = cs ? categoriaGeneroDe(cs.genero) : ''; const base = filtrarPorCategoriaGenero(jugadores, g); return g === 'MIXTO' ? base.filter(p => p.genero && p.genero !== currentUser.genero) : base; })().filter(p => !mismoIdEq(p.id, currentUser.id)).slice().sort((a, b) => a.name.localeCompare(b.name, 'es')).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <details className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
+            <summary className="text-[11px] font-bold text-stone-600 cursor-pointer">Indisponibilidades (opcional)</summary>
+            <div className="pt-2 space-y-2">
+              <GtEditorIndisp value={fIndisp} onChange={setFIndisp} desde={gt.fechaInicio} hasta={gt.fechaFin} testid="gt-insc-indisp" />
+              <input data-testid="gt-insc-nota" value={fNota} maxLength={120} onChange={e => setFNota(e.target.value)} placeholder="Nota para el organizador (opcional)" className={GT_CAMPO} />
+            </div>
+          </details>
+          <button data-testid="gt-insc-enviar" disabled={!fCat || !fPareja || trabajando} onClick={inscribir} className="w-full py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">Inscribirnos</button>
+        </div>
+      )}
+      {!plazoAbierto && enInsc && <p data-testid="gt-insc-cerrada" className="text-[11px] font-bold text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2.5">Las inscripciones están cerradas{cfg.inscripcionHasta ? ` (el plazo terminó el ${gtFechaCorta(cfg.inscripcionHasta)})` : ''}. {esOrg ? 'Tú puedes seguir añadiendo parejas desde «Parejas».' : 'Si quieres apuntarte, habla con el organizador.'}</p>}
+
+      {mias.length > 0 && (
+        <div data-testid="gt-mias" className="bg-[#eef4f0] border border-[#c7ddc9] rounded-2xl p-3 space-y-2">
+          <h4 className="font-black text-[#2f5d50] text-xs">🎾 Tus inscripciones</h4>
+          {mias.map(p => (
+            <div key={p.id} data-testid={`gt-mia-${p.id}`} className="bg-white border border-[#c7ddc9] rounded-xl p-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-stone-800 text-xs truncate">{nombrePareja(p)}</span>
+                {chip(p)}
+              </div>
+              <div className="text-[10px] text-stone-500 font-semibold">{(catDe(p.categoria) || {}).nombre} · {divNombre(p)}</div>
+              {enInsc && (
+                editIndisp && editIndisp.id === p.id ? (
+                  <div className="space-y-1.5">
+                    <GtEditorIndisp value={editIndisp.indisp} onChange={v => setEditIndisp({ id: p.id, indisp: v })} desde={gt.fechaInicio} hasta={gt.fechaFin} testid={`gt-mia-indisp-${p.id}`} />
+                    <div className="flex gap-2">
+                      <button onClick={() => setEditIndisp(null)} className="flex-1 py-1.5 bg-stone-100 text-stone-600 font-bold rounded-lg text-[11px]">Cancelar</button>
+                      <button data-testid={`gt-mia-indisp-guardar-${p.id}`} disabled={trabajando} onClick={async () => { const r = await ejecutar('GESTIONAR_PAREJA_GT', { op: 'INDISP', idPareja: p.id, indisp: editIndisp.indisp }, 'Indisponibilidades guardadas.'); if (r.ok) setEditIndisp(null); }} className="flex-1 py-1.5 bg-[#0e6b37] text-white font-black rounded-lg text-[11px] disabled:opacity-40">Guardar</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <button data-testid={`gt-mia-editar-${p.id}`} onClick={() => setEditIndisp({ id: p.id, indisp: p.indisp || {} })} className="text-[11px] font-bold text-[#0e6b37]">
+                      🕒 Indisponibilidades{p.indisp && Object.keys(p.indisp).length ? ' ✓' : ''}
+                    </button>
+                    {confirmaBaja === p.id ? (
+                      <span className="flex items-center gap-1.5">
+                        <button data-testid={`gt-mia-baja-si-${p.id}`} disabled={trabajando} onClick={async () => { await ejecutar('BAJA_PAREJA_GT', { idPareja: p.id }, 'Te has dado de baja.'); setConfirmaBaja(''); }} className="px-2 py-1 bg-[#6b3f29] text-white font-black rounded-lg text-[10px]">Sí, baja</button>
+                        <button onClick={() => setConfirmaBaja('')} className="px-2 py-1 bg-stone-100 text-stone-600 font-bold rounded-lg text-[10px]">No</button>
+                      </span>
+                    ) : <button data-testid={`gt-mia-baja-${p.id}`} onClick={() => setConfirmaBaja(p.id)} className="text-[11px] font-bold text-[#6b3f29]">Darme de baja</button>}
+                  </div>
+                )
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div data-testid="gt-lista" className="space-y-2">
+        {cats.map(c => {
+          const delaCat = parejas.filter(p => p.categoria === c.id);
+          const grupos = [...(c.divisiones || []).map(d => ({ id: d.id, nombre: d.nombre })), { id: '', nombre: 'Sin división' }];
+          return (
+            <div key={c.id} data-testid={`gt-cat-${c.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
+              <h4 className="font-black text-stone-800 text-xs">{c.nombre} <span className="text-stone-400 font-bold">· {delaCat.length} {delaCat.length === 1 ? 'pareja' : 'parejas'}</span></h4>
+              {delaCat.length === 0 && <p className="text-[11px] text-stone-400">Aún no hay parejas.</p>}
+              {grupos.map(g => {
+                const ps = delaCat.filter(p => (p.division || '') === g.id).slice().sort((a, b) => nivelDe(b) - nivelDe(a));
+                if (!ps.length) return null;
+                return (
+                  <div key={g.id || 'sin'} className="space-y-0.5">
+                    {(c.divisiones || []).length > 0 && <div className="text-[10px] font-black uppercase text-[#4a3350]">{g.nombre} <span className="text-stone-400">({ps.length})</span></div>}
+                    {ps.map(p => (
+                      <div key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className={`truncate ${p.mia ? 'font-black text-[#2f5d50]' : 'font-semibold text-stone-700'}`}>{nombrePareja(p)}</span>
+                        <span className="shrink-0 flex items-center gap-1.5">{esOrg && <span className="text-stone-400 font-bold">{nivelDe(p).toFixed(1)}</span>}{chip(p)}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // ---------- Parejas (organizador) ----------
+  const [propuestas, setPropuestas] = useState({});   // catId → { asignacion, avisos }
+  const [aCat, setACat] = useState('');
+  const [aJ1, setAJ1] = useState('');
+  const [aJ2, setAJ2] = useState('');
+  const pendientes = parejas.filter(p => p.estado === 'INSCRITA');
+  const proponer = c => {
+    const admitidas = parejas.filter(p => p.categoria === c.id && p.estado === 'ADMITIDA');
+    const r = gtProponerDivisiones(admitidas.map(p => ({ id: p.id, nivel: nivelDe(p), division: p.division, fija: p.fija })), c.divisiones || []);
+    setPropuestas(prev => ({ ...prev, [c.id]: r }));
+  };
+  const aplicarPropuesta = async c => {
+    const r = await ejecutar('GESTIONAR_PAREJA_GT', { op: 'DIVISIONES', asignacion: propuestas[c.id].asignacion }, `Divisiones de ${c.nombre} aplicadas.`);
+    if (r.ok) setPropuestas(prev => { const n = { ...prev }; delete n[c.id]; return n; });
+  };
+  const tabParejas = (
+    <div className="space-y-3" data-testid="gt-parejas">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-black text-stone-800">{parejas.length} {parejas.length === 1 ? 'pareja' : 'parejas'} · {pendientes.length} por admitir</span>
+          <button data-testid="gt-admitir-todas" disabled={!pendientes.length || trabajando} onClick={() => ejecutar('GESTIONAR_PAREJA_GT', { op: 'ADMITIR_TODAS' }, 'Parejas admitidas.')} className="px-2.5 py-1.5 bg-[#2f5d50] text-white font-black rounded-lg text-[11px] disabled:opacity-40">Admitir todas</button>
+        </div>
+        <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
+          <span className="block text-[11px] font-bold text-stone-600">Añadir una pareja a mano (queda admitida)</span>
+          <select data-testid="gt-add-cat" value={aCat} onChange={e => setACat(e.target.value)} className={GT_CAMPO}><option value="">Categoría…</option>{cats.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
+          <div className="grid grid-cols-2 gap-2">
+            <select data-testid="gt-add-j1" value={aJ1} onChange={e => setAJ1(e.target.value)} className={GT_CAMPO}><option value="">Jugador 1…</option>{jugadores.slice().sort((a, b) => a.name.localeCompare(b.name, 'es')).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <select data-testid="gt-add-j2" value={aJ2} onChange={e => setAJ2(e.target.value)} className={GT_CAMPO}><option value="">Jugador 2…</option>{jugadores.filter(p => !mismoIdEq(p.id, aJ1)).slice().sort((a, b) => a.name.localeCompare(b.name, 'es')).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          </div>
+          <button data-testid="gt-add-enviar" disabled={!aCat || !aJ1 || !aJ2 || trabajando} onClick={async () => { const r = await ejecutar('INSCRIBIR_PAREJA_GT', { categoria: aCat, jugador1: aJ1, jugador2: aJ2 }, 'Pareja añadida.'); if (r.ok) { setAJ1(''); setAJ2(''); } }} className="w-full py-2 bg-[#0e6b37] text-white font-black rounded-lg text-[11px] disabled:opacity-40">Añadir pareja</button>
+        </div>
+      </div>
+      {cats.map(c => {
+        const delaCat = parejas.filter(p => p.categoria === c.id).slice().sort((a, b) => nivelDe(b) - nivelDe(a));
+        const prop = propuestas[c.id];
+        return (
+          <div key={c.id} data-testid={`gt-gest-${c.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-black text-stone-800 text-xs">{c.nombre} <span className="text-stone-400 font-bold">· {delaCat.length}</span></h4>
+              {(c.divisiones || []).length > 1 && <button data-testid={`gt-proponer-${c.id}`} disabled={!delaCat.some(p => p.estado === 'ADMITIDA')} onClick={() => proponer(c)} className="px-2 py-1 bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] font-bold rounded-lg text-[11px] disabled:opacity-40">✨ Proponer divisiones</button>}
+            </div>
+            {prop && (
+              <div data-testid={`gt-propuesta-${c.id}`} className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-xl p-2 space-y-1">
+                <span className="block text-[11px] font-black text-[#0e6b37]">Propuesta (por nivel de pareja)</span>
+                {(c.divisiones || []).map(d => {
+                  const ids = Object.keys(prop.asignacion).filter(id => prop.asignacion[id] === d.id);
+                  return <div key={d.id} className="text-[11px] text-stone-700"><b>{d.nombre}</b> ({ids.length}): {ids.map(id => { const p = parejas.find(x => x.id === id); return p ? nombrePareja(p) : id; }).join(' · ') || '—'}</div>;
+                })}
+                {prop.avisos.map((a, i) => <p key={i} className="text-[11px] font-semibold text-[#7a3412]">⚠️ {a}</p>)}
+                <div className="flex gap-2 pt-1">
+                  <button onClick={() => setPropuestas(prev => { const n = { ...prev }; delete n[c.id]; return n; })} className="flex-1 py-1.5 bg-white border border-stone-300 text-stone-600 font-bold rounded-lg text-[11px]">Descartar</button>
+                  <button data-testid={`gt-aplicar-${c.id}`} disabled={trabajando} onClick={() => aplicarPropuesta(c)} className="flex-1 py-1.5 bg-[#0e6b37] text-white font-black rounded-lg text-[11px] disabled:opacity-40">Aplicar</button>
+                </div>
+              </div>
+            )}
+            {delaCat.length === 0 && <p className="text-[11px] text-stone-400">Aún no hay parejas.</p>}
+            {delaCat.map(p => (
+              <div key={p.id} data-testid={`gt-par-${p.id}`} className="border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-stone-800 text-xs truncate">{nombrePareja(p)}</span>
+                  <span className="shrink-0 flex items-center gap-1.5"><span className="text-[10px] text-stone-400 font-bold">{nivelDe(p).toFixed(1)}</span>{chip(p)}</span>
+                </div>
+                {((p.indisp && Object.keys(p.indisp).length > 0) || p.nota) && (
+                  <div className="text-[10px] text-[#7a3412] font-semibold">🕒 {[(p.indisp && p.indisp.noDias || []).length ? `no ${(p.indisp.noDias).map(gtFechaCorta).join(', ')}` : '', p.indisp && p.indisp.noAntes ? `no antes de ${p.indisp.noAntes}` : '', p.indisp && p.indisp.noDespues ? `no después de ${p.indisp.noDespues}` : '', p.nota].filter(Boolean).join(' · ')}</div>
+                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(c.divisiones || []).length > 0 && (
+                    <select data-testid={`gt-div-${p.id}`} value={p.division || ''} disabled={trabajando} onChange={e => ejecutar('GESTIONAR_PAREJA_GT', { op: 'MOVER', idPareja: p.id, categoria: p.categoria, division: e.target.value })} className={`${GT_CAMPO_S} flex-1 min-w-[90px]`}>
+                      <option value="">Sin división</option>
+                      {c.divisiones.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+                    </select>
+                  )}
+                  {cats.length > 1 && (
+                    <select data-testid={`gt-cat-sel-${p.id}`} value={p.categoria} disabled={trabajando} onChange={e => ejecutar('GESTIONAR_PAREJA_GT', { op: 'MOVER', idPareja: p.id, categoria: e.target.value, division: '' })} className={`${GT_CAMPO_S} min-w-[90px]`}>
+                      {cats.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+                    </select>
+                  )}
+                  <button data-testid={`gt-fija-${p.id}`} disabled={trabajando || !p.division} title="Mantener esta división al proponer" onClick={() => ejecutar('GESTIONAR_PAREJA_GT', { op: 'FIJA', idPareja: p.id, fija: !p.fija })} className={`px-2 py-1 rounded-lg border text-[11px] font-bold disabled:opacity-40 ${p.fija ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-500 border-stone-300'}`}>📌</button>
+                  {p.estado === 'INSCRITA' && <button data-testid={`gt-admitir-${p.id}`} disabled={trabajando} onClick={() => ejecutar('GESTIONAR_PAREJA_GT', { op: 'ADMITIR', idPareja: p.id })} className="px-2 py-1 bg-[#2f5d50] text-white font-black rounded-lg text-[11px]">Admitir</button>}
+                  <button data-testid={`gt-quitar-${p.id}`} disabled={trabajando} onClick={() => { if (window.confirm(`¿Dar de baja a ${nombrePareja(p)}?`)) ejecutar('BAJA_PAREJA_GT', { idPareja: p.id }); }} className="px-2 py-1 text-[#6b3f29] font-bold text-[11px]">Baja</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  // ---------- Configuración (organizador) ----------
+  const calIni = cfg.calendario || {};
+  const rango = useMemo(() => gtDiasRango(gt.fechaInicio, gt.fechaFin), [gt.fechaInicio, gt.fechaFin]);
+  const [datos, setDatos] = useState({ nombre: gt.nombre, lugar: gt.lugar || '', descripcion: gt.descripcion || '', fechaInicio: gt.fechaInicio, fechaFin: gt.fechaFin || gt.fechaInicio, inscripcionHasta: cfg.inscripcionHasta || '', abierta: cfg.abierta !== false, maxParejas: cfg.maxParejas || 128 });
+  const [catsEd, setCatsEd] = useState(() => cats.map(c => ({ ...c, divisiones: (c.divisiones || []).map(d => ({ ...d })) })));
+  const catsClave = JSON.stringify(cats);
+  useEffect(() => { setCatsEd(cats.map(c => ({ ...c, divisiones: (c.divisiones || []).map(d => ({ ...d })) }))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [catsClave]);
+  const [minPartido, setMinPartido] = useState(calIni.minutosPartido || 90);
+  const [descanso, setDescanso] = useState(calIni.descansoMin === undefined ? 30 : calIni.descansoMin);
+  const [diasSel, setDiasSel] = useState(() => { const o = {}; (calIni.dias || []).forEach(d => { o[d.fecha] = { desde: d.desde, hasta: d.hasta, pistas: d.pistas }; }); return o; });
+  const [finalesOn, setFinalesOn] = useState(Boolean(calIni.finales));
+  const [finales, setFinales] = useState(calIni.finales || { fecha: '', desde: '18:00', hasta: '21:00' });
+  const [formatos, setFormatos] = useState(cfg.formatos || {});
+  const diasActivos = rango.filter(f => diasSel[f]);
+  const setDia = (f, patch) => setDiasSel(prev => ({ ...prev, [f]: { ...prev[f], ...patch } }));
+  const alternaDia = f => setDiasSel(prev => { const n = { ...prev }; if (n[f]) delete n[f]; else { const ref = Object.values(prev)[0]; n[f] = ref ? { ...ref } : { desde: '09:00', hasta: '21:00', pistas: 4 }; } return n; });
+  const guardarDatos = () => ejecutar('EDITAR_GT', { nombre: datos.nombre, lugar: datos.lugar, descripcion: datos.descripcion, fechaInicio: datos.fechaInicio, fechaFin: datos.fechaFin, inscripcionHasta: datos.inscripcionHasta, abierta: datos.abierta, maxParejas: Number(datos.maxParejas) || 128 }, 'Datos guardados.');
+  const guardarCats = () => ejecutar('EDITAR_GT', { categorias: gtCategoriasPayload(catsEd) }, 'Categorías y divisiones guardadas.');
+  const guardarCalendario = () => ejecutar('GUARDAR_CONFIG_GT', {
+    calendario: { minutosPartido: Number(minPartido) || 90, descansoMin: Number(descanso) || 0, dias: diasActivos.map(f => ({ fecha: f, desde: diasSel[f].desde, hasta: diasSel[f].hasta, pistas: Number(diasSel[f].pistas) || 1 })), finales: finalesOn && finales.fecha ? finales : null },
+    formatos
+  }, 'Pistas, horarios y formatos guardados.');
+  const divisionesConParejas = [];
+  cats.forEach(c => (c.divisiones || []).forEach(d => { const n = parejas.filter(p => p.categoria === c.id && p.division === d.id && p.estado === 'ADMITIDA').length; if (n >= 2) divisionesConParejas.push({ key: `${c.id}/${d.id}`, nombre: `${c.nombre} · ${d.nombre}`, n }); }));
+  const tabConfig = (
+    <div className="space-y-3" data-testid="gt-config">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+        <h4 className="font-black text-stone-800 text-xs">Datos del torneo</h4>
+        <input data-testid="gt-cfg-nombre" value={datos.nombre} maxLength={80} onChange={e => setDatos({ ...datos, nombre: e.target.value })} className={GT_CAMPO} />
+        <div className="grid grid-cols-2 gap-2">
+          <input data-testid="gt-cfg-desde" type="date" value={datos.fechaInicio} onChange={e => setDatos({ ...datos, fechaInicio: e.target.value })} className={GT_CAMPO} />
+          <input data-testid="gt-cfg-hasta" type="date" value={datos.fechaFin} onChange={e => setDatos({ ...datos, fechaFin: e.target.value })} className={GT_CAMPO} />
+        </div>
+        <input value={datos.lugar} maxLength={80} placeholder="Lugar" onChange={e => setDatos({ ...datos, lugar: e.target.value })} className={GT_CAMPO} />
+        <textarea value={datos.descripcion} maxLength={400} rows={2} placeholder="Descripción" onChange={e => setDatos({ ...datos, descripcion: e.target.value })} className={GT_CAMPO} />
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-[10px] font-bold text-stone-500">Inscripción hasta<input data-testid="gt-cfg-plazo" type="date" value={datos.inscripcionHasta} onChange={e => setDatos({ ...datos, inscripcionHasta: e.target.value })} className={`${GT_CAMPO} mt-0.5`} /></label>
+          <label className="text-[10px] font-bold text-stone-500">Máximo de parejas<input data-testid="gt-cfg-max" type="number" min="2" max="200" value={datos.maxParejas} onChange={e => setDatos({ ...datos, maxParejas: e.target.value })} className={`${GT_CAMPO} mt-0.5`} /></label>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-bold text-stone-700"><input data-testid="gt-cfg-abierta" type="checkbox" checked={datos.abierta} onChange={e => setDatos({ ...datos, abierta: e.target.checked })} /> Inscripciones abiertas</label>
+        <button data-testid="gt-cfg-guardar-datos" disabled={trabajando} onClick={guardarDatos} className="w-full py-2 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar datos</button>
+      </div>
+
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2">
+        <h4 className="font-black text-stone-800 text-xs">Categorías y divisiones</h4>
+        <GtEditorCategorias categorias={catsEd} onChange={setCatsEd} conParejas={conParejas} testid="gt-cfg-cats" />
+        <button data-testid="gt-cfg-guardar-cats" disabled={trabajando} onClick={guardarCats} className="w-full py-2 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar categorías</button>
+      </div>
+
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-2.5">
+        <h4 className="font-black text-stone-800 text-xs">🏟️ Pistas, días y horarios</h4>
+        <p className="text-[11px] text-stone-500">Marca los días de juego y cuántas pistas hay disponibles cada día. La app propondrá las rondas y las colocará en esos huecos.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-[10px] font-bold text-stone-500">Duración de cada partido
+            <select data-testid="gt-cfg-minutos" value={minPartido} onChange={e => setMinPartido(Number(e.target.value))} className={`${GT_CAMPO} mt-0.5`}>{[60, 75, 90, 105, 120].map(n => <option key={n} value={n}>{n} min</option>)}</select>
+          </label>
+          <label className="text-[10px] font-bold text-stone-500">Descanso mínimo entre partidos
+            <select data-testid="gt-cfg-descanso" value={descanso} onChange={e => setDescanso(Number(e.target.value))} className={`${GT_CAMPO} mt-0.5`}>{[0, 15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n} min</option>)}</select>
+          </label>
+        </div>
+        <div className="space-y-1">
+          {rango.map(f => {
+            const d = diasSel[f];
+            return (
+              <div key={f} data-testid={`gt-dia-${f}`} className={`flex flex-wrap items-center gap-1.5 rounded-xl border p-1.5 ${d ? 'bg-[#f1f7f3] border-[#cfe3d6]' : 'bg-stone-50 border-[#efd9cb]'}`}>
+                <label className="flex items-center gap-1.5 text-[11px] font-black text-stone-700 w-[78px]"><input data-testid={`gt-dia-on-${f}`} type="checkbox" checked={Boolean(d)} onChange={() => alternaDia(f)} /> {gtFechaCorta(f)}</label>
+                {d && (<>
+                  <input data-testid={`gt-dia-desde-${f}`} type="time" value={d.desde} onChange={e => setDia(f, { desde: e.target.value })} className={`${GT_CAMPO_S} w-[92px]`} />
+                  <span className="text-stone-400 text-[10px]">a</span>
+                  <input data-testid={`gt-dia-hasta-${f}`} type="time" value={d.hasta} onChange={e => setDia(f, { hasta: e.target.value })} className={`${GT_CAMPO_S} w-[92px]`} />
+                  <input data-testid={`gt-dia-pistas-${f}`} type="number" min="1" max="30" value={d.pistas} onChange={e => setDia(f, { pistas: e.target.value })} className={`${GT_CAMPO_S} w-14`} />
+                  <span className="text-[10px] text-stone-500 font-bold">pistas</span>
+                </>)}
+              </div>
+            );
+          })}
+        </div>
+        <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
+          <label className="flex items-center gap-2 text-[11px] font-bold text-stone-700"><input data-testid="gt-fin-on" type="checkbox" checked={finalesOn} onChange={e => { setFinalesOn(e.target.checked); if (e.target.checked && !finales.fecha && diasActivos.length) setFinales({ ...finales, fecha: diasActivos[diasActivos.length - 1] }); }} /> ⭐ Finales en franja destacada</label>
+          {finalesOn && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select data-testid="gt-fin-fecha" value={finales.fecha} onChange={e => setFinales({ ...finales, fecha: e.target.value })} className={`${GT_CAMPO_S} min-w-[100px]`}><option value="">Día…</option>{diasActivos.map(f => <option key={f} value={f}>{gtFechaCorta(f)}</option>)}</select>
+              <input data-testid="gt-fin-desde" type="time" value={finales.desde} onChange={e => setFinales({ ...finales, desde: e.target.value })} className={`${GT_CAMPO_S} w-[92px]`} />
+              <span className="text-stone-400 text-[10px]">a</span>
+              <input data-testid="gt-fin-hasta" type="time" value={finales.hasta} onChange={e => setFinales({ ...finales, hasta: e.target.value })} className={`${GT_CAMPO_S} w-[92px]`} />
+            </div>
+          )}
+          {finalesOn && <p className="text-[10px] text-stone-500">Las finales (y el 3º/4º puesto) solo se colocarán en esa franja; el resto de partidos la dejan libre.</p>}
+        </div>
+        {divisionesConParejas.length > 0 && (
+          <div className="space-y-1">
+            <span className="block text-[11px] font-black text-stone-700">Formato de cada división</span>
+            {divisionesConParejas.map(d => {
+              const sug = gtFormatoSugerido(d.n);
+              return (
+                <div key={d.key} className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-stone-700 truncate">{d.nombre} <span className="text-stone-400">({d.n})</span></span>
+                  <select data-testid={`gt-fmt-${d.key.replace('/', '-')}`} value={formatos[d.key] || ''} onChange={e => setFormatos(prev => { const n = { ...prev }; if (e.target.value) n[d.key] = e.target.value; else delete n[d.key]; return n; })} className={`${GT_CAMPO_S} w-[190px]`}>
+                    <option value="">Automático ({sug === 'grupos' ? 'grupos + cuadro' : 'cuadro directo'})</option>
+                    <option value="grupos">Grupos + cuadro final</option>
+                    <option value="directo">Cuadro directo</option>
+                  </select>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <button data-testid="gt-cfg-guardar-cal" disabled={trabajando} onClick={guardarCalendario} className="w-full py-2 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar pistas y horarios</button>
+      </div>
+      <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-2xl p-3 space-y-1.5">
+        <button data-testid="gt-cancelar" disabled={trabajando} onClick={() => { if (window.confirm('¿Cancelar este torneo? Se avisará a las parejas inscritas.')) ejecutar('CANCELAR_GT', {}).then(r => { if (r.ok) onBack(); }); }} className="w-full py-2 bg-white border border-[#d9a582] text-[#6b3f29] font-black rounded-xl text-xs">Cancelar el torneo</button>
+      </div>
+    </div>
+  );
+
+  // ---------- Calendario (organizador) ----------
+  const plan = useMemo(() => (esOrg && enInsc && tab === 'calendario' ? gtConstruirPlan({ gt, players }) : null), [esOrg, enInsc, tab, gt, players]);
+  const [aceptaSinHueco, setAceptaSinHueco] = useState(false);
+  const [publicando, setPublicando] = useState(false);
+  const partidosDia = useMemo(() => {
+    if (!plan) return [];
+    const por = {};
+    plan.divisiones.forEach(d => d.rounds.forEach(r => (r.matches || []).forEach(m => { if (m.fecha) (por[m.fecha] = por[m.fecha] || []).push({ ...m, div: d.nombre, fase: r.phase || r.timeLabel || '' }); })));
+    return Object.keys(por).sort().map(f => ({ fecha: f, lista: por[f].sort((a, b) => String(a.hora).localeCompare(String(b.hora)) || String(a.court).localeCompare(String(b.court), 'es', { numeric: true })) }));
+  }, [plan]);
+  const publicar = async () => {
+    setPublicando(true); setMsg(null);
+    let r;
+    try { r = await onPublicar(gt, plan); } catch (e) { r = { ok: false, error: 'No se ha podido publicar. Revisa la conexión e inténtalo de nuevo.' }; }
+    setPublicando(false);
+    if (r && r.ok) { setMsg({ ok: true, t: 'Calendario publicado. Cada división ya es un torneo con sus horas y pistas.' }); setTab('divisiones'); } else setMsg({ ok: false, t: (r && r.error) || 'No se ha podido publicar.' });
+  };
+  const tabCalendario = plan && (
+    <div className="space-y-3" data-testid="gt-calendario">
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1.5">
+        <h4 className="font-black text-stone-800 text-xs">📅 Propuesta de calendario</h4>
+        <p className="text-[11px] text-stone-500">{plan.divisiones.length} {plan.divisiones.length === 1 ? 'división' : 'divisiones'} · {plan.planificacion.resumen.partidos} partidos{plan.planificacion.resumen.ultimaFecha ? ` · acaba el ${gtFechaCorta(plan.planificacion.resumen.ultimaFecha)}` : ''}</p>
+        {plan.bloqueos.map((b, i) => <p key={i} data-testid="gt-bloqueo" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-lg p-2">⛔ {b}</p>)}
+        {plan.avisos.map((a, i) => <p key={i} data-testid="gt-aviso" className="text-[11px] font-semibold text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-lg p-2">⚠️ {a}</p>)}
+        {plan.sinHueco > 0 && <label className="flex items-center gap-2 text-[11px] font-bold text-stone-700"><input data-testid="gt-acepta-sinhueco" type="checkbox" checked={aceptaSinHueco} onChange={e => setAceptaSinHueco(e.target.checked)} /> Publicar aunque {plan.sinHueco} {plan.sinHueco === 1 ? 'partido quede' : 'partidos queden'} sin hora</label>}
+        <button data-testid="gt-publicar" disabled={plan.bloqueos.length > 0 || publicando || (plan.sinHueco > 0 && !aceptaSinHueco) || plan.divisiones.length === 0} onClick={publicar} className="w-full py-2.5 bg-[#2f5d50] text-white font-black rounded-xl text-xs disabled:opacity-40">{publicando ? 'Publicando…' : '🚀 Publicar calendario y crear los torneos'}</button>
+        <p className="text-[10px] text-stone-400">Al publicar se cierra la inscripción y cada división pasa a ser un torneo normal: resultados, clasificaciones y avisos funcionan como siempre.</p>
+      </div>
+      {plan.divisiones.map(d => (
+        <div key={d.key} data-testid={`gt-plan-div-${d.key.replace('/', '-')}`} className="bg-white border border-[#efd9cb] rounded-2xl p-2.5">
+          <span className="text-xs font-black text-stone-800">{d.nombre}</span> <span className="text-[10px] text-stone-500 font-bold">· {d.nParejas} parejas · {d.formato === 'grupos' ? 'grupos + cuadro final' : 'cuadro directo'}</span>
+        </div>
+      ))}
+      {partidosDia.map(d => (
+        <div key={d.fecha} data-testid={`gt-plan-dia-${d.fecha}`} className="bg-stone-50 border border-[#efd9cb] rounded-2xl p-2.5 space-y-1">
+          <h5 className="text-[11px] font-black text-[#4a3350] uppercase">{gtFechaCorta(d.fecha)} · {d.lista.length} partidos</h5>
+          {d.lista.map(m => (
+            <div key={m.id + m.div} className="flex items-center gap-1.5 text-[10px] bg-white border border-[#efd9cb] rounded-lg px-1.5 py-1">
+              <span className="font-black text-stone-800 shrink-0 w-[38px]">{m.hora}</span>
+              <span className="bg-[#f2eef2] text-[#4a3350] font-bold px-1 rounded shrink-0">{m.court}</span>
+              <span className="text-stone-400 shrink-0 max-w-[70px] truncate">{m.div}</span>
+              <span className="font-semibold text-stone-700 truncate flex-1 text-right">{m.team1} vs {m.team2}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  // ---------- Divisiones (publicado) ----------
+  const ids = gt.torneosIds || {};
+  const tabDivisiones = (
+    <div className="space-y-2" data-testid="gt-divisiones">
+      {Object.keys(ids).length === 0 && <p className="text-[11px] text-stone-500">Todavía no hay cuadros publicados.</p>}
+      {cats.map(c => (c.divisiones || []).filter(d => ids[`${c.id}/${d.id}`]).map(d => {
+        const idT = ids[`${c.id}/${d.id}`];
+        const t = (torneos || []).find(x => x.id === idT);
+        const n = parejas.filter(p => p.categoria === c.id && p.division === d.id && p.estado === 'ADMITIDA').length;
+        return (
+          <div key={`${c.id}/${d.id}`} data-testid={`gt-torneo-${c.id}-${d.id}`} className="bg-white border border-[#efd9cb] rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="block font-black text-stone-800 text-xs truncate">{c.nombre} · {d.nombre}</span>
+              <span className="text-[10px] text-stone-500 font-semibold">{n} parejas{t ? ` · ${(t.rounds || []).reduce((a, r) => a + (r.matches || []).filter(m => m.status === 'FINALIZADO').length, 0)}/${(t.rounds || []).reduce((a, r) => a + (r.matches || []).length, 0)} partidos jugados` : ''}</span>
+            </div>
+            <button data-testid={`gt-abrir-${c.id}-${d.id}`} onClick={() => onAbrirTorneo(idT)} className="shrink-0 px-3 py-1.5 bg-[#0e6b37] text-white font-black rounded-xl text-[11px]">Ver cuadro</button>
+          </div>
+        );
+      }))}
+      {parejas.filter(p => p.estado === 'ADMITIDA').some(p => !ids[`${p.categoria}/${p.division}`]) && <p className="text-[11px] text-[#7a3412] bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2">Alguna pareja está en una división con una sola pareja y no tiene cuadro.</p>}
+    </div>
+  );
+
+  const pestanas = [['inscripcion', '📝 Inscripción']];
+  if (esOrg && enInsc) pestanas.push(['parejas', `👥 Parejas${pendientes.length ? ` (${pendientes.length})` : ''}`], ['config', '⚙️ Configuración'], ['calendario', '📅 Calendario']);
+  if (publicado) pestanas.push(['divisiones', '🏆 Cuadros']);
+  const estado = GT_ESTADO_ETQ[gt.estado] || GT_ESTADO_ETQ.INSCRIPCION;
+  return (
+    <div data-testid="gt-detalle" className="space-y-3">
+      <CabeceraPantalla onBack={onBack} titulo={`🏟️ ${gt.nombre}`} tituloAtras="Volver a Torneos" />
+      <div className="bg-white border border-[#efd9cb] rounded-2xl p-3 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border ${estado[1]}`}>{estado[0]}</span>
+          <span className="text-[11px] font-bold text-stone-600">{parejas.length}/{cfg.maxParejas || 128} parejas</span>
+        </div>
+        <div className="text-[11px] text-stone-600 font-semibold">{gtFechaCorta(gt.fechaInicio)}{gt.fechaFin && gt.fechaFin !== gt.fechaInicio ? ` – ${gtFechaCorta(gt.fechaFin)}` : ''}{gt.lugar ? ` · ${gt.lugar}` : ''} · organiza {gt.creadorNombre}</div>
+        {cfg.inscripcionHasta && enInsc && <div className="text-[11px] text-stone-500">Inscripción hasta el {gtFechaCorta(cfg.inscripcionHasta)}</div>}
+        {gt.descripcion && <p className="text-[11px] text-stone-500">{gt.descripcion}</p>}
+      </div>
+      {pestanas.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto" data-testid="gt-tabs">
+          {pestanas.map(([k, l]) => <button key={k} data-testid={`gt-tab-${k}`} onClick={() => { setTab(k); setMsg(null); }} className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border ${tab === k ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-white text-stone-600 border-stone-300'}`}>{l}</button>)}
+        </div>
+      )}
+      {msg && <p data-testid="gt-msg" className={`text-[11px] font-bold rounded-xl p-2.5 border ${msg.ok ? 'bg-[#eef4f0] text-[#2f5d50] border-[#c7ddc9]' : 'bg-[#f6ede6] text-[#6b3f29] border-[#ead3bf]'}`}>{msg.t}</p>}
+      {tab === 'inscripcion' && tabInscripcion}
+      {tab === 'parejas' && esOrg && enInsc && tabParejas}
+      {tab === 'config' && esOrg && enInsc && tabConfig}
+      {tab === 'calendario' && esOrg && enInsc && tabCalendario}
+      {tab === 'divisiones' && tabDivisiones}
+    </div>
+  );
+}
+
 function NuevaPropuestaTorneoModal({ isOpen, onClose, onSubmit }) {
   const [titulo, setTitulo] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -12185,7 +13706,7 @@ function NuevaPropuestaTorneoModal({ isOpen, onClose, onSubmit }) {
         {error && <p data-testid="tp-nueva-error" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
         <div className="flex gap-2">
           <button onClick={onClose} className="flex-1 py-2.5 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
-          <button data-testid="tp-nueva-crear" disabled={!valido || enviando} onClick={enviar} className="flex-1 py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">{enviando ? 'Creando…' : 'Proponer'}</button>
+          <button data-testid="tp-nueva-crear" disabled={!valido || enviando} onClick={enviar} className="flex-1 py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">{enviando ? 'Creando…' : 'Proponer'}</button>
         </div>
       </div>
     </div>
@@ -12212,19 +13733,19 @@ function PropuestaTorneoCard({ p, players, currentUser, esGestor, ocupado, resal
   const guardar = async () => { setError(''); const res = await onElegir(p, sel); if (res && res.ok) setEditando(false); else setError((res && res.error) || 'No se ha podido guardar.'); };
   const fila = (x, etiqueta) => <li key={x.idJugador} data-testid={`tp-${p.id}-${x.idJugador}`} className="flex justify-between text-[11px] text-stone-700"><span className="font-semibold truncate">{nombre(x.idJugador)}</span><span className="text-stone-400 shrink-0">{etiqueta}</span></li>;
   return (
-    <div data-testid={`tp-${p.id}`} className={`bg-white border rounded-2xl p-3.5 space-y-2.5 ${resaltado ? 'border-[#2c4a66] ring-2 ring-[#c3d3e0]' : 'border-stone-200'}`}>
+    <div data-testid={`tp-${p.id}`} className={`bg-white border rounded-2xl p-3.5 space-y-2.5 ${resaltado ? 'border-[#0e6b37] ring-2 ring-[#cfe3d6]' : 'border-[#efd9cb]'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h4 className="text-sm font-black text-stone-900 truncate">{p.titulo}</h4>
           <span className="text-[11px] text-stone-500 font-semibold block">{textoFechaConv(p.fecha, p.hora)}{p.lugar ? ` · ${p.lugar}` : ''}</span>
           <span className="text-[10px] text-stone-400 font-semibold block">{tpFormatoEtiqueta(p.formato)} · {p.pistas} {p.pistas === 1 ? 'pista' : 'pistas'} · Propone {p.creadorNombre || nombre(p.creador)}</span>
         </div>
-        <span data-testid={`tp-estado-${p.id}`} className={`shrink-0 text-[9px] font-black rounded-full px-2 py-0.5 ${abierta ? 'bg-[#eef4f0] text-[#2f5d50]' : convertida ? 'bg-[#eef2f6] text-[#2c4a66]' : 'bg-stone-100 text-stone-600'}`}>{abierta ? 'Abierta' : cerrada ? 'Cerrada' : 'Torneo creado'}</span>
+        <span data-testid={`tp-estado-${p.id}`} className={`shrink-0 text-[9px] font-black rounded-full px-2 py-0.5 ${abierta ? 'bg-[#eef4f0] text-[#2f5d50]' : convertida ? 'bg-[#f1f7f3] text-[#0e6b37]' : 'bg-stone-100 text-stone-600'}`}>{abierta ? 'Abierta' : cerrada ? 'Cerrada' : 'Torneo creado'}</span>
       </div>
       {p.descripcion && <p className="text-[11px] text-stone-500">{p.descripcion}</p>}
       <div className="flex items-center justify-between text-[11px]">
         <span data-testid={`tp-cuenta-${p.id}`} className="font-black text-stone-800">{r.siTotal} {r.siTotal === 1 ? 'apuntado' : 'apuntados'} · {p.plazas} plazas</span>
-        {r.siTotal > p.plazas && <span className="text-[10px] font-bold text-[#6b4d1c]">Hay más apuntados que plazas</span>}
+        {r.siTotal > p.plazas && <span className="text-[10px] font-bold text-[#7a3412]">Hay más apuntados que plazas</span>}
       </div>
       <span data-testid={`tp-mio-${p.id}`} className="text-[11px] font-bold text-stone-600 block">{textoMio}</span>
       {(puedeSi || puedeNo) && !editando && (
@@ -12236,7 +13757,7 @@ function PropuestaTorneoCard({ p, players, currentUser, esGestor, ocupado, resal
       {(r.entran.length > 0 || r.reservas.length > 0 || r.apuntados.length > 0) && (
         <div data-testid={`tp-lista-${p.id}`} className="space-y-1.5">
           {r.entran.length > 0 && <div><span className="text-[9px] uppercase font-black text-[#2f5d50] block">Entran ({r.entran.length}/{p.plazas})</span><ul className="space-y-0.5">{r.entran.map(x => fila(x, '✓'))}</ul></div>}
-          {r.reservas.length > 0 && <div><span className="text-[9px] uppercase font-black text-[#6b4d1c] block">Reserva</span><ul className="space-y-0.5">{r.reservas.map((x, i) => fila(x, `#${i + 1}`))}</ul></div>}
+          {r.reservas.length > 0 && <div><span className="text-[9px] uppercase font-black text-[#7a3412] block">Reserva</span><ul className="space-y-0.5">{r.reservas.map((x, i) => fila(x, `#${i + 1}`))}</ul></div>}
           {r.apuntados.length > 0 && <div><span className="text-[9px] uppercase font-black text-stone-400 block">Apuntados</span><ul className="space-y-0.5">{r.apuntados.map((x, i) => fila(x, `#${i + 1}`))}</ul></div>}
         </div>
       )}
@@ -12256,13 +13777,13 @@ function PropuestaTorneoCard({ p, players, currentUser, esGestor, ocupado, resal
               {error && <p data-testid={`tp-error-${p.id}`} className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
               <div className="flex gap-2">
                 <button onClick={() => setEditando(false)} className="flex-1 py-2 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
-                <button data-testid={`tp-elegir-guardar-${p.id}`} disabled={ocupado || sel.length === 0} onClick={guardar} className="flex-1 py-2 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar elección</button>
+                <button data-testid={`tp-elegir-guardar-${p.id}`} disabled={ocupado || sel.length === 0} onClick={guardar} className="flex-1 py-2 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">Guardar elección</button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap gap-1.5">
-              <button data-testid={`tp-elegir-abrir-${p.id}`} disabled={ocupado} onClick={abrirEditor} className="px-2.5 py-1.5 bg-[#2c4a66] text-white rounded-lg font-black text-[11px]">{p.seleccionHecha ? 'Cambiar elegidos' : 'Elegir quién entra'}</button>
-              {abierta && <button data-testid={`tp-recordar-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'RECORDAR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9] rounded-lg font-black text-[11px]">Recordar</button>}
+              <button data-testid={`tp-elegir-abrir-${p.id}`} disabled={ocupado} onClick={abrirEditor} className="px-2.5 py-1.5 bg-[#0e6b37] text-white rounded-lg font-black text-[11px]">{p.seleccionHecha ? 'Cambiar elegidos' : 'Elegir quién entra'}</button>
+              {abierta && <button data-testid={`tp-recordar-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'RECORDAR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-[#fdf0e6] text-[#7a3412] border border-[#f0c9a8] rounded-lg font-black text-[11px]">Recordar</button>}
               {abierta && <button data-testid={`tp-cerrar-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'CERRAR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px]">Cerrar</button>}
               {cerrada && <button data-testid={`tp-reabrir-${p.id}`} disabled={ocupado} onClick={() => onAccion(p, 'REABRIR_PROPUESTA_TORNEO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px]">Reabrir</button>}
               {confirmaCancelar
@@ -12271,12 +13792,12 @@ function PropuestaTorneoCard({ p, players, currentUser, esGestor, ocupado, resal
             </div>
           )}
           {!editando && (
-            <button data-testid={`tp-crear-torneo-${p.id}`} disabled={ocupado || !p.seleccionHecha || r.entran.length < 4} onClick={() => onCrearTorneo(p)} className="w-full py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-40">🏆 Crear torneo con los {r.entran.length} elegidos</button>
+            <button data-testid={`tp-crear-torneo-${p.id}`} disabled={ocupado || !p.seleccionHecha || r.entran.length < 4} onClick={() => onCrearTorneo(p)} className="w-full py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-40">🏆 Crear torneo con los {r.entran.length} elegidos</button>
           )}
           {!editando && (!p.seleccionHecha || r.entran.length < 4) && <p className="text-[10px] text-stone-400">{!p.seleccionHecha ? 'Elige primero quién entra.' : 'Hacen falta al menos 4 elegidos.'}</p>}
         </div>
       )}
-      {convertida && <p className="text-[11px] font-bold text-[#2c4a66]">El torneo ya está creado: míralo más abajo.</p>}
+      {convertida && <p className="text-[11px] font-bold text-[#0e6b37]">El torneo ya está creado: míralo más abajo.</p>}
     </div>
   );
 }
@@ -12288,7 +13809,7 @@ function PropuestasTorneoPanel({ propuestas, players, currentUser, esGestor, pue
     <div data-testid="tp-panel" className="space-y-2.5">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider">Propuestas de torneo</span>
-        {puedeCrear && <button data-testid="tp-nueva-abrir" onClick={onNueva} className="px-3 py-1.5 bg-[#2c4a66] text-white rounded-xl font-black text-[11px]">➕ Proponer torneo</button>}
+        {puedeCrear && <button data-testid="tp-nueva-abrir" onClick={onNueva} className="px-3 py-1.5 bg-[#0e6b37] text-white rounded-xl font-black text-[11px]">➕ Proponer torneo</button>}
       </div>
       {vivas.length === 0 && <p data-testid="tp-vacio" className="text-[11px] text-stone-400 text-center py-2">Ahora mismo no hay propuestas de torneo.</p>}
       {vivas.map(p => <PropuestaTorneoCard key={p.id} p={p} players={players} currentUser={currentUser} esGestor={esGestor} ocupado={Boolean(trabajando && trabajando[p.id])} resaltado={resaltarId === p.id} onResponder={onResponder} onAccion={onAccion} onElegir={onElegir} onCrearTorneo={onCrearTorneo} />)}
@@ -12330,7 +13851,7 @@ function ElegirFormatoModal({ ev, onElegir, onCancelar }) {
         {propuesto ? (
           <>
             <p className="text-[11px] text-stone-500 font-medium">En la convocatoria se propuso <b>{propuesto.label.replace(/^\S+\s/, '')}</b>. ¿Lo mantienes o prefieres otro?</p>
-            <button data-testid="formato-mantener" onClick={() => onElegir(propuesto.key)} className="w-full py-3 bg-[#2c4a66] text-white font-black rounded-2xl text-sm">Mantener: {propuesto.label}</button>
+            <button data-testid="formato-mantener" onClick={() => onElegir(propuesto.key)} className="w-full py-3 bg-[#0e6b37] text-white font-black rounded-2xl text-sm">Mantener: {propuesto.label}</button>
             <span className="text-[10px] font-black text-stone-400 uppercase tracking-wide block">O cambiar a</span>
           </>
         ) : (
@@ -12416,7 +13937,7 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
     }
   };
 
-  const chip = (activo) => `px-2.5 py-1.5 rounded-xl border text-[11px] font-black transition ${activo ? 'bg-[#2c4a66] text-white border-[#2c4a66]' : 'bg-stone-50 text-stone-600 border-stone-200'}`;
+  const chip = (activo) => `px-2.5 py-1.5 rounded-xl border text-[11px] font-black transition ${activo ? 'bg-[#0e6b37] text-white border-[#0e6b37]' : 'bg-stone-50 text-stone-600 border-[#efd9cb]'}`;
 
   if (creada) {
     return (
@@ -12425,7 +13946,7 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
           <div className="text-4xl">✅</div>
           <h3 className="text-base font-black text-stone-900">Convocatoria creada</h3>
           <p className="text-[11px] text-stone-500 font-medium">Ya les ha llegado el aviso por la app. Ahora mándala también al grupo de WhatsApp para que se apunte el resto.</p>
-          <pre className="text-left text-[11px] bg-stone-50 border border-stone-200 rounded-2xl p-3 whitespace-pre-wrap font-sans text-stone-700 max-h-48 overflow-y-auto">{textoInvitacionEvento({ ...creada, id: creada.id })}</pre>
+          <pre className="text-left text-[11px] bg-stone-50 border border-[#efd9cb] rounded-2xl p-3 whitespace-pre-wrap font-sans text-stone-700 max-h-48 overflow-y-auto">{textoInvitacionEvento({ ...creada, id: creada.id })}</pre>
           <button data-testid="evento-enviar-whatsapp" onClick={() => { window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(textoInvitacionEvento(creada))}`, '_blank'); }} className="w-full py-3 bg-[#2f5d50] text-white font-black rounded-2xl text-sm">📲 Enviar al grupo de WhatsApp</button>
           {creada.abierta && <p className="text-[10px] text-stone-400 font-semibold">Quien aún no tenga cuenta entra con el enlace y se da de alta como invitado: solo ve Torneos y las convocatorias abiertas.</p>}
           <button data-testid="evento-creada-cerrar" onClick={onClose} className="w-full py-2.5 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cerrar</button>
@@ -12466,12 +13987,12 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
           <span className="text-[10px] text-stone-400 font-medium block mt-1">No es definitivo: al crear el torneo se te preguntará si lo mantienes o lo cambias.</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+          <div className="bg-stone-50 p-2.5 rounded-xl border border-[#efd9cb]">
             <label className="block text-[10px] font-bold text-stone-500 mb-1">Plazas de pádel</label>
             <input data-testid="evento-plazas" type="text" inputMode="numeric" value={plazas} onChange={e => setPlazas(e.target.value.replace(/\D/g, '').slice(0, 2))} className="w-full bg-white border border-stone-300 rounded-lg p-1.5 font-black text-center text-sm" />
             <span className="text-[9px] text-stone-400 block mt-0.5 text-center">0 = sin límite</span>
           </div>
-          <button type="button" data-testid="evento-cena" onClick={() => setConCena(v => !v)} className={`p-2.5 rounded-xl border text-center transition ${conCena ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-stone-200 text-stone-500'}`}>
+          <button type="button" data-testid="evento-cena" onClick={() => setConCena(v => !v)} className={`p-2.5 rounded-xl border text-center transition ${conCena ? 'bg-[#eef4f0] border-[#a9c4ad] text-[#2f5d50]' : 'bg-stone-50 border-[#efd9cb] text-stone-500'}`}>
             <span className="block text-lg">🍻</span>
             <span className="font-black text-[11px] block">{conCena ? 'Con cena' : 'Sin cena'}</span>
           </button>
@@ -12489,12 +14010,12 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
             <button type="button" data-testid="evento-dest-ids" onClick={() => setDest('IDS')} className={chip(dest === 'IDS')}>Elegir personas</button>
           </div>
           {dest === 'IDS' && (
-            <div className="mt-2 border border-stone-200 rounded-xl p-2 space-y-1.5">
-              <input type="text" value={busca} onChange={e => setBusca(e.target.value)} placeholder="🔍 Buscar" className="w-full bg-stone-50 border border-stone-200 rounded-lg p-1.5 text-xs font-semibold" />
+            <div className="mt-2 border border-[#efd9cb] rounded-xl p-2 space-y-1.5">
+              <input type="text" value={busca} onChange={e => setBusca(e.target.value)} placeholder="🔍 Buscar" className="w-full bg-stone-50 border border-[#efd9cb] rounded-lg p-1.5 text-xs font-semibold" />
               <div className="max-h-36 overflow-y-auto space-y-0.5">
                 {candidatos.map(p => (
                   <label key={p.id} className="flex items-center gap-2 py-1 px-1 rounded-lg hover:bg-stone-50 cursor-pointer">
-                    <input type="checkbox" checked={elegidos.includes(p.id)} onChange={() => setElegidos(prev => prev.includes(p.id) ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="accent-[#2c4a66]" />
+                    <input type="checkbox" checked={elegidos.includes(p.id)} onChange={() => setElegidos(prev => prev.includes(p.id) ? prev.filter(x => x !== p.id) : [...prev, p.id])} className="accent-[#0e6b37]" />
                     <span className="text-xs font-bold text-stone-700">{p.name}</span>
                   </label>
                 ))}
@@ -12505,7 +14026,7 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
         </div>
 
         {dest !== 'IDS' && (
-          <button type="button" data-testid="evento-abierta" onClick={() => setAbierta(v => !v)} className={`w-full p-3 rounded-2xl border text-left transition ${abierta ? 'bg-[#eef4f0] border-[#a9c4ad]' : 'bg-stone-50 border-stone-200'}`}>
+          <button type="button" data-testid="evento-abierta" onClick={() => setAbierta(v => !v)} className={`w-full p-3 rounded-2xl border text-left transition ${abierta ? 'bg-[#eef4f0] border-[#a9c4ad]' : 'bg-stone-50 border-[#efd9cb]'}`}>
             <span className={`font-black text-[11px] block ${abierta ? 'text-[#2f5d50]' : 'text-stone-600'}`}>{abierta ? '✅' : '⬜'} Abierta a invitados del grupo de WhatsApp</span>
             <span className="text-[10px] text-stone-500 font-medium block mt-0.5">{abierta ? 'Quien aún no tenga cuenta podrá darse de alta con el enlace y apuntarse. Solo verá Torneos.' : 'Solo la verán quienes ya tienen cuenta en la app.'}</span>
           </button>
@@ -12524,7 +14045,7 @@ function NuevoEventoModal({ isOpen, onClose, onSubmit, players = [], currentUser
         {error && <p data-testid="evento-error" className="text-[11px] text-[#6b3f29] font-bold bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">{error}</p>}
         <div className="flex gap-2 pt-1">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 bg-stone-100 text-stone-600 font-bold rounded-xl text-xs">Cancelar</button>
-          <button type="submit" data-testid="evento-enviar" disabled={enviando} className="flex-1 py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Convocar'}</button>
+          <button type="submit" data-testid="evento-enviar" disabled={enviando} className="flex-1 py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Convocar'}</button>
         </div>
       </form>
     </div>
@@ -12554,10 +14075,10 @@ function EventoCard({ ev, currentUser, esAdmin, resaltado, trabajando, torneoVis
   );
 
   return (
-    <div data-testid="evento-card" id={`evento-${ev.id}`} className={`bg-white border rounded-3xl p-4 shadow-xs space-y-3 ${resaltado ? 'border-[#2c4a66] ring-2 ring-[#9fb4c7]' : 'border-stone-200'}`}>
+    <div data-testid="evento-card" id={`evento-${ev.id}`} className={`bg-white border rounded-3xl p-4 shadow-xs space-y-3 ${resaltado ? 'border-[#0e6b37] ring-2 ring-[#8cc3a0]' : 'border-[#efd9cb]'}`}>
       <div className="flex justify-between items-start gap-2">
         <div className="min-w-0">
-          <span className="text-[10px] uppercase font-black bg-[#eef2f6] text-[#2c4a66] px-2 py-0.5 rounded-md tracking-wider">📣 Convocatoria</span>
+          <span className="text-[10px] uppercase font-black bg-[#f1f7f3] text-[#0e6b37] px-2 py-0.5 rounded-md tracking-wider">📣 Convocatoria</span>
           {ev.abierta && esOrg && <span data-testid="evento-abierta-etiqueta" className="ml-1 text-[10px] uppercase font-black bg-[#eef4f0] text-[#2f5d50] px-2 py-0.5 rounded-md tracking-wider">Abierta a invitados</span>}
           <h3 className="text-base font-black text-stone-900 mt-1 leading-tight">{ev.titulo}</h3>
           <span className="text-[11px] text-stone-600 font-bold block mt-0.5">📅 {etiquetaConvocatoria(ev)}{ev.lugar ? ` · 📍 ${ev.lugar}` : ''}</span>
@@ -12568,7 +14089,7 @@ function EventoCard({ ev, currentUser, esAdmin, resaltado, trabajando, torneoVis
       {ev.descripcion && <p className="text-[11px] text-stone-600 font-medium bg-stone-50 rounded-xl p-2">{ev.descripcion}</p>}
 
       <div className="grid grid-cols-4 gap-1.5 text-center">
-        <div className="bg-[#eef2f6] rounded-xl py-1.5"><span data-testid="evento-cuenta-padel" className="text-sm font-black text-[#2c4a66] block">{r.confirmados.length}{r.plazas > 0 ? `/${r.plazas}` : ''}</span><span className="text-[9px] font-bold text-stone-500">🎾 Pádel</span></div>
+        <div className="bg-[#f1f7f3] rounded-xl py-1.5"><span data-testid="evento-cuenta-padel" className="text-sm font-black text-[#0e6b37] block">{r.confirmados.length}{r.plazas > 0 ? `/${r.plazas}` : ''}</span><span className="text-[9px] font-bold text-stone-500">🎾 Pádel</span></div>
         <div className="bg-[#eef4f0] rounded-xl py-1.5"><span data-testid="evento-cuenta-cena" className="text-sm font-black text-[#2f5d50] block">{ev.conCena ? r.cena.length : '—'}</span><span className="text-[9px] font-bold text-stone-500">🍻 Cena</span></div>
         <div className="bg-[#f6ede6] rounded-xl py-1.5"><span className="text-sm font-black text-[#6b3f29] block">{r.no.length}</span><span className="text-[9px] font-bold text-stone-500">✖️ No</span></div>
         <div className="bg-stone-100 rounded-xl py-1.5"><span className="text-sm font-black text-stone-600 block">{r.sinResponder.length}</span><span className="text-[9px] font-bold text-stone-500">❓ Faltan</span></div>
@@ -12579,14 +14100,14 @@ function EventoCard({ ev, currentUser, esAdmin, resaltado, trabajando, torneoVis
           <div className={`grid gap-1.5 ${opciones.length > 2 ? 'grid-cols-2' : 'grid-cols-2'}`}>
             {opciones.map(o => (
               <button key={o.key} data-testid={`evento-resp-${o.key}`} disabled={trabajando} onClick={() => onResponder(ev, o.key)}
-                className={`py-2 rounded-xl border text-[11px] font-black transition disabled:opacity-50 ${mia && mia.respuesta === o.key ? (o.key === 'NO' ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-[#2c4a66] text-white border-[#2c4a66]') : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'}`}>
+                className={`py-2 rounded-xl border text-[11px] font-black transition disabled:opacity-50 ${mia && mia.respuesta === o.key ? (o.key === 'NO' ? 'bg-[#6b3f29] text-white border-[#6b3f29]' : 'bg-[#0e6b37] text-white border-[#0e6b37]') : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'}`}>
                 {o.icon} {o.label}
               </button>
             ))}
           </div>
           {miPuestoPadel && miPuestoPadel.dentro && <p data-testid="evento-mi-estado" className="text-[11px] font-bold text-[#2f5d50]">✅ Tienes plaza de pádel (la nº {miPuestoPadel.n}).</p>}
-          {miPuestoPadel && !miPuestoPadel.dentro && <p data-testid="evento-mi-estado" className="text-[11px] font-bold text-[#6b4d1c]">⏳ Estás en lista de espera (el nº {miPuestoPadel.n}). Si alguien se baja, subes y te avisamos.</p>}
-          {!mia && <p className="text-[11px] font-bold text-[#6b4d1c]">Aún no has contestado.</p>}
+          {miPuestoPadel && !miPuestoPadel.dentro && <p data-testid="evento-mi-estado" className="text-[11px] font-bold text-[#7a3412]">⏳ Estás en lista de espera (el nº {miPuestoPadel.n}). Si alguien se baja, subes y te avisamos.</p>}
+          {!mia && <p className="text-[11px] font-bold text-[#7a3412]">Aún no has contestado.</p>}
           {mia && mia.respuesta === 'CENA' && <p data-testid="evento-mi-estado" className="text-[11px] font-bold text-[#2f5d50]">🍻 Vas solo a la cena.</p>}
           {mia && mia.respuesta === 'NO' && <p data-testid="evento-mi-estado" className="text-[11px] font-bold text-stone-500">Has dicho que no puedes.</p>}
         </div>
@@ -12598,9 +14119,9 @@ function EventoCard({ ev, currentUser, esAdmin, resaltado, trabajando, torneoVis
       )}
 
       {ev.estado === 'CONVERTIDO' && torneoVisible && (
-        <button data-testid="evento-ver-torneo" onClick={() => { try { const el = document.getElementById(`torneo-${ev.torneoId}`); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* sin scroll */ } }} className="w-full py-2.5 bg-[#2c4a66] text-white font-black rounded-xl text-xs">🏆 Ver el torneo</button>
+        <button data-testid="evento-ver-torneo" onClick={() => { try { const el = document.getElementById(`torneo-${ev.torneoId}`); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* sin scroll */ } }} className="w-full py-2.5 bg-[#0e6b37] text-white font-black rounded-xl text-xs">🏆 Ver el torneo</button>
       )}
-      <button onClick={() => setVerLista(v => !v)} className="text-[11px] font-bold text-[#2c4a66] hover:underline">{verLista ? 'Ocultar quién va' : 'Ver quién va'}</button>
+      <button onClick={() => setVerLista(v => !v)} className="text-[11px] font-bold text-[#0e6b37] hover:underline">{verLista ? 'Ocultar quién va' : 'Ver quién va'}</button>
       {verLista && (
         <div data-testid="evento-lista" className="space-y-2 bg-stone-50 rounded-2xl p-3">
           <Fila titulo={`🎾 Pádel (${r.confirmados.length}${r.plazas > 0 ? `/${r.plazas}` : ''})`} arr={r.confirmados} vacio="Nadie todavía" />
@@ -12617,13 +14138,13 @@ function EventoCard({ ev, currentUser, esAdmin, resaltado, trabajando, torneoVis
           <div className="flex flex-wrap gap-1.5">
             {abierta && <button data-testid="evento-invitar" onClick={() => onAccion(ev, 'WHATSAPP_INVITACION')} className="px-2.5 py-1.5 bg-[#2f5d50] text-white rounded-lg font-black text-[11px]">📲 Invitar por WhatsApp</button>}
             <button data-testid="evento-whatsapp" onClick={() => onAccion(ev, 'WHATSAPP')} className="px-2.5 py-1.5 bg-[#eef4f0] text-[#2f5d50] border border-[#a9c4ad] rounded-lg font-black text-[11px]">📲 Resumen para WhatsApp</button>
-            {abierta && r.sinResponder.length > 0 && <button data-testid="evento-recordar" disabled={trabajando} onClick={() => onAccion(ev, 'RECORDAR_EVENTO')} className="px-2.5 py-1.5 bg-[#faf3e7] text-[#6b4d1c] border border-[#efd9a9] rounded-lg font-black text-[11px] disabled:opacity-50">🔔 Recordar a quien falta</button>}
+            {abierta && r.sinResponder.length > 0 && <button data-testid="evento-recordar" disabled={trabajando} onClick={() => onAccion(ev, 'RECORDAR_EVENTO')} className="px-2.5 py-1.5 bg-[#fdf0e6] text-[#7a3412] border border-[#f0c9a8] rounded-lg font-black text-[11px] disabled:opacity-50">🔔 Recordar a quien falta</button>}
             {abierta && <button data-testid="evento-cerrar" disabled={trabajando} onClick={() => onAccion(ev, 'CERRAR_EVENTO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px] disabled:opacity-50">🔒 Cerrar respuestas</button>}
             {ev.estado === 'CERRADO' && <button data-testid="evento-reabrir" disabled={trabajando} onClick={() => onAccion(ev, 'REABRIR_EVENTO')} className="px-2.5 py-1.5 bg-stone-100 text-stone-600 rounded-lg font-black text-[11px] disabled:opacity-50">🔓 Reabrir</button>}
             {ev.estado !== 'CONVERTIDO' && <button data-testid="evento-cancelar" disabled={trabajando} onClick={() => onAccion(ev, 'CANCELAR_EVENTO')} className="px-2.5 py-1.5 bg-[#f6ede6] text-[#6b3f29] border border-[#ead3bf] rounded-lg font-black text-[11px] disabled:opacity-50">🗑️ Cancelar</button>}
           </div>
           {ev.estado !== 'CONVERTIDO' && (
-            <button data-testid="evento-crear-torneo" disabled={r.confirmados.length < 4} onClick={() => onCrearTorneo(ev)} className="w-full py-2.5 bg-[#2c4a66] text-white hover:bg-[#244058] font-black rounded-xl text-xs disabled:opacity-40">
+            <button data-testid="evento-crear-torneo" disabled={r.confirmados.length < 4} onClick={() => onCrearTorneo(ev)} className="w-full py-2.5 bg-[#0e6b37] text-white hover:bg-[#244058] font-black rounded-xl text-xs disabled:opacity-40">
               🏆 Crear torneo con los {r.confirmados.length} apuntados
             </button>
           )}
@@ -12646,13 +14167,13 @@ function EventosPanel({ eventos, currentUser, esAdmin, resaltarId, trabajando, p
   }, [resaltarId, ordenados.length]);
   return (
     <div className="space-y-3" data-testid="eventos-panel">
-      <div className="bg-white border border-stone-200 rounded-3xl p-4 shadow-xs">
+      <div className="bg-white border border-[#efd9cb] rounded-3xl p-4 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-black text-stone-900">📣 Convocatorias</h2>
             <span className="text-[11px] text-stone-500 font-medium block">{puedeCrear ? 'Sabe quién puede ir antes de crear el torneo.' : 'Dinos si puedes ir con un toque.'}</span>
           </div>
-          {puedeCrear && <button data-testid="evento-nueva" onClick={onNueva} className="px-3 py-2 bg-[#2c4a66] text-white font-black rounded-xl text-[11px] shrink-0">➕ Nueva</button>}
+          {puedeCrear && <button data-testid="evento-nueva" onClick={onNueva} className="px-3 py-2 bg-[#0e6b37] text-white font-black rounded-xl text-[11px] shrink-0">➕ Nueva</button>}
         </div>
       </div>
       {ordenados.length === 0 && (
@@ -12710,6 +14231,8 @@ function AppPrincipal() {
   // NUEVO: buscador de la pantalla de Partidos — por jugador(es), estado y fecha exacta.
   const [searchPlayer, setSearchPlayer] = useState('');
   const [searchStatus, setSearchStatus] = useState('todos');
+  // Club: solo el gestor puede, si lo activa, ver también los partidos de los demás en «Mis partidos» (para resolver incidencias).
+  const [verTodosGestor, setVerTodosGestor] = useState(false);
   const [searchDate, setSearchDate] = useState('');
   const [targetPinUser, setTargetPinUser] = useState(null);
 
@@ -12868,6 +14391,7 @@ function AppPrincipal() {
   // Datos con los que se abre el modal cuando se propone un partido a gente concreta (desde Disponibles).
   const [contactoPre, setContactoPre] = useState(null);
   const [showConvModal, setShowConvModal] = useState(false);
+  const [generoOmitido, setGeneroOmitido] = useState(false);
   const [partidoOferta, setPartidoOferta] = useState(null); // partido desde el que se ofrece plaza
   const [convResaltada, setConvResaltada] = useState(null);
   const [convTrabajando, setConvTrabajando] = useState({});
@@ -12883,6 +14407,9 @@ function AppPrincipal() {
   const [eventoFormato, setEventoFormato] = useState(null);
   // Propuestas de torneo del club (solo edición club; llegan en cada lectura, sin caché).
   const [propuestasTorneo, setPropuestasTorneo] = useState([]);
+  const [gts, setGts] = useState([]);
+  const [gtAbiertoId, setGtAbiertoId] = useState(null);
+  const [showGtNuevo, setShowGtNuevo] = useState(false);
   const [propTrabajando, setPropTrabajando] = useState({});
   const [showNuevaPropuesta, setShowNuevaPropuesta] = useState(false);
   const [propFormato, setPropFormato] = useState(null);
@@ -12898,7 +14425,7 @@ function AppPrincipal() {
     const convocatoriaParam = params.get('convocatoria');
     const eventoParam = params.get('evento');
     if (convocatoriaParam) {
-      // Enlace de un aviso de "nueva propuesta de partido": abre Pachanga resaltando esa propuesta.
+      // Enlace de un aviso de "nueva propuesta de partido": abre «Proponer partido» (o «Partidos abiertos») resaltando esa propuesta.
       setConvResaltada(convocatoriaParam);
       setActiveTab('pachanga');
     }
@@ -13081,6 +14608,8 @@ function AppPrincipal() {
         return;
       }
       if (json.ok) {
+        // Recarga automática: solo una descarga COMPLETA deja la app al día; la ligera (tras una acción) no trae los módulos del club.
+        if (!json.ligero) { revCargadaRef.current = json.rev || ''; ultimaCargaCompletaRef.current = Date.now(); fallosPingRef.current = 0; }
         if (json.jugadores) {
           setPlayers(json.jugadores);
           guardarCacheLocal('padel_cached_players', json.jugadores);
@@ -13162,6 +14691,7 @@ function AppPrincipal() {
           }
           if (nivelesValidos(json.niveles)) setNivelesClub(json.niveles);
           if (Array.isArray(json.propuestasTorneo)) setPropuestasTorneo(json.propuestasTorneo);
+          if (Array.isArray(json.gt)) setGts(json.gt);
         }
         if (json.competiciones && Array.isArray(json.competiciones.competiciones) && Array.isArray(json.competiciones.participantes) && Array.isArray(json.competiciones.partidos)) {
           setDatosComp(prev => fusionarCompeticiones(json.competiciones, prev, H.comp));
@@ -13226,6 +14756,77 @@ function AppPrincipal() {
   // datos del servidor para no quedarse mostrando un cambio que no se guardó.
   const fetchDataRef = useRef(fetchData);
   fetchDataRef.current = fetchData;
+
+  // Recarga automática de datos (ver REFRESCO_* arriba).
+  const revCargadaRef = useRef('');           // número de revisión de la última descarga COMPLETA
+  const ultimaCargaCompletaRef = useRef(0);   // cuándo fue
+  const ultimoPingRef = useRef(0);
+  const fallosPingRef = useRef(0);
+  const sinSoporteRevRef = useRef(false);     // servidor antiguo que no responde al ping: no se insiste
+  const ultimaActividadRef = useRef(Date.now());
+  useEffect(() => {
+    if (!idUsuarioActual || !sesionToken || typeof document === 'undefined') return undefined;
+    let vivo = true, temporizador = null, enCurso = false, temporizadorPush = null;
+    const visible = () => document.visibilityState !== 'hidden';
+    const comprobar = async (motivo) => {
+      if (!vivo || enCurso || !visible() || sinSoporteRevRef.current) return;
+      // Si hay algo guardándose, no se toca la pantalla: se mirará en la próxima ocasión.
+      if (actividadRed.hayCambiosEnCurso()) return;
+      enCurso = true; ultimoPingRef.current = Date.now();
+      try {
+        const res = await fetch(`${apiUrl}${apiUrl.includes('?') ? '&' : '?'}rev=1&nocache=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        const j = await res.json();
+        if (j && (j.jugadores || j.partidos)) { sinSoporteRevRef.current = true; return; } // servidor antiguo: devolvió todo en vez del número
+        if (!j || j.ok !== true || !j.rev) throw new Error('ping sin número');
+        fallosPingRef.current = 0;
+        const cambiado = j.rev !== revCargadaRef.current;
+        const vieja = Date.now() - ultimaCargaCompletaRef.current > REFRESCO_CARGA_VIEJA_MS;
+        if (vivo && (cambiado || (motivo === 'volver' && vieja)) && !actividadRed.hayCambiosEnCurso()) fetchDataRef.current(true);
+      } catch { fallosPingRef.current += 1; }
+      finally { enCurso = false; }
+    };
+    const programar = () => {
+      clearTimeout(temporizador);
+      if (!vivo || !visible()) return;
+      temporizador = setTimeout(async () => { await comprobar('temporizador'); programar(); }, intervaloRefresco(Date.now() - ultimaActividadRef.current, fallosPingRef.current));
+    };
+    const alVolver = () => {
+      if (!visible()) { clearTimeout(temporizador); return; }
+      const desde = Date.now() - Math.max(ultimaCargaCompletaRef.current, ultimoPingRef.current);
+      if (desde > REFRESCO_VOLVER_MIN_MS) comprobar('volver');
+      programar();
+    };
+    // Tocar la pantalla tras un rato sin hacerlo equivale a «volver»: se pregunta ya (si hace más de 1 min) y se recupera el ritmo corto.
+    const alActividad = () => {
+      const ahora = Date.now();
+      const estabaInactivo = ahora - ultimaActividadRef.current > REFRESCO_INACTIVIDAD_MS;
+      ultimaActividadRef.current = ahora;
+      if (!estabaInactivo || !visible()) return;
+      if (ahora - Math.max(ultimaCargaCompletaRef.current, ultimoPingRef.current) > REFRESCO_VOLVER_MIN_MS) comprobar('volver');
+      programar();
+    };
+    // Un aviso (push) con la app abierta: algo ha cambiado, se recarga enseguida (agrupando varios seguidos).
+    const alMensaje = (ev) => {
+      if (!ev || !ev.data || ev.data.tipo !== 'push') return;
+      clearTimeout(temporizadorPush);
+      temporizadorPush = setTimeout(() => { if (vivo && visible() && !actividadRed.hayCambiosEnCurso()) fetchDataRef.current(true); }, 1200);
+    };
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    window.addEventListener('online', alVolver);
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(n => window.addEventListener(n, alActividad, { passive: true }));
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : null;
+    if (sw && sw.addEventListener) sw.addEventListener('message', alMensaje);
+    programar();
+    return () => {
+      vivo = false; clearTimeout(temporizador); clearTimeout(temporizadorPush);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+      window.removeEventListener('online', alVolver);
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(n => window.removeEventListener(n, alActividad));
+      if (sw && sw.removeEventListener) sw.removeEventListener('message', alMensaje);
+    };
+  }, [idUsuarioActual, sesionToken, apiUrl]);
   useEffect(() => {
     // (detail.ligero: pide el refresco ligero, el de después de una acción de partidos; sin detalle, el de siempre)
     const alResincronizar = (ev) => { fetchDataRef.current(true, 0, Boolean(ev && ev.detail && ev.detail.ligero)); };
@@ -13376,6 +14977,7 @@ function AppPrincipal() {
     setEquiposClub(null);
     setRankingsClub(null);
     setPropuestasTorneo([]);
+    setGts([]); setGtAbiertoId(null);
     setNivelesClub(null); nudgeNivelHecho.current = false; setNivelPrimeraVez(false);
     setPermisos(null);
     setAdminPermisos(null);
@@ -13422,7 +15024,8 @@ function AppPrincipal() {
           telefono: userData.telefono,
           grupo: assignedGroup,
           playtomic: userData.playtomic,
-          pin: userData.pin
+          pin: userData.pin,
+          ...(EDICION_CLUB && userData.genero ? { genero: userData.genero } : {})
         }),
         signal: controller.signal
       });
@@ -13440,6 +15043,7 @@ function AppPrincipal() {
           photo: '',
           level: 3.5,
           isLeftHanded: false,
+          ...(EDICION_CLUB ? { genero: userData.genero || '' } : {}),
           pJ: 0, pG: 0, cSi: 0, cNo: 0,
           ptsDeportivo: 0, ptsBarandas: 0, hibrido: 0,
           titulo: 'Fichaje Estrella ⭐',
@@ -13539,11 +15143,12 @@ function AppPrincipal() {
 
   // Club: cualquier acción de equipos. Devuelve { ok } o { ok:false, error }; tras guardar se vuelve a sincronizar.
   const handleAccionEquipo = async (action, payload = {}) => {
-    let json = null;
-    try {
-      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
-      json = await res.json().catch(() => null);
-    } catch (e) { console.warn('Error en equipos:', e); }
+    const json = await conAvisoGenero(async forzar => {
+      try {
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload, ...(forzar ? { forzar: true } : {}) }) });
+        return (await res.json().catch(() => null)) || { ok: false };
+      } catch (e) { console.warn('Error en equipos:', e); return { ok: false }; }
+    });
     if (json && json.ok) { await fetchData(true); return { ok: true, rotacionBorrada: Boolean(json.rotacionBorrada) }; }
     return { ok: false, error: (json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.' };
   };
@@ -13582,11 +15187,12 @@ function AppPrincipal() {
 
   // Club: cualquier acción de rankings. Devuelve { ok } o { ok:false, error }; tras guardar se vuelve a sincronizar.
   const handleAccionRanking = async (action, payload = {}) => {
-    let json = null;
-    try {
-      const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
-      json = await res.json().catch(() => null);
-    } catch (e) { console.warn('Error en rankings:', e); }
+    const json = await conAvisoGenero(async forzar => {
+      try {
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload, ...(forzar ? { forzar: true } : {}) }) });
+        return (await res.json().catch(() => null)) || { ok: false };
+      } catch (e) { console.warn('Error en rankings:', e); return { ok: false }; }
+    });
     if (json && json.ok) { await fetchData(true); return { ok: true, estado: json.estado, revertido: Boolean(json.revertido), id: json.id, anuladas: json.anuladas, resp: json }; }
     return { ok: false, error: (json && json.error) || 'No se ha podido guardar. Inténtalo de nuevo.' };
   };
@@ -13914,8 +15520,32 @@ function AppPrincipal() {
     fetchData(true);
   };
 
+  // Club: la persona indica por primera vez si es hombre o mujer (después solo lo corrige el gestor).
+  const handleGuardarGenero = async (genero) => {
+    const r = await postConvocatoria({ action: 'GUARDAR_GENERO', genero }, 30000);
+    if (r && r.ok) {
+      const g = r.genero || genero;
+      setCurrentUser(prev => (prev ? { ...prev, genero: g } : prev));
+      setPlayers(prev => prev.map(p => (p.id === currentUser.id ? { ...p, genero: g } : p)));
+      fetchData(true);
+      return { ok: true };
+    }
+    return { ok: false, error: (r && r.error) || 'No se ha podido guardar.' };
+  };
+
+  // Club (gestor): corrige el género de otra persona.
+  const handleGestionarGenero = async (idJugador, genero) => {
+    const r = await postConvocatoria({ action: 'GESTIONAR_GENERO', idJugador, genero }, 30000);
+    if (r && r.ok) {
+      setPlayers(prev => prev.map(p => (p.id === idJugador ? { ...p, genero: r.genero || genero } : p)));
+      fetchData(true);
+      return { ok: true };
+    }
+    return { ok: false, error: (r && r.error) || 'No se ha podido guardar.' };
+  };
+
   const handleCrearConvocatoria = async (data) => {
-    const res = await postConvocatoria({ action: 'CREAR_CONVOCATORIA', idJugador: currentUser.id, grupo: myGroup, ...data });
+    const res = await conAvisoGenero(forzar => postConvocatoria({ action: 'CREAR_CONVOCATORIA', idJugador: currentUser.id, grupo: myGroup, ...data, ...(forzar ? { forzar: true } : {}) }));
     if (res.ok && res.duplicado) return { ok: false, error: 'Ya tienes una propuesta igual para ese día y esa hora.' };
     if (res.ok) {
       setShowConvModal(false);
@@ -13970,7 +15600,7 @@ function AppPrincipal() {
       const respuestas = (x.respuestas || []).map(r => r.idJugador === idElegido ? { ...r, asignado: asignar } : r);
       return { ...x, respuestas, estado: respuestas.filter(r => r.asignado).length >= x.plazas ? 'COMPLETA' : 'ABIERTA' };
     }));
-    const res = await postConvocatoria({ action: 'ASIGNAR_CONVOCATORIA', idConvocatoria: c.id, idJugador: currentUser.id, idElegido, asignar }, 30000);
+    const res = await conAvisoGenero(forzar => postConvocatoria({ action: 'ASIGNAR_CONVOCATORIA', idConvocatoria: c.id, idJugador: currentUser.id, idElegido, asignar, ...(forzar ? { forzar: true } : {}) }, 30000));
     marcarConvTrabajando(c.id, false);
     if (!res.ok) {
       setConvocatorias(antes);
@@ -14016,7 +15646,7 @@ function AppPrincipal() {
       }
       const enlazar = await postConvocatoria({ action: 'CONVERTIR_CONVOCATORIA', idConvocatoria: c.id, idJugador: currentUser.id, idPartido }, 30000);
       if (!enlazar.ok) {
-        alert('El partido se ha creado, pero no he podido marcar la propuesta como convertida: ' + (enlazar.error || 'inténtalo de nuevo desde Pachanga.'));
+        alert('El partido se ha creado, pero no he podido marcar la propuesta como convertida: ' + (enlazar.error || 'inténtalo de nuevo desde Proponer partido.'));
       }
       if (crear.duplicado) alert('Ese partido ya estaba en la app, así que te llevo a él en vez de crear otro.');
       await fetchData(true);
@@ -14080,7 +15710,7 @@ function AppPrincipal() {
         return;
       }
       const cerrar = await postConvocatoria({ action: 'CONVERTIR_CONVOCATORIA', idConvocatoria: c.id, idJugador: currentUser.id, idPartido: partido.id }, 30000);
-      if (!cerrar.ok) alert('Se ha añadido al partido, pero no he podido cerrar la propuesta: ' + (cerrar.error || 'ciérrala desde Pachanga.'));
+      if (!cerrar.ok) alert('Se ha añadido al partido, pero no he podido cerrar la propuesta: ' + (cerrar.error || 'ciérrala desde Proponer partido.'));
       await fetchData(true);
       setActiveTab('partidos');
       setSelectedMatchId(partido.id);
@@ -14561,6 +16191,37 @@ function AppPrincipal() {
     if (res.ok) await refrescarTrasEvento();
     return res;
   };
+  // ---- Torneos por categorías (club) ----
+  const handleGtAccion = async (accion, datos) => {
+    const res = await conAvisoGenero(forzar => postConvocatoria({ action: accion, ...datos, ...(forzar ? { forzar: true } : {}) }, 45000));
+    if (res.ok) await refrescarTrasEvento();
+    return res;
+  };
+  const handleCrearGt = async (datos) => {
+    const res = await handleGtAccion('CREAR_GT', datos);
+    if (res.ok && res.id) setGtAbiertoId(res.id);
+    return res;
+  };
+  // Publicar: se guarda un torneo normal por división (con id fijo: repetir no duplica) y luego se publica el torneo grande.
+  const handlePublicarGt = async (gt, plan) => {
+    if (!plan || !plan.divisiones.length) return { ok: false, error: 'No hay nada que publicar.' };
+    const torneosIds = {};
+    for (const d of plan.divisiones) {
+      const resp = await syncTorneoToCloud({ action: 'GUARDAR_TORNEO', torneo: d.torneo });
+      let ok = false, err = '';
+      try { const j = await resp.clone().json(); ok = j.ok !== false; err = j.error || ''; } catch { ok = false; }
+      if (!ok) return { ok: false, error: err || `No se ha podido guardar el cuadro de ${d.nombre}. Vuelve a intentarlo (no se duplicará nada).` };
+      torneosIds[d.key] = d.torneo.id;
+    }
+    const res = await postConvocatoria({ action: 'PUBLICAR_GT', idGt: gt.id, torneosIds }, 45000);
+    await refrescarTrasEvento();
+    return res;
+  };
+  const handleAbrirTorneoGt = (idT) => {
+    setGtAbiertoId(null);
+    setActiveTab('torneos');
+    setTimeout(() => { const el = document.getElementById(`torneo-${idT}`); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+  };
   const abrirAsistenteDePropuesta = (p, modo) => {
     setTournamentPrefill({ ...tpPrefillTorneo(p), mode: modo });
     setTournamentWizardKey(k => k + 1);
@@ -14589,11 +16250,27 @@ function AppPrincipal() {
     // GUARDAR_TORNEO para el mismo id mientras esta primera creación todavía estaba
     // en curso: las dos peticiones podían no verse la una a la otra en el Sheet y
     // acababan creando dos filas con el mismo id (torneo duplicado).
-    const respGuardado = await syncTorneoToCloud({ action: 'GUARDAR_TORNEO', torneo: newT });
+    const leerRespuesta = async (resp) => { try { return resp ? await resp.clone().json() : null; } catch { return null; } };
+    // Club: el servidor vuelve a comprobar la categoría de género. Si no encaja y quien crea es gestor, se le pregunta y se repite con forzar:true.
+    const intentoGuardar = (forzar) => syncTorneoToCloud({ action: 'GUARDAR_TORNEO', torneo: newT, ...(forzar ? { forzar: true } : {}) });
+    let respGuardado = await intentoGuardar(false);
+    let jsonGuardado = await leerRespuesta(respGuardado);
+    if (EDICION_CLUB && jsonGuardado && jsonGuardado.ok === false && jsonGuardado.codigo === 'GENERO_FORZABLE') {
+      const seguir = window.confirm(`${jsonGuardado.error || 'Hay jugadores que no encajan con la categoría.'}\n\nComo gestor puedes saltártelo. ¿Crear el torneo igualmente?`);
+      if (seguir) { respGuardado = await intentoGuardar(true); jsonGuardado = await leerRespuesta(respGuardado); }
+    }
+    if (EDICION_CLUB && jsonGuardado && jsonGuardado.ok === false && (jsonGuardado.codigo === 'GENERO_FORZABLE' || /categor[ií]a/i.test(String(jsonGuardado.error || '')))) {
+      // No se ha creado: se quita de la lista local para no mostrar un torneo que no existe.
+      const sin = activeTournaments.filter(t => t.id !== newT.id);
+      setActiveTournaments(sin);
+      try { localStorage.setItem('padel_ctc_tournaments', JSON.stringify(sin)); } catch { /* sin almacenamiento */ }
+      window.alert(`No se ha creado el torneo. ${jsonGuardado.error || ''}`.trim());
+      fetchData(true);
+      return;
+    }
     // Si el torneo sale de una convocatoria, esta pasa a «torneo creado» (solo si el torneo se guardó de verdad).
     if (eventoOrigenId) {
-      let guardado = false;
-      try { guardado = Boolean(respGuardado) && (await respGuardado.clone().json()).ok !== false; } catch { guardado = false; }
+      let guardado = Boolean(jsonGuardado) && jsonGuardado.ok !== false;
       if (guardado) await postConvocatoria(EDICION_CLUB ? { action: 'CONVERTIR_PROPUESTA_TORNEO', idProp: eventoOrigenId, idTorneo: newT.id } : { action: 'CONVERTIR_EVENTO', idEvento: eventoOrigenId, idTorneo: newT.id }, 30000);
       setTournamentPrefill(null);
     }
@@ -14954,18 +16631,27 @@ function AppPrincipal() {
   const tramosPartidosPend = histInfo && histInfo.partidos && Array.isArray(histInfo.partidos.tramos)
     ? histInfo.partidos.tramos.filter(x => !historialHecho('partidos', x.t)) : [];
   useEffect(() => {
+    if (EDICION_CLUB) return; // «Mis partidos» no carga histórico: está en el perfil
     if (!searchDate || !histInfo || !histInfo.ventanaDesde || searchDate >= histInfo.ventanaDesde) return;
     const tr = tramoDeFecha(searchDate);
     if (tr && tramosPartidosPend.some(x => x.t === tr)) cargarHistorial('partidos', tr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchDate, histInfo, histTick]);
 
+  // Club: «Mis partidos» = solo los partidos donde juegas tú, de las últimas semanas en adelante (nada de histórico: eso está en tu perfil).
+  const desdeMisPartidos = useMemo(() => {
+    if (!EDICION_CLUB) return '';
+    if (histInfo && histInfo.ventanaDesde) return String(histInfo.ventanaDesde).slice(0, 10);
+    const d = new Date(); d.setDate(d.getDate() - 21);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [histInfo]);
   const filteredMatches = useMemo(() => {
     // "marcos juan" → hace falta que cada palabra aparezca en el nombre de algún jugador del
     // partido (sin tildes ni mayúsculas), p.ej. para encontrar los partidos de dos personas.
     const tokens = normalizeName(searchPlayer).split(/[\s,]+/).filter(Boolean);
     return matches.filter(m => {
       if ((m.grupo || 'chicos').toLowerCase() !== myGroup) return false;
+      if (EDICION_CLUB) return (esPartidoMio(m, currentUser) || (isAdmin && verTodosGestor)) && dentroDeMisPartidos(m, desdeMisPartidos) && pasaFiltroMisPartidos(m, filterTime, hayBusquedaPartidos, searchPlayer, searchStatus, searchDate);
 
       if (hayBusquedaPartidos) {
         if (tokens.length > 0) {
@@ -14991,7 +16677,7 @@ function AppPrincipal() {
       }
       return true;
     });
-  }, [matches, myGroup, filterTime, searchPlayer, searchStatus, searchDate, hayBusquedaPartidos]);
+  }, [matches, myGroup, filterTime, searchPlayer, searchStatus, searchDate, hayBusquedaPartidos, currentUser, desdeMisPartidos, isAdmin, verTodosGestor]);
 
   const groupPlayers = useMemo(() => {
     return players.filter(p => (p.group || 'chicos').toLowerCase() === myGroup);
@@ -15054,7 +16740,7 @@ function AppPrincipal() {
   }, [activeTournaments, currentUser]);
 
   // Club: Torneos solo se ve si tienes la función de crearlos o participas/organizas alguno. Si no, al inicio.
-  const accesoTorneosClub = !EDICION_CLUB || tieneFuncion('CREAR_TORNEOS') || visibleTournaments.length > 0 || propuestasTorneo.length > 0 || Boolean(histInfo && histInfo.torneos && histInfo.torneos.mios && histInfo.torneos.mios.n > 0);
+  const accesoTorneosClub = !EDICION_CLUB || tieneFuncion('CREAR_TORNEOS') || visibleTournaments.length > 0 || propuestasTorneo.length > 0 || gts.length > 0 || Boolean(histInfo && histInfo.torneos && histInfo.torneos.mios && histInfo.torneos.mios.n > 0);
   useEffect(() => {
     if (EDICION_CLUB && activeTab === 'torneos' && currentUser && !accesoTorneosClub) setActiveTab('inicio');
   }, [activeTab, accesoTorneosClub, currentUser]);
@@ -15208,7 +16894,7 @@ function AppPrincipal() {
     (convocatorias || []).forEach(c => {
       const fechaC = fechaDeConvocatoria(c);
       if (!fechaC || fechaC.getTime() < ahoraConv || !convocatoriaVisiblePara(c, currentUser)) return;
-      const abrir = () => { setConvResaltada(c.id); setActiveTab('pachanga'); };
+      const abrir = () => { setConvResaltada(c.id); setActiveTab(pestanaConvocatoria(c, currentUser)); };
       if (c.creadorId === currentUser.id) {
         const sinDecidir = (c.respuestas || []).filter(r => r.respuesta === 'SI' && !r.asignado).length;
         if (c.estado === 'COMPLETA') {
@@ -15363,6 +17049,7 @@ function AppPrincipal() {
     return alerts;
   }, [matches, activeTournaments, currentUser, convocatorias, partidosSinValorar, datosComp, eventos, isAdmin, equiposClub, rankingsClub, nivelesClub, propuestasTorneo, players]);
 
+  const cuentasModulo = useMemo(() => alertasPorModulo(pendingAlerts), [pendingAlerts]);
   // Propuestas de partido vivas que veo yo (para el contador del Inicio).
   const convocatoriasAbiertas = useMemo(() => {
     if (!currentUser) return 0;
@@ -15372,6 +17059,27 @@ function AppPrincipal() {
       return f && f.getTime() >= ahora && c.estado !== 'CANCELADA' && c.estado !== 'CONVERTIDA' && convocatoriaVisiblePara(c, currentUser);
     }).length;
   }, [convocatorias, currentUser]);
+  // Las abiertas de los demás (para «Partidos abiertos») y las tuyas (para «Proponer partido»).
+  const { abiertasOtras, propiasAbiertas } = useMemo(() => {
+    if (!currentUser) return { abiertasOtras: 0, propiasAbiertas: 0 };
+    const ahora = Date.now();
+    let otras = 0, propias = 0;
+    (convocatorias || []).forEach(c => {
+      const f = fechaDeConvocatoria(c);
+      if (!f || f.getTime() < ahora || c.estado === 'CANCELADA' || c.estado === 'CONVERTIDA' || !convocatoriaVisiblePara(c, currentUser)) return;
+      if (c.creadorId === currentUser.id) propias++; else otras++;
+    });
+    return { abiertasOtras: otras, propiasAbiertas: propias };
+  }, [convocatorias, currentUser]);
+  // Un enlace o un aviso a una propuesta abre «Proponer partido» o «Partidos abiertos» según de quién sea.
+  useEffect(() => {
+    if (!convResaltada || !currentUser) return;
+    if (activeTab !== 'pachanga' && activeTab !== 'abiertos') return;
+    const c = (convocatorias || []).find(x => x.id === convResaltada);
+    if (!c) return;
+    const destino = pestanaConvocatoria(c, currentUser);
+    if (destino !== activeTab) setActiveTab(destino);
+  }, [convResaltada, convocatorias, activeTab, currentUser]);
 
   const groupMatches = useMemo(() => {
     return matches.filter(m => {
@@ -15752,7 +17460,7 @@ function AppPrincipal() {
             <button
               onClick={() => fetchData(false)}
               disabled={syncing}
-              className="w-full py-2.5 bg-[#2c4a66] hover:bg-[#9fb4c7] text-white rounded-xl text-xs font-bold shadow-lg transition"
+              className="w-full py-2.5 bg-[#0e6b37] hover:bg-[#8cc3a0] text-white rounded-xl text-xs font-bold shadow-lg transition"
             >
               {syncing ? 'Comprobando...' : 'Comprobar de nuevo'}
             </button>
@@ -15768,19 +17476,33 @@ function AppPrincipal() {
     );
   }
 
+  // Club: quien aún no ha indicado si es hombre o mujer lo hace antes de seguir (el gestor puede dejarlo para luego).
+  // Solo se bloquea cuando el servidor ha dicho expresamente «sin indicar» (cadena vacía), nunca con datos antiguos sin ese campo.
+  if (EDICION_CLUB && currentUser && currentUser.group !== 'torneo' && currentUser.genero === '' && !(isAdmin && generoOmitido)) {
+    return (
+      <PantallaGenero
+        nombre={currentUser.name}
+        onGuardar={handleGuardarGenero}
+        onSalir={handleLogout}
+        puedeOmitir={Boolean(isAdmin)}
+        onOmitir={() => setGeneroOmitido(true)}
+      />
+    );
+  }
+
   return (
     <div className="relative isolate min-h-screen text-stone-900 pb-16">
       <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none" style={ESTILO_FONDO_PISTA_PADEL} />
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-sm">
+      <header className="bg-white border-b border-[#efd9cb] sticky top-0 z-30 shadow-sm">
         <div className="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div
             onClick={() => setInspectedUser(currentUser)}
             className="flex items-center gap-2.5 cursor-pointer group min-w-0"
             title="Ver mis estadísticas y editar perfil"
           >
-            <UserAvatar name={currentUser.name} photo={currentUser.photo} size="md" className="ring-2 ring-stone-100 group-hover:ring-[#9fb4c7] transition" />
+            <UserAvatar name={currentUser.name} photo={currentUser.photo} size="md" className="ring-2 ring-stone-100 group-hover:ring-[#8cc3a0] transition" />
             <div className="min-w-0">
-              <h1 className="text-[15px] font-black leading-tight truncate group-hover:text-[#2c4a66] transition">
+              <h1 className="text-[15px] font-black leading-tight truncate group-hover:text-[#0e6b37] transition">
                 {currentUser.name}
               </h1>
               <p className="text-[11px] text-stone-500 font-bold uppercase tracking-wider truncate">
@@ -15789,7 +17511,7 @@ function AppPrincipal() {
                     role="button" tabIndex={0} data-testid="cabecera-nivel" title="Ver o cambiar mi nivel"
                     onClick={ev => { ev.stopPropagation(); setNivelTab('mi'); setNivelPrimeraVez(false); setActiveTab('nivel'); }}
                     onKeyDown={ev => { if (ev.key === 'Enter') { ev.stopPropagation(); setNivelTab('mi'); setNivelPrimeraVez(false); setActiveTab('nivel'); } }}
-                    className="underline decoration-dotted underline-offset-2 hover:text-[#2c4a66]"
+                    className="underline decoration-dotted underline-offset-2 hover:text-[#0e6b37]"
                   >
                     {nivelesClub && nivelesClub.yo === null ? 'Indica tu nivel' : `Nivel ${Number(nivelesClub && nivelesClub.yo ? nivelesClub.yo.declarado : (currentUser.level || 3.5)).toFixed(1)}`}
                   </span>
@@ -15805,7 +17527,7 @@ function AppPrincipal() {
               {isThursdayMember && (
                 <button
                   onClick={() => setActiveTab('inicio')}
-                  className={`w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'inicio' ? 'bg-[#2c4a66] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
+                  className={`w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'inicio' ? 'bg-[#0e6b37] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
                   title="Inicio"
                 >
                   🏠
@@ -15813,7 +17535,7 @@ function AppPrincipal() {
               )}
               <button
                 onClick={() => setActiveTab('avisos')}
-                className={`relative w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'avisos' ? 'bg-[#d9b97c] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
+                className={`relative w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'avisos' ? 'bg-[#e0a070] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
                 title="Tus pendientes"
               >
                 🔔
@@ -15843,7 +17565,7 @@ function AppPrincipal() {
               {isAdmin && (
                 <button
                   onClick={() => setActiveTab('admin')}
-                  className={`relative w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'admin' ? 'bg-[#2c4a66] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
+                  className={`relative w-9 h-9 flex items-center justify-center text-base rounded-lg transition ${activeTab === 'admin' ? 'bg-[#0e6b37] text-white shadow-xs' : 'text-stone-600 hover:bg-white hover:shadow-xs'}`}
                   title="Administración"
                 >
                   🛡️
@@ -15888,6 +17610,7 @@ function AppPrincipal() {
             onGuardarFuncion={handleGuardarFuncion}
             onGuardarRol={handleGuardarRolAdminClub}
             onCargarMetricas={handleCargarMetricasClub}
+            onGestionarGenero={handleGestionarGenero}
           />
         ) : activeTab === 'avisos' ? (
           <AlertsScreen
@@ -15905,8 +17628,9 @@ function AppPrincipal() {
             misFiltros={misFiltros}
             onFiltrosSaved={setMisFiltros}
           />
-        ) : activeTab === 'pachanga' && isThursdayMember ? (
+        ) : (activeTab === 'pachanga' || activeTab === 'abiertos') && isThursdayMember ? (
           <PachangaScreen
+            modo={activeTab === 'abiertos' ? 'abiertos' : 'proponer'}
             currentUser={currentUser}
             players={players}
             matches={matches}
@@ -15955,6 +17679,8 @@ function AppPrincipal() {
             esGestor={isAdmin}
             onBack={() => setActiveTab('inicio')}
             onAccion={handleAccionRanking}
+            onVerClasificacion={() => setActiveTab('liga')}
+            pendientesClasificacion={partidosPorConfirmarComp(datosComp, currentUser.id).length + (isAdmin ? disputasPendientesComp(datosComp).length : 0)}
           />
         ) : activeTab === 'inicio' && isThursdayMember && EDICION_CLUB ? (
           <InicioClub
@@ -15963,14 +17689,17 @@ function AppPrincipal() {
             datosComp={datosComp}
             pendingAlerts={pendingAlerts}
             convocatoriasAbiertas={convocatoriasAbiertas}
+            abiertasOtras={abiertasOtras}
+            propiasAbiertas={propiasAbiertas}
             equiposInfo={detalleEquiposInicio(equiposClub, currentUser.id, isAdmin)}
             rankingsInfo={detalleRankingsInicio(rankingsClub, currentUser.id, isAdmin)}
             torneosDisponible={accesoTorneosClub}
             misTorneos={visibleTournaments.length}
             puedeCrearTorneos={tieneFuncion('CREAR_TORNEOS')}
-            torneosInfo={tpInfoInicio(propuestasTorneo, currentUser.id)}
+            torneosInfo={(() => { const a = tpInfoInicio(propuestasTorneo, currentUser.id), b = gtInfoInicio(gts, currentUser.id); return a && a.aviso ? a : (b || a); })()}
             esGestor={isAdmin}
             miResumen={miResumen}
+            cuentasModulo={cuentasModulo}
             onNavigate={(tab) => setActiveTab(tab)}
             onOpenMatch={(id) => { setActiveTab('partidos'); setSelectedMatchId(id); }}
             onProponer={abrirNuevaConvocatoria}
@@ -15990,6 +17719,9 @@ function AppPrincipal() {
             onProponer={abrirNuevaConvocatoria}
             datosComp={datosComp}
             miResumen={miResumen}
+            cuentasModulo={cuentasModulo}
+            abiertasOtras={abiertasOtras}
+            propiasAbiertas={propiasAbiertas}
           />
         ) : selectedMatchId && currentMatch && isThursdayMember ? (
           /* DETALLE DEL PARTIDO REGULAR */
@@ -16010,14 +17742,14 @@ function AppPrincipal() {
                 return (
                   <div
                     onClick={() => setShowScoreModal(true)}
-                    className="bg-gradient-to-r from-[#4a3350] via-[#2c4a66] to-[#4a3350] text-white rounded-3xl p-4 shadow-lg border-2 border-[#d9b97c] cursor-pointer animate-pulse hover:animate-none transition transform active:scale-98 flex items-center justify-between"
+                    className="bg-gradient-to-r from-[#4a3350] via-[#0e6b37] to-[#4a3350] text-white rounded-3xl p-4 shadow-lg border-2 border-[#e0a070] cursor-pointer animate-pulse hover:animate-none transition transform active:scale-98 flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-[#d9b97c] text-stone-950 font-black text-2xl flex items-center justify-center shrink-0 shadow-md">
+                      <div className="w-12 h-12 rounded-2xl bg-[#e0a070] text-stone-950 font-black text-2xl flex items-center justify-center shrink-0 shadow-md">
                         🏆
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-[#d9b97c] text-stone-950 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-[#e0a070] text-stone-950 px-2 py-0.5 rounded-full">
                           Partido Listo para Anotar
                         </span>
                         <h3 className="text-base font-black mt-0.5">¡Registra el Resultado Oficial!</h3>
@@ -16033,14 +17765,14 @@ function AppPrincipal() {
               return null;
             })()}
 
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200">
+            <div className="bg-white rounded-3xl p-5 shadow-sm border border-[#efd9cb]">
               <div className="flex justify-between items-center mb-2">
                 {(() => {
                   const dynamicStatus = computeMatchStatus(currentMatch);
                   const badgeColors = {
-                    'PROGRAMADO': 'bg-[#eef2f6] text-[#2c4a66] border-[#c3d3e0]',
-                    'EN JUEGO': 'bg-[#faf3e7] text-[#6b4d1c] border-[#d9b97c] animate-pulse font-black',
-                    'SIN RESULTADO': 'bg-[#faf3e7] text-[#6b4d1c] border-[#d9b97c] font-black',
+                    'PROGRAMADO': 'bg-[#f1f7f3] text-[#0e6b37] border-[#cfe3d6]',
+                    'EN JUEGO': 'bg-[#fdf0e6] text-[#7a3412] border-[#e0a070] animate-pulse font-black',
+                    'SIN RESULTADO': 'bg-[#fdf0e6] text-[#7a3412] border-[#e0a070] font-black',
                     'FINALIZADO': 'bg-[#f2eef2] text-[#4a3350] border-[#ddc9de]',
                     'CANCELADO': 'bg-[#f6ede6] text-[#6b3f29] border-[#ead3bf]'
                   };
@@ -16049,15 +17781,15 @@ function AppPrincipal() {
 
                   return (
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      {!EDICION_CLUB && <span className="text-[10px] font-black uppercase tracking-wider bg-stone-100 text-stone-600 px-2.5 py-1 rounded-full border border-stone-200">
+                      {!EDICION_CLUB && <span className="text-[10px] font-black uppercase tracking-wider bg-stone-100 text-stone-600 px-2.5 py-1 rounded-full border border-[#efd9cb]">
                         {currentMatch.grupo}
                       </span>}
                       <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeColors[dynamicStatus] || badgeColors['PROGRAMADO']}`}>
                         {dynamicStatus === 'EN JUEGO' ? '🎾 EN JUEGO' : dynamicStatus}
                       </span>
-                      {EDICION_CLUB && <span data-testid="am-insignia" className="text-[10px] font-extrabold uppercase tracking-wide bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-2 py-0.5 rounded-full">Amistoso</span>}
+                      {EDICION_CLUB && <span data-testid="am-insignia" className="text-[10px] font-extrabold uppercase tracking-wide bg-[#fdf0e6] text-[#7a3412] border border-[#e0a070] px-2 py-0.5 rounded-full">Amistoso</span>}
                       {!isOfficial && (
-                        <span className="text-[10px] font-extrabold uppercase tracking-wide bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wide bg-[#fdf0e6] text-[#7a3412] border border-[#e0a070] px-2 py-0.5 rounded-full">
                           Amistoso (No computable)
                         </span>
                       )}
@@ -16121,8 +17853,8 @@ function AppPrincipal() {
                     if (cf.estado === 'CONFIRMADO') return <span data-testid="am-confirmado" className="text-[11px] font-bold text-[#2f5d50] block pt-1">✅ Resultado confirmado</span>;
                     if (!cf.pendiente) return null;
                     return (
-                      <div data-testid="am-pendiente" className="bg-[#faf3e7] border border-[#d9b97c] rounded-xl p-2.5 text-left space-y-1.5 mt-1">
-                        <span className="text-[11px] font-black text-[#6b4d1c] block">⏳ Pendiente de confirmar</span>
+                      <div data-testid="am-pendiente" className="bg-[#fdf0e6] border border-[#e0a070] rounded-xl p-2.5 text-left space-y-1.5 mt-1">
+                        <span className="text-[11px] font-black text-[#7a3412] block">⏳ Pendiente de confirmar</span>
                         <span className="text-[11px] text-stone-600 block">{quien} ha anotado este resultado. Ya cuenta, pero un rival puede confirmarlo o decir que no es correcto.</span>
                         {cf.puedeConfirmar && amRechazando !== currentMatch.id && (
                           <div className="flex flex-wrap gap-1.5">
@@ -16147,10 +17879,21 @@ function AppPrincipal() {
                 </div>
               )}
 
+              {computeMatchStatus(currentMatch) === 'PROGRAMADO' && icsDePartido(currentMatch) && (
+                <button
+                  type="button"
+                  data-testid="partido-calendario"
+                  onClick={() => descargarICS(`partido-${currentMatch.id}`, icsDePartido(currentMatch))}
+                  className="w-full mt-3 py-2 px-2 bg-white text-[#0e6b37] text-[11px] font-bold rounded-xl border border-[#cfe3d6] hover:bg-[#f1f7f3] transition"
+                >
+                  📅 Añadir al calendario
+                </button>
+              )}
+
               <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-stone-100">
                 <button
                   onClick={() => { setModalError(''); setShowReloadPlaytomicModal(true); }}
-                  className="py-2 px-2 bg-[#eef2f6] hover:bg-[#eef2f6] text-[#2c4a66] text-[11px] font-bold rounded-xl border border-[#c3d3e0] transition flex items-center justify-center gap-1"
+                  className="py-2 px-2 bg-[#f1f7f3] hover:bg-[#f1f7f3] text-[#0e6b37] text-[11px] font-bold rounded-xl border border-[#cfe3d6] transition flex items-center justify-center gap-1"
                 >
                   🔄 Recargar Playtomic
                 </button>
@@ -16161,7 +17904,7 @@ function AppPrincipal() {
                     setModalError('');
                     setShowEditPlayersModal(true);
                   }}
-                  className="py-2 px-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold rounded-xl border border-stone-200 transition flex items-center justify-center gap-1"
+                  className="py-2 px-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold rounded-xl border border-[#efd9cb] transition flex items-center justify-center gap-1"
                 >
                   ✏️ Cambiar Suplentes
                 </button>
@@ -16175,15 +17918,15 @@ function AppPrincipal() {
                 const abierta = (convocatorias || []).find(c => c.partidoId === currentMatch.id && (c.estado === 'ABIERTA' || c.estado === 'COMPLETA'));
                 return abierta ? (
                   <button
-                    onClick={() => { setConvResaltada(abierta.id); setActiveTab('pachanga'); }}
-                    className="w-full mt-2 py-2 px-2 bg-[#faf3e7] text-[#6b4d1c] text-[11px] font-bold rounded-xl border border-[#efd9a9] transition"
+                    onClick={() => { setConvResaltada(abierta.id); setActiveTab(pestanaConvocatoria(abierta, currentUser)); }}
+                    className="w-full mt-2 py-2 px-2 bg-[#fdf0e6] text-[#7a3412] text-[11px] font-bold rounded-xl border border-[#f0c9a8] transition"
                   >
                     🙌 Ya hay una propuesta abierta para este partido · Ver
                   </button>
                 ) : (
                   <button
                     onClick={() => abrirOfertaPlaza(currentMatch)}
-                    className="w-full mt-2 py-2 px-2 bg-[#faf3e7] hover:bg-[#f5ead2] text-[#6b4d1c] text-[11px] font-bold rounded-xl border border-[#efd9a9] transition"
+                    className="w-full mt-2 py-2 px-2 bg-[#fdf0e6] hover:bg-[#f5ead2] text-[#7a3412] text-[11px] font-bold rounded-xl border border-[#f0c9a8] transition"
                   >
                     🆘 Ha fallado alguien · ofrecer su plaza
                   </button>
@@ -16215,8 +17958,8 @@ function AppPrincipal() {
                         isWinningTeam
                           ? 'bg-[#eef4f0]/70 border-[#a9c4ad] ring-1 ring-[#a9c4ad] shadow-xs'
                           : isP1
-                          ? 'bg-[#eef2f6]/40 border-[#c3d3e0]'
-                          : 'bg-[#faf3e7]/40 border-[#efd9a9]'
+                          ? 'bg-[#f1f7f3]/40 border-[#cfe3d6]'
+                          : 'bg-[#fdf0e6]/40 border-[#f0c9a8]'
                       }`}
                     >
                       <div className="flex justify-between items-center mb-2.5">
@@ -16225,8 +17968,8 @@ function AppPrincipal() {
                             isWinningTeam
                               ? 'bg-[#2f5d50] text-white shadow-2xs'
                               : isP1
-                              ? 'bg-[#2c4a66] text-white'
-                              : 'bg-[#6b4d1c] text-white'
+                              ? 'bg-[#0e6b37] text-white'
+                              : 'bg-[#7a3412] text-white'
                           }`}>
                             Pareja {teamNum}
                           </span>
@@ -16251,7 +17994,7 @@ function AppPrincipal() {
                             <div
                               key={p.id || p.name}
                               className={`rounded-2xl p-2.5 flex items-center justify-between border shadow-xs ${
-                                isWinningTeam ? 'bg-white border-[#c7ddc9]' : 'bg-white border-stone-200'
+                                isWinningTeam ? 'bg-white border-[#c7ddc9]' : 'bg-white border-[#efd9cb]'
                               }`}
                             >
                               <div className="flex items-center gap-2.5">
@@ -16276,13 +18019,13 @@ function AppPrincipal() {
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs font-bold block ${isMe ? 'text-[#2c4a66] font-black' : 'text-stone-800'}`}>
+                                    <span className={`text-xs font-bold block ${isMe ? 'text-[#0e6b37] font-black' : 'text-stone-800'}`}>
                                       {p.name} {isMe && '(Tú)'}
                                     </span>
                                     {isUnlinked && (
                                       <button
                                         onClick={() => setLinkingSlot({ matchId: currentMatch.id, name: p.name })}
-                                        className="text-[9px] bg-[#faf3e7] hover:bg-[#faf3e7] text-[#6b4d1c] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-0.5"
+                                        className="text-[9px] bg-[#fdf0e6] hover:bg-[#fdf0e6] text-[#7a3412] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-0.5"
                                         title="Este jugador no tiene perfil oficial enlazado. Clic para asociarlo."
                                       >
                                         ⚠️ Vincular
@@ -16364,7 +18107,7 @@ function AppPrincipal() {
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'SI'
                             ? 'bg-[#2f5d50] text-white border-[#2f5d50] shadow-md'
-                            : 'bg-white text-stone-700 border-stone-200 hover:bg-[#eef4f0]'
+                            : 'bg-white text-stone-700 border-[#efd9cb] hover:bg-[#eef4f0]'
                         } ${isProcessing ? 'opacity-60 cursor-wait' : ''}`}
                       >
                         ✓ ME QUEDO A CENAR 🍻
@@ -16375,7 +18118,7 @@ function AppPrincipal() {
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'UNA'
                             ? 'bg-[#4a3350] text-white border-[#4a3350] shadow-md'
-                            : 'bg-white text-stone-700 border-stone-200 hover:bg-[#f2eef2]'
+                            : 'bg-white text-stone-700 border-[#efd9cb] hover:bg-[#f2eef2]'
                         } ${isProcessing ? 'opacity-60 cursor-wait' : ''}`}
                       >
                         ME TOMO UNA 🍺
@@ -16386,7 +18129,7 @@ function AppPrincipal() {
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'NO'
                             ? 'bg-[#6b3f29] text-white border-[#6b3f29] shadow-md'
-                            : 'bg-white text-stone-700 border-stone-200 hover:bg-[#f6ede6]'
+                            : 'bg-white text-stone-700 border-[#efd9cb] hover:bg-[#f6ede6]'
                         } ${isProcessing ? 'opacity-60 cursor-wait' : ''}`}
                       >
                         ME RAJO 🏃‍♂️
@@ -16400,7 +18143,7 @@ function AppPrincipal() {
         ) : (
           /* PESTAÑAS PRINCIPALES */
           <div className="space-y-4">
-            {isThursdayMember ? (
+            {isThursdayMember && EDICION_CLUB ? null : isThursdayMember ? (
               // Pestañas principales: mismo patrón de seleccionado/no-seleccionado para las 5
               // (antes "Torneos" se salía de la norma — se veía en morado incluso sin estar
               // activa — y la sombra del activo no era la misma que en el resto de la app:
@@ -16410,13 +18153,13 @@ function AppPrincipal() {
               <div className="flex bg-stone-100 p-1 rounded-2xl text-[11px] font-black gap-0.5">
                 {(EDICION_CLUB ? [
                   { key: 'partidos', label: 'Partidos', icon: '🎾', active: 'bg-white shadow-xs text-stone-900' },
-                  { key: 'liga', label: 'Clasificación', icon: '🏆', active: 'bg-white shadow-xs text-[#2c4a66]', badge: partidosPorConfirmarComp(datosComp, currentUser.id).length + (isAdmin ? disputasPendientesComp(datosComp).length : 0) }
+                  { key: 'liga', label: 'Clasificación', icon: '🏆', active: 'bg-white shadow-xs text-[#0e6b37]', badge: partidosPorConfirmarComp(datosComp, currentUser.id).length + (isAdmin ? disputasPendientesComp(datosComp).length : 0) }
                 ] : [
                   { key: 'partidos', label: 'Partidos', icon: '🎾', active: 'bg-white shadow-xs text-stone-900' },
                   { key: 'cenas', label: 'Cena', icon: '🍻', active: 'bg-white shadow-xs text-[#2f5d50]' },
                   { key: 'rankings', label: 'Rankings', icon: '🏆', active: 'bg-white shadow-xs text-stone-900' },
                   { key: 'bote', label: 'Bote', icon: '💶', active: 'bg-white shadow-xs text-stone-900' },
-                  { key: 'torneos', label: 'Torneos', icon: <PadelRacketsIcon />, active: 'bg-white shadow-xs text-[#2c4a66]', badge: eventosPorResponder(eventos, currentUser.id).length }
+                  { key: 'torneos', label: 'Torneos', icon: <PadelRacketsIcon />, active: 'bg-white shadow-xs text-[#0e6b37]', badge: eventosPorResponder(eventos, currentUser.id).length }
                 ]).map(tab => (
                   <button
                     key={tab.key}
@@ -16433,15 +18176,15 @@ function AppPrincipal() {
                 ))}
               </div>
             ) : (
-              <div className="bg-[#eef2f6] border border-[#c3d3e0] text-[#2c4a66] rounded-2xl p-3 flex items-center justify-between shadow-xs">
+              <div className="bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] rounded-2xl p-3 flex items-center justify-between shadow-xs">
                 <div className="flex items-center gap-2.5">
                   <span className="text-2xl"><PadelRacketsIcon /></span>
                   <div>
                     <span className="font-black text-xs block">Acceso Exclusivo de Torneos CTC</span>
-                    <span className="text-[10px] text-[#2c4a66] font-medium">Visualizas únicamente los eventos a los que estás convocado</span>
+                    <span className="text-[10px] text-[#0e6b37] font-medium">Visualizas únicamente los eventos a los que estás convocado</span>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold bg-[#dbe6ef] text-[#2c4a66] px-2 py-0.5 rounded-md">
+                <span className="text-[10px] font-bold bg-[#dbe6ef] text-[#0e6b37] px-2 py-0.5 rounded-md">
                   Modo Torneo
                 </span>
               </div>
@@ -16473,23 +18216,30 @@ function AppPrincipal() {
             {/* TAB 1: PARTIDOS REGULARES */}
             {isThursdayMember && activeTab === 'partidos' && (
               <div className="space-y-3">
+                {EDICION_CLUB && <CabeceraPantalla onBack={() => setActiveTab('inicio')} titulo="🎾 Mis partidos" tituloAtras="Volver al inicio" />}
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="w-full bg-[#2c4a66] hover:bg-[#2c4a66] text-white font-bold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition"
+                  className="w-full bg-[#0e6b37] hover:bg-[#0e6b37] text-white font-bold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition"
                 >
                   <span>➕</span> Añadir Partido (Pegar desde Playtomic)
                 </button>
+                {EDICION_CLUB && isAdmin && (
+                  <label data-testid="mis-partidos-ver-todos" className="flex items-center gap-2 bg-white border border-[#efd9cb] rounded-2xl px-3 py-2 text-[11px] font-bold text-stone-700 cursor-pointer">
+                    <input type="checkbox" checked={verTodosGestor} onChange={e => setVerTodosGestor(e.target.checked)} />
+                    <span>👁️ Gestor: ver también los partidos de los demás</span>
+                  </label>
+                )}
 
-                <div className="flex bg-white p-1 rounded-2xl border border-stone-200 shadow-xs text-[11px] font-bold">
+                <div className="flex bg-white p-1 rounded-2xl border border-[#efd9cb] shadow-xs text-[11px] font-bold">
                   {[
                     { key: 'semana', label: '📅 Esta semana' },
                     { key: 'proximos', label: '⏳ Próximos' },
-                    { key: 'todos', label: '📁 Todo el histórico' }
+                    EDICION_CLUB ? { key: 'recientes', label: '🕘 Recientes' } : { key: 'todos', label: '📁 Todo el histórico' }
                   ].map(t => (
                     <button
                       key={t.key}
                       onClick={() => setFilterTime(t.key)}
-                      className={`flex-1 py-1.5 rounded-xl transition ${filterTime === t.key ? 'bg-[#2c4a66] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'}`}
+                      className={`flex-1 py-1.5 rounded-xl transition ${filterTime === t.key ? 'bg-[#0e6b37] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'}`}
                     >
                       {t.label}
                     </button>
@@ -16497,22 +18247,22 @@ function AppPrincipal() {
                 </div>
 
                 {/* BUSCADOR DE PARTIDOS: jugador(es) + estado + fecha exacta */}
-                <div className="bg-white rounded-2xl p-3 border border-stone-200 shadow-xs space-y-2">
+                <div className="bg-white rounded-2xl p-3 border border-[#efd9cb] shadow-xs space-y-2">
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none">🔍</span>
                     <input
                       type="search"
                       value={searchPlayer}
                       onChange={e => setSearchPlayer(e.target.value)}
-                      placeholder="Buscar por jugador (ej: marcos o marcos juan)"
-                      className="w-full border border-stone-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#9fb4c7]"
+                      placeholder={EDICION_CLUB ? 'Buscar entre tus partidos (ej: juan)' : 'Buscar por jugador (ej: marcos o marcos juan)'}
+                      className="w-full border border-[#efd9cb] rounded-xl pl-9 pr-3 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#8cc3a0]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={searchStatus}
                       onChange={e => setSearchStatus(e.target.value)}
-                      className="border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#9fb4c7]"
+                      className="border border-[#efd9cb] rounded-xl px-2 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#8cc3a0]"
                       aria-label="Filtrar por estado del partido"
                     >
                       <option value="todos">Todos los estados</option>
@@ -16526,19 +18276,19 @@ function AppPrincipal() {
                       type="date"
                       value={searchDate}
                       onChange={e => setSearchDate(e.target.value)}
-                      className="border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#9fb4c7]"
+                      className="border border-[#efd9cb] rounded-xl px-2 py-2 text-xs font-semibold bg-stone-50 focus:outline-none focus:border-[#8cc3a0]"
                       aria-label="Filtrar por fecha exacta"
                     />
                   </div>
                   {hayBusquedaPartidos && (
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="text-stone-500 font-semibold">
-                        {filteredMatches.length} {filteredMatches.length === 1 ? 'partido' : 'partidos'} · buscando en {tramosPartidosPend.length > 0 ? 'lo cargado' : 'todo el histórico'}
+                        {filteredMatches.length} {filteredMatches.length === 1 ? 'partido' : 'partidos'} · {EDICION_CLUB ? 'tus partidos de las últimas semanas' : `buscando en ${tramosPartidosPend.length > 0 ? 'lo cargado' : 'todo el histórico'}`}
                       </span>
                       <button
                         type="button"
                         onClick={() => { setSearchPlayer(''); setSearchStatus('todos'); setSearchDate(''); }}
-                        className="font-bold text-[#2c4a66] hover:underline shrink-0"
+                        className="font-bold text-[#0e6b37] hover:underline shrink-0"
                       >
                         ✕ Limpiar filtros
                       </button>
@@ -16557,16 +18307,16 @@ function AppPrincipal() {
                 })()}
 
                 {filteredMatches.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-8 text-center border border-stone-200">
+                  <div className="bg-white rounded-2xl p-8 text-center border border-[#efd9cb]">
                     <p className="text-2xl mb-1">{hayBusquedaPartidos ? '🔍' : '🎾'}</p>
                     <p className="text-sm font-bold text-stone-700">
                       {hayBusquedaPartidos
                         ? 'Ningún partido coincide con esa búsqueda'
                         : filterTime === 'semana'
-                          ? 'Todavía no hay ningún partido subido para esta semana'
+                          ? (EDICION_CLUB ? 'No tienes ningún partido esta semana' : 'Todavía no hay ningún partido subido para esta semana')
                           : filterTime === 'proximos'
-                            ? 'No hay partidos programados para las próximas semanas'
-                            : `No hay partidos de ${currentUser.group} en esta vista`}
+                            ? (EDICION_CLUB ? 'No tienes partidos programados' : 'No hay partidos programados para las próximas semanas')
+                            : (EDICION_CLUB ? 'No tienes partidos recientes' : `No hay partidos de ${currentUser.group} en esta vista`)}
                     </p>
                   </div>
                 ) : (
@@ -16580,9 +18330,9 @@ function AppPrincipal() {
                     const isOfficial = isMatchOfficial(m);
 
                     const badgeColors = {
-                      'PROGRAMADO': 'bg-[#eef2f6] text-[#2c4a66] border-[#c3d3e0]',
-                      'EN JUEGO': 'bg-[#faf3e7] text-[#6b4d1c] border-[#d9b97c] animate-pulse font-black',
-                      'SIN RESULTADO': 'bg-[#faf3e7] text-[#6b4d1c] border-[#d9b97c] font-black',
+                      'PROGRAMADO': 'bg-[#f1f7f3] text-[#0e6b37] border-[#cfe3d6]',
+                      'EN JUEGO': 'bg-[#fdf0e6] text-[#7a3412] border-[#e0a070] animate-pulse font-black',
+                      'SIN RESULTADO': 'bg-[#fdf0e6] text-[#7a3412] border-[#e0a070] font-black',
                       'FINALIZADO': 'bg-[#f2eef2] text-[#4a3350] border-[#ddc9de]',
                       'CANCELADO': 'bg-[#f6ede6] text-[#6b3f29] border-[#ead3bf]'
                     };
@@ -16592,8 +18342,8 @@ function AppPrincipal() {
                         key={m.id}
                         data-testid={`partido-${m.id}`}
                         onClick={() => setSelectedMatchId(m.id)}
-                        className={`bg-white rounded-2xl p-4 border shadow-xs hover:border-[#9fb4c7] cursor-pointer transition ${
-                          isFinalizado ? 'border-[#ddc9de]' : 'border-stone-200'
+                        className={`bg-white rounded-2xl p-4 border shadow-xs hover:border-[#8cc3a0] cursor-pointer transition ${
+                          isFinalizado ? 'border-[#ddc9de]' : 'border-[#efd9cb]'
                         }`}
                       >
                         <div className="flex justify-between items-start">
@@ -16602,9 +18352,9 @@ function AppPrincipal() {
                               {!EDICION_CLUB && <span className="text-[10px] font-black uppercase tracking-wider bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
                                 {m.grupo}
                               </span>}
-                              {EDICION_CLUB && <span className="text-[9px] font-extrabold uppercase bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-1.5 py-0.2 rounded">Amistoso{confAmistosoDe(m, currentUser.id).pendiente ? ' · por confirmar' : ''}</span>}
+                              {EDICION_CLUB && <span className="text-[9px] font-extrabold uppercase bg-[#fdf0e6] text-[#7a3412] border border-[#e0a070] px-1.5 py-0.2 rounded">Amistoso{confAmistosoDe(m, currentUser.id).pendiente ? ' · por confirmar' : ''}</span>}
                               {!isOfficial && (
-                                <span className="text-[9px] font-extrabold uppercase bg-[#faf3e7] text-[#6b4d1c] border border-[#d9b97c] px-1.5 py-0.2 rounded">
+                                <span className="text-[9px] font-extrabold uppercase bg-[#fdf0e6] text-[#7a3412] border border-[#e0a070] px-1.5 py-0.2 rounded">
                                   Amistoso
                                 </span>
                               )}
@@ -16627,7 +18377,7 @@ function AppPrincipal() {
                                 : 'bg-stone-50/70 text-stone-700'
                             }`}>
                               <span className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${
-                                p1Won ? 'bg-[#2f5d50] text-white' : 'bg-[#eef2f6] text-[#2c4a66]'
+                                p1Won ? 'bg-[#2f5d50] text-white' : 'bg-[#f1f7f3] text-[#0e6b37]'
                               }`}>
                                 {p1Won ? '👑 P1' : 'P1'}
                               </span>
@@ -16659,7 +18409,7 @@ function AppPrincipal() {
                                 ))}
                               </div>
                               <span className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${
-                                p2Won ? 'bg-[#2f5d50] text-white' : 'bg-[#faf3e7] text-[#6b4d1c]'
+                                p2Won ? 'bg-[#2f5d50] text-white' : 'bg-[#fdf0e6] text-[#7a3412]'
                               }`}>
                                 {p2Won ? '👑 P2' : 'P2'}
                               </span>
@@ -16671,7 +18421,10 @@ function AppPrincipal() {
                   })
                 )}
 
-                {(filterTime === 'todos' || hayBusquedaPartidos) && (
+                {EDICION_CLUB && (
+                  <p data-testid="mis-partidos-nota" className="text-[10px] text-stone-400 text-center px-4">Aquí ves tus partidos de las últimas semanas y los próximos. Tu histórico completo está en tu perfil.</p>
+                )}
+                {!EDICION_CLUB && (filterTime === 'todos' || hayBusquedaPartidos) && (
                   <BloqueCargarHistorial
                     tramos={histInfo && histInfo.partidos ? histInfo.partidos.tramos : []}
                     esCargado={t => historialHecho('partidos', t)}
@@ -16686,14 +18439,14 @@ function AppPrincipal() {
             {/* TAB 2: CENA & CLUB UNIFICADA */}
             {isThursdayMember && activeTab === 'cenas' && (
               <div className="space-y-4">
-                <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-2">
+                <div className="bg-white rounded-2xl p-4 border border-[#efd9cb] shadow-xs space-y-2">
                   <div className="flex justify-between items-center">
                     <label className="block text-xs font-bold text-stone-700 uppercase tracking-wide">
                       Jornada de Cena:
                     </label>
                     <button
                       onClick={() => setShowDinnerHistory(!showDinnerHistory)}
-                      className="text-[11px] font-bold text-[#2c4a66] hover:text-[#2c4a66] underline"
+                      className="text-[11px] font-bold text-[#0e6b37] hover:text-[#0e6b37] underline"
                     >
                       {showDinnerHistory ? '📅 Ver Próximas Cenas' : '📜 Ver Histórico de Cenas'}
                     </button>
@@ -16721,8 +18474,8 @@ function AppPrincipal() {
                   )}
                 </div>
 
-                <div className="bg-[#eef2f6] border border-[#c3d3e0] rounded-2xl p-4 text-center">
-                  <p className="text-xs font-black text-[#2c4a66] mb-2">
+                <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-4 text-center">
+                  <p className="text-xs font-black text-[#0e6b37] mb-2">
                     ¿Te vienes a la cena este {currentVisualDinnerLabel}? 🍻
                   </p>
                   <button
@@ -16737,7 +18490,7 @@ function AppPrincipal() {
                   </button>
                 </div>
 
-                <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4">
+                <div className="bg-white rounded-3xl p-5 border border-[#efd9cb] shadow-xs space-y-4">
                   <div className="flex justify-between items-center pb-3 border-b border-stone-100">
                     <div>
                       <h3 className="text-sm font-black text-stone-900">Mesa Unificada</h3>
@@ -16764,9 +18517,9 @@ function AppPrincipal() {
                       <span className="text-base font-black text-[#6b3f29] block">{dinnerNo.length}</span>
                       <span className="text-[9px] font-bold text-[#6b3f29] uppercase">Rajan</span>
                     </div>
-                    <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-2">
-                      <span className="text-base font-black text-[#6b4d1c] block">{dinnerPending.length}</span>
-                      <span className="text-[9px] font-bold text-[#6b4d1c] uppercase">Pendientes</span>
+                    <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-2">
+                      <span className="text-base font-black text-[#7a3412] block">{dinnerPending.length}</span>
+                      <span className="text-[9px] font-bold text-[#7a3412] uppercase">Pendientes</span>
                     </div>
                   </div>
 
@@ -16840,14 +18593,14 @@ function AppPrincipal() {
 
                     {dinnerPending.length > 0 && (
                       <div className="pt-2 border-t border-stone-100">
-                        <span className="font-extrabold text-[#6b4d1c] block mb-2">
+                        <span className="font-extrabold text-[#7a3412] block mb-2">
                           🟡 Pendientes de Confirmar ({dinnerPending.length}):
                         </span>
                         <div className="space-y-1.5">
                           {dinnerPending.map((item, i) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between bg-[#faf3e7]/80 border border-[#efd9a9] p-2 rounded-xl text-[#6b4d1c]"
+                              className="flex items-center justify-between bg-[#fdf0e6]/80 border border-[#f0c9a8] p-2 rounded-xl text-[#7a3412]"
                             >
                               <div
                                 onClick={() => {
@@ -16862,7 +18615,7 @@ function AppPrincipal() {
 
                               <button
                                 onClick={() => handleNotifyPendingWhatsApp(item, currentVisualDinnerLabel)}
-                                className="px-2.5 py-1 bg-[#6b4d1c] hover:bg-[#6b4d1c] text-white font-extrabold text-[10px] rounded-lg transition flex items-center gap-1 shadow-2xs"
+                                className="px-2.5 py-1 bg-[#7a3412] hover:bg-[#7a3412] text-white font-extrabold text-[10px] rounded-lg transition flex items-center gap-1 shadow-2xs"
                                 title="Avisar por WhatsApp para que confirme cena"
                               >
                                 💬 Avisar por WhatsApp
@@ -16915,9 +18668,9 @@ function AppPrincipal() {
 
             {/* TAB 3: RANKINGS REGULARES */}
             {isThursdayMember && activeTab === 'rankings' && (
-              <div className="bg-white rounded-2xl p-4 border border-stone-200">
+              <div className="bg-white rounded-2xl p-4 border border-[#efd9cb]">
                 <div className="flex justify-between items-center mb-3">
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-[#eef2f6] text-[#2c4a66] px-2.5 py-1 rounded-lg border border-[#c3d3e0]">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-[#f1f7f3] text-[#0e6b37] px-2.5 py-1 rounded-lg border border-[#cfe3d6]">
                     Ranking {currentUser.group}
                   </span>
                   <span className="text-[10px] text-stone-400 font-semibold">{sortedGroupPlayers.length} jugadores</span>
@@ -16942,7 +18695,7 @@ function AppPrincipal() {
                     <div
                       key={p.id}
                       onClick={() => setInspectedUser(p)}
-                      className="flex items-center justify-between p-2 rounded-2xl bg-stone-50 text-xs hover:bg-[#eef2f6]/60 cursor-pointer transition"
+                      className="flex items-center justify-between p-2 rounded-2xl bg-stone-50 text-xs hover:bg-[#f1f7f3]/60 cursor-pointer transition"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className="font-black w-6 text-center text-sm text-stone-400">
@@ -16955,7 +18708,7 @@ function AppPrincipal() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="font-black text-[#2c4a66] text-sm">
+                        <span className="font-black text-[#0e6b37] text-sm">
                           {rankingType === 'deportivo' ? p.ptsDeportivo : rankingType === 'barandas' ? p.ptsBarandas : p.hibrido}
                         </span>
                         <span className="text-[10px] text-stone-400 block">pts</span>
@@ -16968,11 +18721,11 @@ function AppPrincipal() {
 
             {/* TAB 4: BOTE REGULAR */}
             {isThursdayMember && activeTab === 'bote' && (
-              <div className="bg-white rounded-2xl p-4 border border-stone-200 space-y-3">
-                <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-3 text-xs text-[#6b4d1c]">
+              <div className="bg-white rounded-2xl p-4 border border-[#efd9cb] space-y-3">
+                <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-3 text-xs text-[#7a3412]">
                   <div className="flex justify-between items-center mb-1">
                     <p className="font-bold">💶 Bote {currentUser.group}</p>
-                    <span className="text-[10px] font-black uppercase bg-[#faf3e7] text-[#6b4d1c] px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-black uppercase bg-[#fdf0e6] text-[#7a3412] px-2 py-0.5 rounded">
                       Total: {groupPlayers.reduce((acc, curr) => acc + (curr.deuda || 0), 0)} €
                     </span>
                   </div>
@@ -16986,7 +18739,7 @@ function AppPrincipal() {
                       <div
                         key={p.id}
                         onClick={() => setInspectedUser(p)}
-                        className="flex items-center justify-between p-2.5 rounded-2xl bg-stone-50 text-xs hover:bg-[#faf3e7]/60 cursor-pointer transition"
+                        className="flex items-center justify-between p-2.5 rounded-2xl bg-stone-50 text-xs hover:bg-[#fdf0e6]/60 cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5">
                           <UserAvatar name={p.name} photo={p.photo} size="md" />
@@ -17009,6 +18762,8 @@ function AppPrincipal() {
             {/* TAB 5: MÓDULO TORNEOS CTC */}
             {activeTab === 'torneos' && (
               <div className="space-y-3">
+                {EDICION_CLUB && <CabeceraPantalla onBack={() => setActiveTab('inicio')} titulo="🏆 Torneos" tituloAtras="Volver al inicio" />}
+                {EDICION_CLUB && <BotonClasificacionClub testid="torneos-ir-clasificacion" onClick={() => setActiveTab('liga')} pendientes={partidosPorConfirmarComp(datosComp, currentUser.id).length + (isAdmin ? disputasPendientesComp(datosComp).length : 0)} />}
                 {EDICION_CLUB && currentUser && (
                   <PropuestasTorneoPanel
                     propuestas={propuestasTorneo}
@@ -17024,6 +18779,9 @@ function AppPrincipal() {
                     onElegir={handleElegirJugadoresPropuesta}
                     onCrearTorneo={handleCrearTorneoDePropuesta}
                   />
+                )}
+                {EDICION_CLUB && currentUser && !isTournamentGuestSession && (
+                  <GrandesTorneosPanel gts={gts} puedeCrear={tieneFuncion('CREAR_TORNEOS')} onNuevo={() => setShowGtNuevo(true)} onAbrir={setGtAbiertoId} />
                 )}
                 {!EDICION_CLUB && (isThursdayMember || isTournamentGuestSession) && (
                   <EventosPanel
@@ -17041,10 +18799,10 @@ function AppPrincipal() {
                   />
                 )}
 
-                <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-xs">
+                <div className="bg-white border border-[#efd9cb] rounded-3xl p-5 shadow-xs">
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <span className="text-[10px] uppercase font-black bg-[#eef2f6] text-[#2c4a66] px-2 py-0.5 rounded-md tracking-wider">
+                      <span className="text-[10px] uppercase font-black bg-[#f1f7f3] text-[#0e6b37] px-2 py-0.5 rounded-md tracking-wider">
                         Modo Torneo Aislado
                       </span>
                       <h2 className="text-xl font-black mt-1 text-stone-900">Torneos Especiales CTC</h2>
@@ -17053,7 +18811,7 @@ function AppPrincipal() {
                   </div>
                   {!isTournamentGuestSession && tieneFuncion('CREAR_TORNEOS') && <button
                     onClick={() => { setTournamentPrefill(null); setTournamentWizardKey(k => k + 1); setShowTournamentWizard(true); }}
-                    className="w-full mt-3 py-2.5 bg-[#2c4a66] text-white hover:bg-[#244058] font-black rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5"
+                    className="w-full mt-3 py-2.5 bg-[#0e6b37] text-white hover:bg-[#244058] font-black rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5"
                   >
                     <span>🏆</span> Crear Nuevo Torneo
                   </button>}
@@ -17088,30 +18846,7 @@ function AppPrincipal() {
                       // RECUPERADO: Función de Auto-Equilibrado para el borrador
                       const handleAutoBalanceDraft = () => {
                         const participantsList = t.participants || [];
-                        const captain1Obj = participantsList.find(p => p.id === t.captain1Id);
-                        const captain2Obj = participantsList.find(p => p.id === t.captain2Id);
-                        
-                        const rest = participantsList
-                          .filter(p => p.id !== t.captain1Id && p.id !== t.captain2Id)
-                          .sort((a, b) => (b.level || 3.5) - (a.level || 3.5));
-
-                        let team1Arr = captain1Obj ? [captain1Obj] : [];
-                        let team2Arr = captain2Obj ? [captain2Obj] : [];
-
-                        // Igualamos primero el NÚMERO de jugadores por equipo (indispensable),
-                        // y el nivel solo desempata cuando ambos equipos ya tienen el mismo tamaño.
-                        rest.forEach(p => {
-                          if (team1Arr.length < team2Arr.length) {
-                            team1Arr.push(p);
-                          } else if (team2Arr.length < team1Arr.length) {
-                            team2Arr.push(p);
-                          } else {
-                            const sum1 = team1Arr.reduce((acc, item) => acc + (item.level || 3.5), 0);
-                            const sum2 = team2Arr.reduce((acc, item) => acc + (item.level || 3.5), 0);
-                            if (sum1 <= sum2) team1Arr.push(p);
-                            else team2Arr.push(p);
-                          }
-                        });
+                        const { team1: team1Arr } = repartirEquiposMotor({ jugadores: participantsList.map(p => (p.genero ? p : { ...p, genero: ((players.find(x => String(x.id) === String(p.id)) || {}).genero || '') })), cap1Id: t.captain1Id, cap2Id: t.captain2Id, porGenero: EDICION_CLUB && categoriaGeneroDe(t.generoCategoria) === 'MIXTO' });
 
                         const team1Ids = new Set(team1Arr.map(p => p.id));
 
@@ -17147,10 +18882,10 @@ function AppPrincipal() {
                       };
 
                       return (
-                        <div key={t.id} id={`torneo-${t.id}`} className="bg-stone-900 rounded-3xl p-4 border border-[#9fb4c7]/30 shadow-lg text-white space-y-3">
+                        <div key={t.id} id={`torneo-${t.id}`} className="bg-stone-900 rounded-3xl p-4 border border-[#8cc3a0]/30 shadow-lg text-white space-y-3">
                           <div className="flex justify-between items-start">
                             <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider bg-[#d9b97c] text-[#6b4d1c] px-2 py-0.5 rounded-md">
+                              <span className="text-[10px] font-black uppercase tracking-wider bg-[#e0a070] text-[#7a3412] px-2 py-0.5 rounded-md">
                                 Draft Ryder (Capitanes)
                               </span>
                               <h3 className="text-base font-black mt-1">{t.name}</h3>
@@ -17164,14 +18899,14 @@ function AppPrincipal() {
                             <div className="space-y-3.5 mt-2">
                               <div className="bg-stone-800 p-3 rounded-2xl border border-stone-700 space-y-2">
                                 <div className="flex justify-between items-center">
-                                  <span className="text-[10px] font-black uppercase text-[#9fb4c7]">📊 Balance de Escuadras</span>
-                                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${isBalanced ? 'bg-[#a9c4ad]/20 text-[#a9c4ad] border border-[#a9c4ad]/40' : 'bg-[#d9b97c]/20 text-[#d9b97c] border border-[#d9b97c]/40'}`}>
+                                  <span className="text-[10px] font-black uppercase text-[#8cc3a0]">📊 Balance de Escuadras</span>
+                                  <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${isBalanced ? 'bg-[#a9c4ad]/20 text-[#a9c4ad] border border-[#a9c4ad]/40' : 'bg-[#e0a070]/20 text-[#e0a070] border border-[#e0a070]/40'}`}>
                                     {isBalanced ? '✓ Equilibrado' : '⚠️ Desnivelado'} (Δ {delta})
                                   </span>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                                  <div className="bg-[#2c4a66]/60 p-2 rounded-xl border border-[#9fb4c7]/30">
-                                    <span className="text-[9px] text-[#9fb4c7] font-bold block">Equipo Azul 🔵</span>
+                                  <div className="bg-[#0e6b37]/60 p-2 rounded-xl border border-[#8cc3a0]/30">
+                                    <span className="text-[9px] text-[#8cc3a0] font-bold block">Equipo Azul 🔵</span>
                                     <span className="text-sm font-black text-white">{avgT1} <span className="text-[10px] font-normal text-stone-400">({team1Players.length} jugs)</span></span>
                                   </div>
                                   <div className="bg-[#6b3f29]/60 p-2 rounded-xl border border-[#d9a582]/30">
@@ -17183,7 +18918,7 @@ function AppPrincipal() {
                                 <button 
                                   type="button" 
                                   onClick={handleAutoBalanceDraft} 
-                                  className="w-full py-2 bg-gradient-to-r from-[#2c4a66] to-[#6b3f29] hover:from-[#9fb4c7] text-white font-black rounded-xl text-xs shadow-md transition"
+                                  className="w-full py-2 bg-gradient-to-r from-[#0e6b37] to-[#6b3f29] hover:from-[#8cc3a0] text-white font-black rounded-xl text-xs shadow-md transition"
                                 >
                                   ⚡ Auto-Equilibrar Escuadras por Rating
                                 </button>
@@ -17194,13 +18929,13 @@ function AppPrincipal() {
                                   <div key={p.id} className="p-2 rounded-xl border border-stone-700 bg-stone-800 flex items-center justify-between">
                                     <div className="flex items-center gap-2 truncate">
                                       <UserAvatar name={p.name} photo={p.photo} size="xs" />
-                                      <span className="font-bold text-stone-200 text-xs truncate">{p.name} <span className="text-[10px] text-[#d9b97c]">★{p.level || 3.5}</span></span>
+                                      <span className="font-bold text-stone-200 text-xs truncate">{p.name} <span className="text-[10px] text-[#e0a070]">★{p.level || 3.5}</span></span>
                                     </div>
                                     <div className="flex bg-stone-900 p-0.5 rounded-lg border border-stone-700 shrink-0">
                                       <button 
                                         disabled={p.id === t.captain1Id || p.id === t.captain2Id}
                                         onClick={() => handleUpdateDraftTeam(t.id, p.id, 1)} 
-                                        className={`px-2 py-1 rounded-md text-[10px] font-black transition ${p.assignedTeam === 1 ? 'bg-[#2c4a66] text-white' : 'text-stone-500'}`}
+                                        className={`px-2 py-1 rounded-md text-[10px] font-black transition ${p.assignedTeam === 1 ? 'bg-[#0e6b37] text-white' : 'text-stone-500'}`}
                                       >
                                         🔵 Azul
                                       </button>
@@ -17217,7 +18952,7 @@ function AppPrincipal() {
                               </div>
 
                               <div className="bg-stone-800 p-3 rounded-2xl border border-stone-700 space-y-2 text-xs">
-                                <span className="text-[10px] font-black text-[#9fb4c7] uppercase block">Validación de Equipos</span>
+                                <span className="text-[10px] font-black text-[#8cc3a0] uppercase block">Validación de Equipos</span>
                                 
                                 <label className="flex items-center gap-2 cursor-pointer bg-stone-900/60 p-2 rounded-xl border border-stone-700">
                                   <input
@@ -17226,7 +18961,7 @@ function AppPrincipal() {
                                     title={!isMeCaptain1 ? 'Solo el Capitán Azul puede marcar esta casilla' : ''}
                                     checked={Boolean(t.captain1Validated)}
                                     onChange={e => handleSetCaptainValidation(t.id, 1, e.target.checked)}
-                                    className="w-4 h-4 text-[#2c4a66] accent-[#2c4a66] disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="w-4 h-4 text-[#0e6b37] accent-[#0e6b37] disabled:opacity-40 disabled:cursor-not-allowed"
                                   />
                                   <span className="font-bold text-stone-200">Capitán Azul ({cap1?.name || 'Por asignar'}) da el visto bueno</span>
                                 </label>
@@ -17316,13 +19051,14 @@ function AppPrincipal() {
 
                     // VISTA NORMAL (Torneo ACTIVO)
                     return (
-                      <div key={t.id} id={`torneo-${t.id}`} className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-3">
+                      <div key={t.id} id={`torneo-${t.id}`} className="bg-white rounded-3xl p-4 border border-[#efd9cb] shadow-xs space-y-3">
                         <div className="flex justify-between items-start">
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-[10px] font-black uppercase tracking-wider bg-[#f2eef2] text-[#4a3350] px-2.5 py-0.5 rounded-lg border border-[#ddc9de]">
                                 {t.mode}
                               </span>
+                              {t.generoCategoria && <InsigniaCategoriaGenero genero={t.generoCategoria} testid={`torneo-genero-${t.id}`} />}
                               {isCreatorOrCoOrg && (
                                 <span className="text-[9px] bg-[#eef4f0] text-[#2f5d50] font-extrabold px-1.5 py-0.2 rounded border border-[#a9c4ad]">
                                   👑 Organizador
@@ -17351,13 +19087,13 @@ function AppPrincipal() {
                           </button>
                           <button
                             onClick={() => setTournamentSubTab(prev => ({ ...prev, [t.id]: 'jugadores' }))}
-                            className={`flex-1 py-1.5 rounded-lg transition ${curSubTab === 'jugadores' ? 'bg-white shadow text-[#2c4a66]' : 'text-stone-600'}`}
+                            className={`flex-1 py-1.5 rounded-lg transition ${curSubTab === 'jugadores' ? 'bg-white shadow text-[#0e6b37]' : 'text-stone-600'}`}
                           >
                             📲 Invitar
                           </button>
                           {!EDICION_CLUB && <button
                             onClick={() => setTournamentSubTab(prev => ({ ...prev, [t.id]: 'cena' }))}
-                            className={`flex-1 py-1.5 rounded-lg transition ${curSubTab === 'cena' ? 'bg-white shadow text-[#6b4d1c]' : 'text-stone-600'}`}
+                            className={`flex-1 py-1.5 rounded-lg transition ${curSubTab === 'cena' ? 'bg-white shadow text-[#7a3412]' : 'text-stone-600'}`}
                           >
                             🍻 3º Tiempo
                           </button>}
@@ -17369,7 +19105,7 @@ function AppPrincipal() {
                               const standings = computePozoStandings(t);
                               if (!standings.length) return null;
                               return (
-                                <div className="bg-white rounded-2xl border border-stone-200 p-3 space-y-1.5">
+                                <div className="bg-white rounded-2xl border border-[#efd9cb] p-3 space-y-1.5">
                                   <span className="font-black text-stone-800 text-xs block mb-1">🪜 Clasificación en vivo</span>
                                   {standings.map((p, idx) => (
                                     <div key={p.id} className="flex items-center justify-between text-[11px] py-1 border-b border-stone-50 last:border-0">
@@ -17389,7 +19125,7 @@ function AppPrincipal() {
                               const tabla = computeAmericanoStandings(t);
                               if (!tabla.length || !tabla.some(x => x.pj > 0)) return null;
                               return (
-                                <div className="bg-white rounded-2xl border border-stone-200 p-3 space-y-1.5">
+                                <div className="bg-white rounded-2xl border border-[#efd9cb] p-3 space-y-1.5">
                                   <span className="font-black text-stone-800 text-xs block mb-1">🏅 Clasificación individual en vivo</span>
                                   <div className="grid grid-cols-[1.5rem_1fr_2rem_2.5rem_2.5rem] gap-x-1 text-[9px] font-black uppercase text-stone-400 pb-0.5">
                                     <span>#</span><span>Jugador</span><span className="text-right">PJ</span><span className="text-right">Juegos</span><span className="text-right">Dif.</span>
@@ -17414,7 +19150,7 @@ function AppPrincipal() {
                               return (
                                 <div className="space-y-2">
                                   {ids.map(gid => (
-                                    <div key={gid} className="bg-white rounded-2xl border border-stone-200 p-3 space-y-1">
+                                    <div key={gid} className="bg-white rounded-2xl border border-[#efd9cb] p-3 space-y-1">
                                       <span className="font-black text-stone-800 text-xs block mb-1">Grupo {gid} {clas[gid].completo ? '· ✅ terminado' : `· ${clas[gid].jugados}/${clas[gid].partidos} partidos`}</span>
                                       <div className="grid grid-cols-[1.5rem_1fr_1.8rem_1.8rem_2.5rem] gap-x-1 text-[9px] font-black uppercase text-stone-400 pb-0.5">
                                         <span>#</span><span>Pareja</span><span className="text-right">PJ</span><span className="text-right">PG</span><span className="text-right">Dif.</span>
@@ -17441,7 +19177,7 @@ function AppPrincipal() {
                               return (
                                 <div className="bg-stone-900 text-white rounded-2xl p-3 space-y-1.5 border border-stone-700">
                                   <div className="flex items-center justify-between">
-                                    <div className="text-center flex-1"><span className="block text-[10px] font-bold text-[#9fb4c7] truncate">{t.teams[0].name}</span><span className="text-3xl font-black">{a}</span></div>
+                                    <div className="text-center flex-1"><span className="block text-[10px] font-bold text-[#8cc3a0] truncate">{t.teams[0].name}</span><span className="text-3xl font-black">{a}</span></div>
                                     <span className="text-stone-500 font-black">–</span>
                                     <div className="text-center flex-1"><span className="block text-[10px] font-bold text-[#d9a582] truncate">{t.teams[1].name}</span><span className="text-3xl font-black">{b}</span></div>
                                   </div>
@@ -17458,7 +19194,7 @@ function AppPrincipal() {
                               return (
                                 <div className="space-y-1.5">
                                   {porConfirmarM.length > 0 && (
-                                    <div className="bg-[#faf3e7] border border-[#efd9a9] text-[#6b4d1c] rounded-xl p-2.5 text-[11px] font-bold">
+                                    <div className="bg-[#fdf0e6] border border-[#f0c9a8] text-[#7a3412] rounded-xl p-2.5 text-[11px] font-bold">
                                       ⏳ Tienes {porConfirmarM.length} resultado{porConfirmarM.length > 1 ? 's' : ''} por confirmar. Toca el partido para confirmarlo o impugnarlo.
                                     </div>
                                   )}
@@ -17488,7 +19224,7 @@ function AppPrincipal() {
                               </div>
 
                               {(t.rounds || []).map(r => (
-                                <div key={r.round} className="bg-stone-50 p-2.5 rounded-2xl border border-stone-200 space-y-1">
+                                <div key={r.round} className="bg-stone-50 p-2.5 rounded-2xl border border-[#efd9cb] space-y-1">
                                   <div className="text-center mb-1.5">
                                     <span className="text-[9px] font-black uppercase text-[#4a3350] bg-[#f2eef2] px-2 py-0.5 rounded-md">
                                       {r.timeLabel || `Ronda ${r.round}`}
@@ -17507,10 +19243,10 @@ function AppPrincipal() {
                                         onClick={() => setResultadoTorneoAbierto({ tId: t.id, mId: m.id })}
                                         className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs cursor-pointer hover:border-[#b893ba] ${
                                           estadoM === 'IMPUGNADO' ? 'bg-[#fbf3ec] border-[#d9a582]'
-                                            : porConfirmarMio ? 'bg-[#faf3e7] border-[#d9b97c]'
-                                            : miLadoM ? 'bg-white border-[#b893ba]' : 'bg-white border-stone-200'}`}
+                                            : porConfirmarMio ? 'bg-[#fdf0e6] border-[#e0a070]'
+                                            : miLadoM ? 'bg-white border-[#b893ba]' : 'bg-white border-[#efd9cb]'}`}
                                       >
-                                        <span className="font-bold text-stone-800 shrink-0">{m.grupo ? `G${m.grupo} · ` : ''}{m.court}</span>
+                                        <span className="font-bold text-stone-800 shrink-0 text-left">{m.hora && <span data-testid={`partido-hora-${m.id}`} className="block text-[10px] text-[#4a3350]">{etiquetaHorarioPartido(m)}</span>}{m.grupo ? `G${m.grupo} · ` : ''}{m.court}</span>
                                         <span className="font-semibold text-stone-600 text-center flex-1 min-w-0">{m.team1} vs {m.team2}</span>
                                         <span className="text-[#4a3350] font-black shrink-0">
                                           {m.score || ((miLadoM || isCreatorOrCoOrg) ? 'Anotar ✍️' : '–')}
@@ -17557,18 +19293,18 @@ function AppPrincipal() {
                             <div className="space-y-2.5 text-xs">
                               {/* NUEVO: el propio jugador confirma aquí si se queda al 3º tiempo de ESTE torneo */}
                               {myParticipant && (
-                                <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-2xl p-3 space-y-2">
-                                  <p className="font-bold text-[#6b4d1c]">¿Te quedas a la cena de este torneo?</p>
+                                <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3 space-y-2">
+                                  <p className="font-bold text-[#7a3412]">¿Te quedas a la cena de este torneo?</p>
                                   <div className="flex gap-2">
                                     <button
                                       onClick={() => handleUpdateTournamentDinner(t.id, myParticipant.id, 'SI')}
-                                      className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'SI' ? 'bg-[#2f5d50] text-white shadow-xs' : 'bg-white text-stone-600 border border-stone-200'}`}
+                                      className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'SI' ? 'bg-[#2f5d50] text-white shadow-xs' : 'bg-white text-stone-600 border border-[#efd9cb]'}`}
                                     >
                                       🍻 Sí, me quedo
                                     </button>
                                     <button
                                       onClick={() => handleUpdateTournamentDinner(t.id, myParticipant.id, 'NO')}
-                                      className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'NO' ? 'bg-[#6b3f29] text-white shadow-xs' : 'bg-white text-stone-600 border border-stone-200'}`}
+                                      className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'NO' ? 'bg-[#6b3f29] text-white shadow-xs' : 'bg-white text-stone-600 border border-[#efd9cb]'}`}
                                     >
                                       🏃‍♂️ No me quedo
                                     </button>
@@ -17581,9 +19317,9 @@ function AppPrincipal() {
                                   <span className="block font-black text-[#2f5d50]">{siList.length}</span>
                                   <span className="text-[9px] font-bold text-[#2f5d50] uppercase">Cenan</span>
                                 </div>
-                                <div className="bg-[#faf3e7] border border-[#efd9a9] rounded-xl p-2">
-                                  <span className="block font-black text-[#6b4d1c]">{pendList.length}</span>
-                                  <span className="text-[9px] font-bold text-[#6b4d1c] uppercase">Pendientes</span>
+                                <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2">
+                                  <span className="block font-black text-[#7a3412]">{pendList.length}</span>
+                                  <span className="text-[9px] font-bold text-[#7a3412] uppercase">Pendientes</span>
                                 </div>
                                 <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">
                                   <span className="block font-black text-[#6b3f29]">{noList.length}</span>
@@ -17606,10 +19342,10 @@ function AppPrincipal() {
                                 )}
                                 {pendList.length > 0 && (
                                   <div>
-                                    <span className="text-[9px] font-black text-[#6b4d1c] uppercase block mb-1">⏳ Pendientes de confirmar</span>
+                                    <span className="text-[9px] font-black text-[#7a3412] uppercase block mb-1">⏳ Pendientes de confirmar</span>
                                     <div className="flex flex-wrap gap-1">
                                       {pendList.map(p => (
-                                        <span key={p.id} className="bg-[#faf3e7] text-[#6b4d1c] text-[10px] font-bold px-2 py-0.5 rounded-full">{p.name}</span>
+                                        <span key={p.id} className="bg-[#fdf0e6] text-[#7a3412] text-[10px] font-bold px-2 py-0.5 rounded-full">{p.name}</span>
                                       ))}
                                     </div>
                                   </div>
@@ -17714,7 +19450,7 @@ function AppPrincipal() {
               {modalError && <p role="alert" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2.5">⚠️ {modalError}</p>}
               <div className="flex gap-2">
                 <button type="button" disabled={Boolean(modalTrabajando)} onClick={() => setShowReloadPlaytomicModal(false)} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">{modalError ? 'Cerrar' : 'Cancelar'}</button>
-                <button type="submit" disabled={Boolean(modalTrabajando)} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl disabled:opacity-70 flex items-center justify-center gap-2">
+                <button type="submit" disabled={Boolean(modalTrabajando)} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl disabled:opacity-70 flex items-center justify-center gap-2">
                   {modalTrabajando && <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />}
                   {modalTrabajando === 'guardando' ? 'Guardando…' : modalTrabajando === 'actualizando' ? 'Actualizando…' : modalError ? 'Reintentar' : 'Actualizar'}
                 </button>
@@ -17748,7 +19484,7 @@ function AppPrincipal() {
               {modalError && <p role="alert" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2.5">⚠️ {modalError}</p>}
               <div className="flex gap-2 pt-2">
                 <button type="button" disabled={Boolean(modalTrabajando)} onClick={() => setShowEditPlayersModal(false)} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">{modalError ? 'Cerrar' : 'Cancelar'}</button>
-                <button type="submit" disabled={Boolean(modalTrabajando)} className="flex-1 py-2 bg-[#2c4a66] text-white font-bold text-xs rounded-xl disabled:opacity-70 flex items-center justify-center gap-2">
+                <button type="submit" disabled={Boolean(modalTrabajando)} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl disabled:opacity-70 flex items-center justify-center gap-2">
                   {modalTrabajando && <span className="inline-block w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />}
                   {modalTrabajando ? 'Guardando…' : modalError ? 'Reintentar' : 'Guardar'}
                 </button>
@@ -17823,6 +19559,18 @@ function AppPrincipal() {
       {!EDICION_CLUB && <ElegirFormatoModal ev={eventoFormato} onElegir={handleElegirFormatoEvento} onCancelar={() => setEventoFormato(null)} />}
       {EDICION_CLUB && <ElegirFormatoModal ev={propFormato ? { ...propFormato, formato: '' } : null} onElegir={handleElegirFormatoPropuesta} onCancelar={() => setPropFormato(null)} />}
       {EDICION_CLUB && <NuevaPropuestaTorneoModal isOpen={showNuevaPropuesta} onClose={() => setShowNuevaPropuesta(false)} onSubmit={handleCrearPropuesta} />}
+      {EDICION_CLUB && <GtNuevoModal isOpen={showGtNuevo} onClose={() => setShowGtNuevo(false)} onSubmit={handleCrearGt} />}
+      {EDICION_CLUB && currentUser && gtAbiertoId && (() => {
+        const g = gts.find(x => x.id === gtAbiertoId);
+        if (!g) return null;
+        return (
+          <div className="fixed inset-0 z-40 bg-stone-50 overflow-y-auto">
+            <div className="max-w-md mx-auto p-4 pb-24">
+              <GrandTorneoScreen key={g.id} gt={g} players={players} currentUser={currentUser} torneos={activeTournaments} onBack={() => setGtAbiertoId(null)} onAccion={handleGtAccion} onPublicar={handlePublicarGt} onAbrirTorneo={handleAbrirTorneoGt} />
+            </div>
+          </div>
+        );
+      })()}
 
       {!EDICION_CLUB && (
         <NuevoEventoModal
