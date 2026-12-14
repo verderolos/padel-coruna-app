@@ -2107,6 +2107,16 @@ function esCenaComputable(dateStr, fechaISO) {
   return new Date() >= limite;
 }
 
+// CENA CERRADA: a partir de las 09:00 del día siguiente a la cena (el mismo corte con el que el
+// automatismo marca como «No» lo que nadie confirmó y con el que la cena empieza a computar) ya no se
+// puede cambiar nada de ella: ni apuntarse, ni tomarse una, ni rajarse. El servidor lo exige igual.
+const TEXTO_CENA_CERRADA = 'Esta cena ya está cerrada (se cierra a las 09:00 del día siguiente) y no se puede cambiar.';
+function cenaCerradaDe(m) { return !!m && esCenaComputable(m.date, m.fechaISO); }
+function cenaCerradaDia(claveDia) {
+  const k = String(claveDia || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(k) && esCenaComputable(k, k);
+}
+
 // NUEVO (Home · "Estadísticas individuales"): cuántas semanas llevas sin jugar / sin ganar /
 // sin perder / sin quedarte a cenar. A petición explícita de Marcos, el alcance es "Todo" —
 // Liga regular + Amistosos + Torneos — así que un partido o cena de cualquier tipo cuenta para
@@ -3433,6 +3443,15 @@ const normalizarLineaTicket = (it) => ({
 });
 const fmtUds = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
+// Comensales finales de la cena (los que de verdad cenaron, estén o no apuntados en la app): entero
+// entre 1 y 99, o null si el texto no vale. Solo sirve para el reparto del ticket (€ por persona).
+function parseComensales(v) {
+  const t = String(v === undefined || v === null ? '' : v).trim();
+  if (!/^\d{1,2}$/.test(t)) return null;
+  const n = parseInt(t, 10);
+  return n >= 1 && n <= 99 ? n : null;
+}
+
 function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, currentUser, apiUrl, ticketExistente, onSaved }) {
   const [modo, setModo] = useState('resumen'); // 'resumen' | 'revisando'
   const [cargandoOcr, setCargandoOcr] = useState(false);
@@ -3447,6 +3466,10 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
   const [totalTicketLeido, setTotalTicketLeido] = useState(undefined); // undefined = no viene de una lectura automática; null = leído pero sin total localizado
   // Nº de artículos que pone el ticket ("76 Artículos"), para comprobar que no falta ninguna línea.
   const [articulosTicketLeido, setArticulosTicketLeido] = useState(null);
+  // Comensales finales (texto del campo). Por defecto, los apuntados en la app; si ya había ticket, los que se indicaron entonces.
+  const comensalesIniciales = () => String((ticketExistente && Number(ticketExistente.numPersonas) > 0) ? ticketExistente.numPersonas : Math.max(1, Number(numPersonasActuales) || 1));
+  const [comensalesFinales, setComensalesFinales] = useState(comensalesIniciales);
+  useEffect(() => { if (modo === 'revisando') setComensalesFinales(comensalesIniciales()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [modo]);
   const fileInputRef = useRef(null);
 
   const totales = (() => {
@@ -3461,7 +3484,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
     const alcohol = suma(de('alcohol'));
     // Unidades de alcohol = suma del campo cantidad de las líneas de alcohol.
     const unidadesAlcohol = de('alcohol').reduce((acc, it) => acc + cantidad(it), 0);
-    const personas = Math.max(1, Number(numPersonasActuales) || 1);
+    const personas = parseComensales(comensalesFinales) || Math.max(1, Number(numPersonasActuales) || 1);
     const unidadesTotales = itemsRevision.reduce((acc, it) => acc + cantidad(it), 0);
     return { total, comida, bebida, alcohol, sinAlcohol: comida + bebida, unidadesAlcohol, unidadesTotales, porPersona: total / personas };
   })();
@@ -3544,6 +3567,11 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
       setErrorMsg('Añade al menos una línea con descripción y precio antes de guardar.');
       return;
     }
+    const comensales = parseComensales(comensalesFinales);
+    if (comensales === null) {
+      setErrorMsg('Indica cuántos comensales hubo en total (un número entero entre 1 y 99).');
+      return;
+    }
 
     setGuardando(true);
     setErrorMsg('');
@@ -3555,7 +3583,7 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
           action: 'GUARDAR_TICKET_CENA',
           grupo, fechaClave, fechaLabel,
           items: itemsValidos,
-          numPersonas: numPersonasActuales,
+          numPersonas: comensales,
           subidoPorId: currentUser?.id,
           subidoPorNombre: currentUser?.name,
           fotoUrl: fotoUrlPendiente || ticketExistente?.fotoUrl || ''
@@ -3713,12 +3741,36 @@ function TicketCenaCard({ grupo, fechaClave, fechaLabel, numPersonasActuales, cu
           </div>
           <div className="bg-stone-50 border border-[#efd9cb] rounded-xl p-2">
             <span className="text-sm font-black text-stone-800 block">{totales.porPersona.toFixed(2)}€</span>
-            <span className="text-[8.5px] font-bold text-stone-500 uppercase">Por persona</span>
+            <span className="text-[8.5px] font-bold text-stone-500 uppercase">Por persona ({parseComensales(comensalesFinales) || '—'})</span>
           </div>
           <div className="bg-[#f6ede6] border border-[#ead3bf] rounded-xl p-2">
             <span className="text-sm font-black text-[#6b3f29] block" data-testid="uds-alcohol">{fmtUds(totales.unidadesAlcohol)}</span>
             <span className="text-[8.5px] font-bold text-[#6b3f29] uppercase">Uds. alcohol</span>
           </div>
+        </div>
+
+        <div data-testid="ticket-comensales-bloque" className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-3 space-y-1.5">
+          <label htmlFor="ticket-comensales" className="text-[11px] font-black text-[#0e6b37] uppercase tracking-wide block">👥 Comensales finales</label>
+          <div className="flex items-center gap-2">
+            <input
+              id="ticket-comensales"
+              data-testid="ticket-comensales"
+              type="text"
+              inputMode="numeric"
+              maxLength={2}
+              value={comensalesFinales}
+              onChange={e => setComensalesFinales(e.target.value.replace(/[^\d]/g, ''))}
+              className="w-16 bg-white border border-stone-300 rounded-xl p-2 text-center text-sm font-black text-stone-800"
+              aria-invalid={parseComensales(comensalesFinales) === null}
+            />
+            <span className="text-[10px] text-stone-600 leading-snug">
+              En la app hay <b>{Math.max(0, Number(numPersonasActuales) || 0)}</b> apuntados. Pon cuántos cenaron de verdad (si se sumó más gente que no está en la app).
+            </span>
+          </div>
+          {parseComensales(comensalesFinales) !== null && parseComensales(comensalesFinales) !== (Number(numPersonasActuales) || 0) && (
+            <p data-testid="ticket-comensales-difiere" className="text-[10px] font-bold text-[#7a3412]">El ticket se reparte entre {parseComensales(comensalesFinales)} comensales ({Number(numPersonasActuales) || 0} en la app).</p>
+          )}
+          <p className="text-[10px] text-stone-500">Solo afecta al «€ por persona» y a las medias de esta cena. No cambia puntos, bote ni quién está apuntado.</p>
         </div>
 
         <button
@@ -14217,6 +14269,10 @@ function AppPrincipal() {
   const [selectedMatchId, setSelectedMatchId] = useState(null);
   const [selectedDinnerDate, setSelectedDinnerDate] = useState('');
   const [showDinnerHistory, setShowDinnerHistory] = useState(false);
+  // Cenas "sin partido" que alguien acaba de convocar desde esta pantalla: se mantienen en la lista
+  // de jornadas aunque aún no haya ni un solo apuntado (p. ej. si te borras de la cena que acabas de abrir).
+  const [fechasCenaNuevas, setFechasCenaNuevas] = useState([]);
+  const [fechaCenaNueva, setFechaCenaNueva] = useState('');
   const [showRulesModal, setShowRulesModal] = useState(false);
   // Novedades: pendientes si esta versión de novedades aún no la ha visto este navegador.
   const [novedadesPendientes, setNovedadesPendientes] = useState(() => !EDICION_CLUB && leerNovedadesVistas() !== VERSION_NOVEDADES);
@@ -15838,6 +15894,7 @@ function AppPrincipal() {
   const handleToggleSoloCena = async (rawDateStr, newState) => {
     if (!currentUser || !rawDateStr) return;
     const cleanDate = extractCleanDate(rawDateStr);
+    if (cenaCerradaDia(cleanDate)) { alert(TEXTO_CENA_CERRADA); return; }
     const normMe = normalizeName(currentUser.name);
 
     const userMatchToday = groupMatches.find(m => {
@@ -15903,6 +15960,8 @@ function AppPrincipal() {
   };
 
   const handleUpdateDinner = async (matchId, targetId, targetName, newStatus) => {
+    const partidoDeCena = matches.find(m => m.id === matchId);
+    if (cenaCerradaDe(partidoDeCena)) { alert(TEXTO_CENA_CERRADA); return; }
     setLoadingDinnerId(targetId || targetName);
     
     // 1. BACKUP: Guardamos el estado exacto de los partidos antes del cambio
@@ -17106,6 +17165,20 @@ function AppPrincipal() {
       }
     });
 
+    // Cenas sin partido: un día también es jornada de cena si alguien de este grupo se ha apuntado a
+    // él (o acabas de convocarlo tú aquí) aunque no haya ningún partido subido ese día.
+    const anadirDiaSinPartido = (clave) => {
+      const k = String(clave || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || datesMap.has(k)) return;
+      const [yy, mm, dd] = k.split('-').map(Number);
+      datesMap.set(k, { key: k, label: etiquetaFechaDia(k), dateObj: new Date(yy, mm - 1, dd, 12, 0, 0) });
+    };
+    (allDinnerGuests || []).forEach(g => {
+      if ((g.group || 'chicos').toLowerCase() !== myGroup) return;
+      anadirDiaSinPartido(extractCleanDate(g.target || g.cleanTarget));
+    });
+    (fechasCenaNuevas || []).forEach(anadirDiaSinPartido);
+
     const allDates = Array.from(datesMap.values()).sort((a, b) => b.dateObj - a.dateObj);
     const upcoming = [];
     const past = [];
@@ -17139,7 +17212,7 @@ function AppPrincipal() {
       pastDinnerDates: past,
       defaultSmartDinnerKey: bestDefaultKey
     };
-  }, [groupMatches]);
+  }, [groupMatches, allDinnerGuests, fechasCenaNuevas, myGroup]);
 // AÑADE ESTA LÍNEA AQUÍ
   const activeDinnerKey = selectedDinnerDate || defaultSmartDinnerKey;
   const matchesForDinner = useMemo(() => {
@@ -18041,7 +18114,7 @@ function AppPrincipal() {
                               {!EDICION_CLUB && (
                               <div className="flex items-center gap-1.5">
                                 <button
-                                  disabled={isProcessing}
+                                  disabled={isProcessing || cenaCerradaDe(currentMatch)}
                                   onClick={() => handleUpdateDinner(currentMatch.id, p.id, p.name, p.dinner === 'SI' ? 'PENDIENTE' : 'SI')}
                                   className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
                                     p.dinner === 'SI' ? 'bg-[#2f5d50] text-white shadow-xs' : 'bg-stone-100 text-stone-600'
@@ -18050,7 +18123,7 @@ function AppPrincipal() {
                                   Cena 🍻
                                 </button>
                                 <button
-                                  disabled={isProcessing}
+                                  disabled={isProcessing || cenaCerradaDe(currentMatch)}
                                   onClick={() => handleUpdateDinner(currentMatch.id, p.id, p.name, p.dinner === 'UNA' ? 'PENDIENTE' : 'UNA')}
                                   className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
                                     p.dinner === 'UNA' ? 'bg-[#4a3350] text-white shadow-xs' : 'bg-stone-100 text-stone-600'
@@ -18059,7 +18132,7 @@ function AppPrincipal() {
                                   Una 🍺
                                 </button>
                                 <button
-                                  disabled={isProcessing}
+                                  disabled={isProcessing || cenaCerradaDe(currentMatch)}
                                   onClick={() => handleUpdateDinner(currentMatch.id, p.id, p.name, p.dinner === 'NO' ? 'PENDIENTE' : 'NO')}
                                   className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition ${
                                     p.dinner === 'NO' ? 'bg-[#6b3f29] text-white shadow-xs' : 'bg-stone-100 text-stone-600'
@@ -18100,9 +18173,12 @@ function AppPrincipal() {
                     <p className="text-xs font-black text-stone-800 uppercase tracking-wide mb-2.5">
                       ¿Te quedas al 3º tiempo?
                     </p>
+                    {cenaCerradaDe(currentMatch) && (
+                      <p data-testid="cena-cerrada-partido" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#e8cdbd] rounded-xl px-3 py-2 mb-2.5">🔒 {TEXTO_CENA_CERRADA}</p>
+                    )}
                     <div className="flex gap-2">
                       <button
-                        disabled={isProcessing}
+                        disabled={isProcessing || cenaCerradaDe(currentMatch)}
                         onClick={() => handleUpdateDinner(currentMatch.id, mySlot.id, mySlot.name, 'SI')}
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'SI'
@@ -18113,7 +18189,7 @@ function AppPrincipal() {
                         ✓ ME QUEDO A CENAR 🍻
                       </button>
                       <button
-                        disabled={isProcessing}
+                        disabled={isProcessing || cenaCerradaDe(currentMatch)}
                         onClick={() => handleUpdateDinner(currentMatch.id, mySlot.id, mySlot.name, 'UNA')}
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'UNA'
@@ -18124,7 +18200,7 @@ function AppPrincipal() {
                         ME TOMO UNA 🍺
                       </button>
                       <button
-                        disabled={isProcessing}
+                        disabled={isProcessing || cenaCerradaDe(currentMatch)}
                         onClick={() => handleUpdateDinner(currentMatch.id, mySlot.id, mySlot.name, 'NO')}
                         className={`flex-1 py-2.5 rounded-xl font-extrabold text-[11px] leading-tight transition border ${
                           mySlot.dinner === 'NO'
@@ -18472,12 +18548,49 @@ function AppPrincipal() {
                       testid="cargar-mas-cenas"
                     />
                   )}
+                  {/* Convocar una cena un día sin partido subido */}
+                  <div data-testid="cena-sin-partido" className="pt-2 mt-1 border-t border-stone-100 space-y-1.5">
+                    <p className="text-[11px] font-bold text-stone-600">¿Cena otro día, sin partido? Elige el día y la abres tú:</p>
+                    <div className="flex gap-2">
+                      <input
+                        type="date"
+                        data-testid="cena-nueva-fecha"
+                        aria-label="Día de la cena"
+                        min={hoyISOLocal()}
+                        value={fechaCenaNueva}
+                        onChange={(e) => setFechaCenaNueva(e.target.value)}
+                        className="flex-1 min-w-0 bg-stone-50 border border-stone-300 rounded-xl p-2 text-xs font-bold text-stone-800"
+                      />
+                      <button
+                        data-testid="cena-nueva-convocar"
+                        disabled={!/^\d{4}-\d{2}-\d{2}$/.test(fechaCenaNueva) || fechaCenaNueva < hoyISOLocal()}
+                        onClick={() => {
+                          const clave = fechaCenaNueva;
+                          if (!/^\d{4}-\d{2}-\d{2}$/.test(clave) || clave < hoyISOLocal()) return;
+                          setFechasCenaNuevas(prev => (prev.includes(clave) ? prev : [...prev, clave]));
+                          setShowDinnerHistory(false);
+                          setSelectedDinnerDate(clave);
+                          setFechaCenaNueva('');
+                          handleToggleSoloCena(clave, 'SI');
+                        }}
+                        className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-[#2f5d50] text-white shadow-xs disabled:opacity-40"
+                      >
+                        🍻 Convocar cena
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-stone-400">Te apuntas tú y el día aparece en la lista para que el resto se apunte. Si ese día juegas un partido, la cena se confirma en tu partido.</p>
+                  </div>
                 </div>
 
                 <div className="bg-[#f1f7f3] border border-[#cfe3d6] rounded-2xl p-4 text-center">
                   <p className="text-xs font-black text-[#0e6b37] mb-2">
                     ¿Te vienes a la cena este {currentVisualDinnerLabel}? 🍻
                   </p>
+                  {cenaCerradaDia(activeDinnerKey) ? (
+                    <p data-testid="cena-cerrada-tab" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#e8cdbd] rounded-xl px-3 py-2">
+                      🔒 {TEXTO_CENA_CERRADA}{isUserInDinner ? ' Estás apuntado.' : ''}
+                    </p>
+                  ) : (
                   <button
                     onClick={() => handleToggleSoloCena(activeDinnerKey, isUserInDinner ? 'NO' : 'SI')}
                     className={`py-2 px-4 rounded-xl text-xs font-bold transition shadow-xs ${
@@ -18488,6 +18601,7 @@ function AppPrincipal() {
                   >
                     {isUserInDinner ? '✓ Apuntado a la cena (Clic para borrarte)' : '+ ¡Me apunto a cenar!'}
                   </button>
+                  )}
                 </div>
 
                 <div className="bg-white rounded-3xl p-5 border border-[#efd9cb] shadow-xs space-y-4">
