@@ -144,6 +144,7 @@ const ETIQUETAS_ACCION = {
   GUARDAR_TICKET_CENA: ['Guardando el ticket', 'el ticket'],
   OCR_TICKET_CENA: ['Leyendo el ticket', 'la lectura del ticket'],
   CREAR_CONVOCATORIA: ['Enviando la propuesta', 'la propuesta'],
+  EXTENDER_CONVOCATORIA: ['Avisando a tu círculo', 'el aviso a tu círculo'],
   RESPONDER_CONVOCATORIA: ['Enviando tu respuesta', 'tu respuesta'],
   ASIGNAR_CONVOCATORIA: ['Asignando la plaza', 'la plaza'],
   CANCELAR_CONVOCATORIA: ['Cancelando la propuesta', 'la cancelación'],
@@ -183,7 +184,7 @@ const ACCIONES_SILENCIOSAS = {
 const ACCIONES_CON_AVISO_PROPIO = {
   REGISTRAR_JUGADOR: 1, REGISTRAR_INVITADO_EVENTO: 1, CREAR_PIN_JUGADOR: 1, SOLICITAR_RESET_PIN: 1, GUARDAR_FILTROS_AVISOS: 1, GUARDAR_VALORACION_PARTIDO: 1, OCR_TICKET_CENA: 1, GUARDAR_TICKET_CENA: 1,
   CREAR_PARTIDO_PLAYTOMIC: 1, ACTUALIZAR_PLAYTOMIC_PARTIDO: 1, MODIFICAR_JUGADORES_MANUAL: 1,
-  CREAR_CONVOCATORIA: 1, RESPONDER_CONVOCATORIA: 1,
+  CREAR_CONVOCATORIA: 1, RESPONDER_CONVOCATORIA: 1, EXTENDER_CONVOCATORIA: 1,
   ASIGNAR_CONVOCATORIA: 1, CANCELAR_CONVOCATORIA: 1, CONVERTIR_CONVOCATORIA: 1,
   GUARDAR_DISPONIBILIDAD: 1,
   CREAR_EVENTO: 1, RESPONDER_EVENTO: 1, CERRAR_EVENTO: 1, REABRIR_EVENTO: 1, CANCELAR_EVENTO: 1, RECORDAR_EVENTO: 1, CONVERTIR_EVENTO: 1,
@@ -2117,6 +2118,26 @@ function cenaCerradaDia(claveDia) {
   return /^\d{4}-\d{2}-\d{2}$/.test(k) && esCenaComputable(k, k);
 }
 
+// TORNEO CERRADO: a partir de las 09:00 del día siguiente a su fecha de fin el torneo ya ha ocurrido y desde la app
+// no se puede cambiar nada (cena, equipos, capitanes, invitados, borrarlo, nombre, fechas...) salvo anotar
+// resultados. El servidor lo exige igual; las correcciones, a mano en la hoja.
+const TEXTO_TORNEO_CERRADO = 'Este torneo ya ha terminado (se cierra a las 09:00 del día siguiente a su fecha de fin): solo se pueden añadir resultados.';
+function finDeTorneo(t) {
+  if (!t) return '';
+  const f = String(t.endDate || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(f)) return f;
+  const s0 = String(t.startDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s0)) return '';
+  const mm = /^(\d{1,2}):(\d{2})/.exec(String(t.startTime || '00:00'));
+  const d = new Date(Number(s0.slice(0, 4)), Number(s0.slice(5, 7)) - 1, Number(s0.slice(8, 10)), mm ? Number(mm[1]) : 0, mm ? Number(mm[2]) : 0, 0, 0);
+  d.setMinutes(d.getMinutes() + (Number(t.duration) > 0 ? Number(t.duration) : 120));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function torneoCerrado(t) {
+  const fin = finDeTorneo(t);
+  return /^\d{4}-\d{2}-\d{2}$/.test(fin) && esCenaComputable(fin, fin);
+}
+
 // NUEVO (Home · "Estadísticas individuales"): cuántas semanas llevas sin jugar / sin ganar /
 // sin perder / sin quedarte a cenar. A petición explícita de Marcos, el alcance es "Todo" —
 // Liga regular + Amistosos + Torneos — así que un partido o cena de cualquier tipo cuenta para
@@ -2686,11 +2707,11 @@ function CriteriosModal({ isOpen, onClose }) {
         <section className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-4 space-y-2">
           <h4 className="font-extrabold text-[#7a3412] text-xs uppercase tracking-wide">🙌 {pach}: proponer partidos</h4>
           <ul className="text-xs text-[#7a3412] space-y-1.5 list-disc list-inside">
-            <li><strong>Proponer un partido:</strong> desde Inicio o desde {pach}, pulsa "🙌 Proponer un partido". Indica día, hora, cuántos jugadores buscas (1 a 3), el sitio (opcional), si ya tienes la pista reservada y, si quieres, el enlace de la reserva y una nota.</li>
+            <li><strong>Proponer un partido:</strong> desde Inicio o desde {pach}, pulsa "🙌 Proponer un partido". Indica día, hora, cuántos jugadores buscas (1 a 3), el sitio (opcional), si ya tienes la pista reservada y, si quieres, el enlace de la reserva y una nota. Si avisas a menos personas de las que buscas, la app te pregunta si prefieres avisar solo a ellas o a todos los que encajan; y puedes permitir que quienes la reciban la pasen a su círculo (tú sigues decidiendo quién entra).</li>
             <li><strong>A quién le llega:</strong> avisamos a los del grupo que no tengan ya partido ese día. Quien pueda pulsa "🙋 Puedo jugar" (o "No puedo"); tú recibes los avisos solo de quienes pueden.</li>
             <li><strong>Tú decides quién entra:</strong> decir "puedo" no resta plaza. En tu propuesta ves "Quién puede" y pulsas "Confirmar" a quien quieras (puedes quitar la confirmación). Después, "🎾 Crear partido" (o "Crear con los confirmados" si aún faltan) lo convierte en partido. Si ya estás confirmado/a y te echas atrás, se avisa al organizador.</li>
             <li><strong>Vetar a alguien:</strong> en la propuesta, "🚫 Vetar a alguien" oculta la propuesta a quien marques: no la ve, no recibe avisos y no sabe que lo has vetado.</li>
-            <li><strong>🕒 Disponibles:</strong> en la pestaña "Disponibles" de {pach} marca cuándo estás libre (día y franja). Quien busque gente ve quién está disponible cada día, marca a quien quiera y pulsa "💌 Proponer partido a…": la propuesta solo les llega a ellos.</li>
+            <li><strong>🕒 Disponibles:</strong> en la pestaña "Disponibles" de {pach} marca cuándo sueles estar libre (días de la semana y franja horaria; vale cada semana hasta que la retires). Quien busque gente ve quién está disponible cada día, marca a quien quiera y pulsa "💌 Proponer partido a…": la propuesta solo les llega a ellos.</li>
           </ul>
         </section>
 
@@ -5691,16 +5712,17 @@ const NV_PREGUNTAS = [
   { t: '¿Con qué frecuencia juegas?', o: ['Menos de 1 vez al mes', '1–3 veces al mes', '1 vez por semana', '2–3 veces por semana', '4 o más por semana'] },
   { t: '¿Cómo usas las paredes?', o: ['Casi no las uso', 'A veces devuelvo de pared', 'Controlo la bajada y la salida de pared', 'Las uso con intención táctica'] },
   { t: '¿Qué golpes dominas con regularidad? (marca todos los que apliquen)', multi: true, o: ['Volea de derecha', 'Volea de revés', 'Bandeja', 'Víbora', 'Remate por 3', 'Remate por 4'] },
-  { t: '¿Contra qué nivel de rivales juegas normalmente?', o: ['Principiantes', 'Mi nivel, jugadores ocasionales', 'Jugadores habituales de club', 'Buenos jugadores', 'Jugadores de competición'] },
-  { t: '¿Qué competición has jugado?', o: ['Ninguna', 'Americanas o ligas sociales', 'Torneos de club', 'Ligas o torneos federados', 'Circuito regional o nacional'] },
-  { t: '¿Cómo describes tu juego táctico?', o: ['Devuelvo la bola y poco más', 'Sé colocarme básicamente', 'Cambios de posición y ataque a la red', 'Construyo los puntos con intención'] }
+  { t: '¿Contra qué nivel de rivales juegas normalmente? (puedes marcar varios; cuenta el más alto)', multi: true, max: true, o: ['Principiantes', 'Mi nivel, jugadores ocasionales', 'Jugadores habituales de club', 'Buenos jugadores', 'Jugadores de competición'] },
+  { t: '¿Qué competición has jugado? (puedes marcar varias; cuenta la más alta)', multi: true, max: true, o: ['Ninguna', 'Americanas o ligas sociales', 'Torneos de club', 'Ligas o torneos federados', 'Circuito regional o nacional'] },
+  { t: '¿Cómo describes tu juego táctico? (puedes marcar varias; cuenta la más alta)', multi: true, max: true, o: ['Devuelvo la bola y poco más', 'Sé colocarme básicamente', 'Cambios de posición y ataque a la red', 'Construyo los puntos con intención'] }
 ];
-const nvRespVacias = () => [null, null, null, [], null, null, null];
-const nvRespCompletas = r => Array.isArray(r) && r.length === 7 && r.every((x, i) => (i === 3 ? Array.isArray(x) : (typeof x === 'number')));
+const nvRespVacias = () => [null, null, null, [], [], [], []];
+// Preguntas 1–3: una respuesta (número). Pregunta 4 (golpes): varias, suma una por golpe. Preguntas 5–7: varias, cuenta la más alta (al menos una).
+const nvRespCompletas = r => Array.isArray(r) && r.length === 7 && r.every((x, i) => (i === 3 ? Array.isArray(x) : i >= 4 ? (Array.isArray(x) && x.length > 0) : (typeof x === 'number')));
 // Misma fórmula que el servidor: puntos × 6 / 28, un decimal, tope 5,5 (la respuesta del servidor es la que vale).
 function nivelDeCuestionario(r) {
   if (!nvRespCompletas(r)) return null;
-  const puntos = r.reduce((s, x, i) => s + (i === 3 ? x.length : x), 0);
+  const puntos = r.reduce((s, x, i) => s + (i === 3 ? x.length : i >= 4 ? Math.max(...x) : x), 0);
   return { puntos, nivel: Math.min(5.5, Math.round(puntos * 6 / 28 * 10) / 10) };
 }
 const nvTexto = n => (n === null || n === undefined || n === '' || isNaN(Number(n)) ? '—' : Number(n).toFixed(1));
@@ -7023,9 +7045,14 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
   const [categoria, setCategoria] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Aviso a menos gente que plazas: se pregunta si se deja solo a esas personas o se amplía a todos.
+  const [decidiendo, setDecidiendo] = useState(false);
+  // Los avisados pueden pasar la propuesta a su círculo (solo cuando va dirigida a personas concretas).
+  const [extensible, setExtensible] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      setDecidiendo(false); setExtensible(false);
       setCategoria('');
       setPlazas(dirigida ? Math.min(3, Math.max(1, destinatarios.length)) : 1);
       setFecha(deUnPartido ? partido.dia : (fechaInicial || '')); setHora(deUnPartido ? partido.hora : (horaInicial || '21:00'));
@@ -7051,6 +7078,37 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
   const libresPartido = deUnPartido ? Math.max(0, 4 - jugadoresPartido.length) : 0;
   const plazasPartido = deUnPartido ? Math.min(3, libresPartido + retirados.length) : 0;
 
+  // A cuántas personas se avisa: las de una propuesta dirigida o las de «mi círculo»; 0 = a todos los que encajan.
+  const avisadosN = deUnPartido ? 0 : (dirigida ? destinatarios.length : (usarCirculo ? circulo.length : 0));
+  const plazasPedidas = deUnPartido ? plazasPartido : plazas;
+  const faltaAmpliar = avisadosN > 0 && avisadosN < plazasPedidas;
+
+  const enviar = async (modo) => {
+    // modo 'todos': se amplía el aviso a todos los que encajan (deja de ser dirigida / de círculo).
+    const aTodos = modo === 'todos';
+    const restringida = !aTodos && avisadosN > 0;
+    setError('');
+    setEnviando(true);
+    let res;
+    try {
+      res = await onSubmit({
+        tipo: dirigida && !aTodos ? 'DIRIGIDA' : 'FALTAN', fechaISO: `${fecha} ${hora}`,
+        plazas: plazasPedidas, lugar: lugar.trim(), pistaReservada: pista,
+        link: deUnPartido ? (/^https?:\/\//i.test(partido.url || '') ? partido.url : '') : link.trim(),
+        nota: nota.trim(),
+        destinatarios: aTodos ? [] : (dirigida ? destinatarios.map(d => d.id) : (usarCirculo ? circulo : [])),
+        vetados: dirigida && !aTodos ? [] : vetados,
+        ...(dirigida && !aTodos ? {} : { nivelMin: textoANivel(nivelMin), nivelMax: textoANivel(nivelMax) }),
+        ...(restringida && extensible ? { extensible: true } : {}),
+        ...(EDICION_CLUB && !deUnPartido && categoria ? { genero: categoria } : {}),
+        ...(deUnPartido ? { partidoId: partido.id, retirados } : {})
+      });
+    } finally {
+      setEnviando(false);
+    }
+    if (res && res.ok === false) { setDecidiendo(false); setError(res.error || 'No se ha podido crear la propuesta.'); }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (enviando) return;
@@ -7059,25 +7117,8 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
     const cuando = new Date(`${fecha}T${hora}`);
     if (isNaN(cuando.getTime()) || cuando.getTime() <= Date.now()) { setError('Esa fecha y hora ya han pasado.'); return; }
     if (link.trim() && !/^https?:\/\//i.test(link.trim())) { setError('El enlace debe empezar por http:// o https://'); return; }
-    setError('');
-    setEnviando(true);
-    let res;
-    try {
-      res = await onSubmit({
-        tipo: dirigida ? 'DIRIGIDA' : 'FALTAN', fechaISO: `${fecha} ${hora}`,
-        plazas: deUnPartido ? plazasPartido : plazas, lugar: lugar.trim(), pistaReservada: pista,
-        link: deUnPartido ? (/^https?:\/\//i.test(partido.url || '') ? partido.url : '') : link.trim(),
-        nota: nota.trim(),
-        destinatarios: dirigida ? destinatarios.map(d => d.id) : (usarCirculo ? circulo : []),
-        vetados: dirigida ? [] : vetados,
-        ...(dirigida ? {} : { nivelMin: textoANivel(nivelMin), nivelMax: textoANivel(nivelMax) }),
-        ...(EDICION_CLUB && !deUnPartido && categoria ? { genero: categoria } : {}),
-        ...(deUnPartido ? { partidoId: partido.id, retirados } : {})
-      });
-    } finally {
-      setEnviando(false);
-    }
-    if (res && res.ok === false) setError(res.error || 'No se ha podido crear la propuesta.');
+    if (faltaAmpliar) { setError(''); setDecidiendo(true); return; }
+    await enviar('tal-cual');
   };
 
   return (
@@ -7271,6 +7312,13 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
           );
         })()}
 
+        {avisadosN > 0 && (
+          <label className="flex items-start gap-2 text-[11px] font-bold text-stone-700 bg-stone-50 rounded-xl p-2.5">
+            <input type="checkbox" data-testid="conv-extensible" checked={extensible} onChange={e => setExtensible(e.target.checked)} className="w-4 h-4 mt-0.5" />
+            <span>Los avisados pueden pasarla a su círculo<span className="block text-[10px] font-semibold text-stone-500">Si falta gente, quien la recibe podrá avisar a las personas de su círculo. Tú sigues decidiendo quién entra.</span></span>
+          </label>
+        )}
+
         {!deUnPartido && (
           <label className="block">
             <span className="text-[10px] font-black uppercase text-stone-500">Enlace de la reserva (opcional)</span>
@@ -7287,10 +7335,25 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
           <div className="bg-[#f6ede6] border border-[#ead3bf] text-[#6b3f29] text-[11px] font-bold rounded-xl p-2">⚠️ {error}</div>
         )}
 
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} disabled={enviando} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">Cancelar</button>
-          <button type="submit" disabled={enviando} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Proponer'}</button>
-        </div>
+        {decidiendo && faltaAmpliar ? (
+          <div data-testid="conv-decision" className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-xl p-2.5 space-y-2">
+            <p className="text-[11px] font-bold text-[#7a3412]">
+              Buscas {plazasPedidas} {plazasPedidas === 1 ? 'jugador' : 'jugadores'} pero solo avisas a {avisadosN} {avisadosN === 1 ? 'persona' : 'personas'}. ¿Qué prefieres?
+            </p>
+            <button type="button" data-testid="conv-decision-todos" disabled={enviando} onClick={() => enviar('todos')} className="w-full py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">
+              📣 Avisar a todos los que encajan
+            </button>
+            <button type="button" data-testid="conv-decision-solo" disabled={enviando} onClick={() => enviar('solo')} className="w-full py-2 bg-white border border-[#0e6b37] text-[#0e6b37] font-bold text-xs rounded-xl disabled:opacity-50">
+              {avisadosN === 1 ? 'Solo a esa persona' : `Solo a esas ${avisadosN} personas`}{extensible ? ' (y a su círculo)' : ''}
+            </button>
+            <button type="button" data-testid="conv-decision-volver" disabled={enviando} onClick={() => setDecidiendo(false)} className="w-full py-1.5 text-[11px] font-bold text-stone-500 underline">Volver y cambiarlo</button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} disabled={enviando} className="flex-1 py-2 bg-stone-100 font-bold text-xs rounded-xl disabled:opacity-50">Cancelar</button>
+            <button type="submit" disabled={enviando} className="flex-1 py-2 bg-[#0e6b37] text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50">{enviando ? 'Enviando…' : 'Proponer'}</button>
+          </div>
+        )}
       </form>
     </div>
   );
@@ -7298,12 +7361,14 @@ function NuevaConvocatoriaModal({ isOpen, onClose, onSubmit, destinatarios = [],
 
 // Panel "Disponibles": quien tiene un hueco lo publica; quien necesita gente ve quién está libre y
 // les propone un partido (propuesta dirigida: solo les llega a ellos).
+// La disponibilidad se marca POR DÍA DE LA SEMANA y franja horaria («los martes de 19 a 22») y vale cada semana hasta
+// que se retire; no hace falta ir poniendo fechas. El servidor la despliega en fechas concretas de los próximos días.
+const DISP_DIAS_SEMANA = [
+  { n: 1, corto: 'Lun', largo: 'Lunes' }, { n: 2, corto: 'Mar', largo: 'Martes' }, { n: 3, corto: 'Mié', largo: 'Miércoles' },
+  { n: 4, corto: 'Jue', largo: 'Jueves' }, { n: 5, corto: 'Vie', largo: 'Viernes' }, { n: 6, corto: 'Sáb', largo: 'Sábado' }, { n: 7, corto: 'Dom', largo: 'Domingo' }
+];
 function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onGuardar, onEliminar, onContactar }) {
-  const hoyISO = (() => {
-    const n = new Date();
-    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-  })();
-  const [dia, setDia] = useState('');
+  const [diasSel, setDiasSel] = useState([]);
   const [desde, setDesde] = useState('19:00');
   const [hasta, setHasta] = useState('22:00');
   const [nota, setNota] = useState('');
@@ -7311,10 +7376,18 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
   const [enviando, setEnviando] = useState(false);
   const [seleccion, setSeleccion] = useState({ dia: '', ids: [] });
 
-  const mias = useMemo(
-    () => (disponibilidades || []).filter(d => d.idJugador === currentUser.id).sort((a, b) => (a.dia + a.desde).localeCompare(b.dia + b.desde)),
-    [disponibilidades, currentUser]
-  );
+  // Mis franjas: una por regla semanal (aunque el servidor la despliegue en varias fechas) + las puntuales antiguas.
+  const mias = useMemo(() => {
+    const vistas = new Set();
+    const lista = [];
+    (disponibilidades || []).filter(d => d.idJugador === currentUser.id).forEach(d => {
+      const clave = d.reglaId || d.id;
+      if (vistas.has(clave)) return;
+      vistas.add(clave);
+      lista.push({ ...d, clave });
+    });
+    return lista.sort((a, b) => (a.semanal ? 0 : 1) - (b.semanal ? 0 : 1) || (a.semanal - b.semanal) || (a.dia + a.desde).localeCompare(b.dia + b.desde) || a.desde.localeCompare(b.desde));
+  }, [disponibilidades, currentUser]);
 
   // Las de los demás del mismo grupo, agrupadas por día.
   const porDia = useMemo(() => {
@@ -7332,21 +7405,28 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
   const handleGuardar = async (e) => {
     e.preventDefault();
     if (enviando) return;
-    if (!dia) { setError('Elige el día.'); return; }
+    if (!diasSel.length) { setError('Elige al menos un día de la semana.'); return; }
+    if (!desde || !hasta) { setError('Indica la franja horaria.'); return; }
     if (hasta <= desde) { setError('La hora final debe ser posterior a la inicial.'); return; }
-    const fin = new Date(`${dia}T${hasta}`);
-    if (isNaN(fin.getTime()) || fin.getTime() <= Date.now()) { setError('Esa franja ya ha pasado.'); return; }
     setError('');
     setEnviando(true);
-    let res;
+    const fallos = [];
+    let nuevas = 0;
     try {
-      res = await onGuardar({ dia, desde, hasta, nota: nota.trim() });
+      // Una franja por cada día marcado (mismo horario y misma nota).
+      for (const n of [...diasSel].sort()) {
+        const res = await onGuardar({ diaSemana: n, desde, hasta, nota: nota.trim() });
+        if (res && res.ok === false) fallos.push(res.error || 'No se ha podido guardar.');
+        else nuevas++;
+      }
     } finally {
       setEnviando(false);
     }
-    if (res && res.ok === false) setError(res.error || 'No se ha podido guardar.');
-    else { setNota(''); }
+    if (fallos.length && !nuevas) setError(fallos[0]);
+    else if (fallos.length) setError(fallos[0] + ' (el resto sí se ha guardado)');
+    else { setNota(''); setDiasSel([]); }
   };
+  const alternarDia = (n) => { setDiasSel(prev => (prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n])); setError(''); };
 
   const alternar = (d) => {
     setSeleccion(prev => {
@@ -7371,12 +7451,27 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
   return (
     <div className="space-y-3">
       <form onSubmit={handleGuardar} className="bg-white rounded-2xl p-3.5 border border-[#efd9cb] shadow-xs space-y-2.5">
-        <span className="font-black text-stone-900 text-xs block">🕒 Marca cuándo estás libre</span>
-        <div className="grid grid-cols-3 gap-1.5">
-          <label className="block col-span-3 sm:col-span-1">
-            <span className="text-[10px] font-black uppercase text-stone-500">Día</span>
-            <input type="date" min={hoyISO} value={dia} onChange={e => { setDia(e.target.value); setError(''); }} className="w-full border rounded-lg p-1.5 text-xs font-semibold" />
-          </label>
+        <div>
+          <span className="font-black text-stone-900 text-xs block">🕒 Marca cuándo sueles estar libre</span>
+          <span className="text-[11px] text-stone-500 block">Elige los días de la semana y la franja: vale cada semana hasta que la retires.</span>
+        </div>
+        <div className="flex gap-1" role="group" aria-label="Días de la semana">
+          {DISP_DIAS_SEMANA.map(d => {
+            const on = diasSel.includes(d.n);
+            return (
+              <button
+                key={d.n}
+                type="button"
+                data-testid={`disp-dia-${d.n}`}
+                aria-pressed={on}
+                aria-label={d.largo}
+                onClick={() => alternarDia(d.n)}
+                className={`flex-1 py-2 rounded-lg text-[11px] font-black border transition ${on ? 'bg-[#0e6b37] border-[#0e6b37] text-white' : 'bg-white border-[#efd9cb] text-stone-600'}`}
+              >{d.corto}</button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
           <label className="block">
             <span className="text-[10px] font-black uppercase text-stone-500">Desde</span>
             <input type="time" value={desde} onChange={e => { setDesde(e.target.value); setError(''); }} className="w-full border rounded-lg p-1.5 text-xs font-semibold" />
@@ -7393,9 +7488,11 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
         {mias.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {mias.map(d => (
-              <span key={d.id} className="inline-flex items-center gap-1 bg-[#eef4f0] text-[#2f5d50] text-[11px] font-bold px-2.5 py-1 rounded-full">
-                {etiquetaFechaDia(d.dia).replace(/ 20\d{2}$/, '')} · {d.desde}–{d.hasta}
-                <button type="button" onClick={() => onEliminar(d)} className="font-black" aria-label="Retirar disponibilidad">✕</button>
+              <span key={d.clave} data-testid={`disp-mia-${d.clave}`} className="inline-flex items-center gap-1 bg-[#eef4f0] text-[#2f5d50] text-[11px] font-bold px-2.5 py-1 rounded-full">
+                {d.semanal
+                  ? `${(DISP_DIAS_SEMANA.find(x => x.n === d.semanal) || {}).largo || ''} · ${d.desde}–${d.hasta} · cada semana`
+                  : `${etiquetaFechaDia(d.dia).replace(/ 20\d{2}$/, '')} · ${d.desde}–${d.hasta}`}
+                <button type="button" onClick={() => onEliminar({ id: d.clave })} className="font-black" aria-label="Retirar disponibilidad">✕</button>
               </span>
             ))}
           </div>
@@ -7432,7 +7529,7 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
                     <span className="min-w-0 flex-1">
                       <span className="font-bold text-stone-800 text-[12px] block truncate">{d.nombre}</span>
                       <span className="text-[10px] text-stone-500 block truncate">
-                        {d.desde}–{d.hasta}{d.nota ? ` · ${d.nota}` : ''}{ocupado ? ' · ya tiene partido ese día' : ''}
+                        {d.desde}–{d.hasta}{d.semanal ? ' · cada semana' : ''}{d.nota ? ` · ${d.nota}` : ''}{ocupado ? ' · ya tiene partido ese día' : ''}
                       </span>
                     </span>
                   </button>
@@ -7451,7 +7548,7 @@ function DisponiblesPanel({ currentUser, players, matches, disponibilidades, onG
   );
 }
 
-function PachangaScreen({ currentUser, players, matches, convocatorias, disponibilidades, resaltarId, trabajando, onBack, onNueva, onResponder, onAsignar, onCancelar, onConvertir, onAnadirAPartido, onAbrirPartido, onGuardarDisp, onEliminarDisp, onContactar, recomendaciones = null, modo = null }) {
+function PachangaScreen({ currentUser, players, matches, convocatorias, disponibilidades, resaltarId, trabajando, onBack, onNueva, onResponder, onExtender, onAsignar, onCancelar, onConvertir, onAnadirAPartido, onAbrirPartido, onGuardarDisp, onEliminarDisp, onContactar, recomendaciones = null, modo = null }) {
   // modo 'proponer' = tus propuestas (+ crear, Disponibles, rivales recomendados); modo 'abiertos' = las de los demás para responder.
   const [vista, setVista] = useState('propuestas');
   const visibles = useMemo(() => {
@@ -7607,6 +7704,7 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
               <button onClick={() => onAbrirPartido(c.partidoId)} className="w-full py-2 bg-[#2f5d50] text-white font-bold text-xs rounded-xl">✅ Partido listo · Ver partido</button>
             ) : esMia ? (
               <div className="space-y-2">
+                {c.extensible && <div data-testid={`conv-ext-info-${c.id}`} className="text-[10px] font-bold text-[#0e6b37] bg-[#f1f7f3] rounded-lg px-2 py-1">📣 Los avisados pueden pasarla a su círculo{c.alcanzadosN > 0 ? ` · ya ha llegado a ${c.alcanzadosN} ${c.alcanzadosN === 1 ? 'persona más' : 'personas más'}` : ''}</div>}
                 <div className="bg-stone-50 rounded-xl p-2.5 space-y-1.5">
                   <span className="text-[10px] font-black uppercase text-stone-500 block">Quién puede ({quienesPueden.length}) · tú decides quién entra</span>
                   {quienesPueden.length === 0 ? (
@@ -7669,6 +7767,12 @@ function PachangaScreen({ currentUser, players, matches, convocatorias, disponib
                     {mia && mia.respuesta === 'NO' ? 'No puedo ✓' : 'No puedo'}
                   </button>
                 </div>
+                {c.puedeExtender && (
+                  <button data-testid={`conv-extender-${c.id}`} onClick={() => onExtender && onExtender(c)} disabled={ocupado} className="w-full py-2 bg-[#f1f7f3] border border-[#cfe3d6] text-[#0e6b37] font-bold text-xs rounded-xl disabled:opacity-40">
+                    📣 Pasar a mi círculo
+                  </button>
+                )}
+                {c.extendida && <div data-testid={`conv-extendida-${c.id}`} className="text-[10px] text-stone-500 text-center">Ya la has pasado a tu círculo.</div>}
               </div>
             )}
           </div>
@@ -10216,7 +10320,7 @@ function TournamentCreatorModal({ isOpen, onClose, allPlayers, tournaments, onTo
               <h3 className="text-base font-black text-stone-900">Modo Torneo CTC</h3>
             </div>
             <p className="text-[10px] text-stone-400 font-bold uppercase tracking-wide">
-              Paso {step} de {tournamentMode === 'equipos' ? 5 : 4} · Aislado de liga regular
+              Paso {tournamentMode !== 'equipos' && step > 3 ? step - 1 : step} de {tournamentMode === 'equipos' ? 5 : 4} · Aislado de liga regular
             </p>
           </div>
           <button onClick={onClose} className="text-stone-400 hover:text-stone-700 text-2xl font-bold">&times;</button>
@@ -15570,7 +15674,8 @@ function AppPrincipal() {
   };
 
   const handleEliminarDisponibilidad = async (d) => {
-    setDisponibilidades(prev => (prev || []).filter(x => x.id !== d.id));
+    // Retirar una franja semanal retira todas sus fechas desplegadas (d.id es el id de la regla).
+    setDisponibilidades(prev => (prev || []).filter(x => (x.reglaId || x.id) !== d.id));
     // Si falla, el indicador global enseña el aviso y recarga los datos (la franja vuelve a la lista).
     await postConvocatoria({ action: 'ELIMINAR_DISPONIBILIDAD', idDisponibilidad: d.id, idJugador: currentUser.id }, 30000);
     fetchData(true);
@@ -15643,6 +15748,17 @@ function AppPrincipal() {
       setConvocatorias(antes);
       alert(res.error || 'No se ha podido guardar tu respuesta.');
     }
+    fetchData(true);
+  };
+
+  // Un avisado pasa la propuesta a su círculo (solo si quien la organizó lo permitió).
+  const handleExtenderConvocatoria = async (c) => {
+    if (convTrabajando[c.id]) return;
+    marcarConvTrabajando(c.id, true);
+    const res = await postConvocatoria({ action: 'EXTENDER_CONVOCATORIA', idConvocatoria: c.id, idJugador: currentUser.id }, 30000);
+    marcarConvTrabajando(c.id, false);
+    if (!res.ok) alert(res.error || 'No se ha podido pasar la propuesta.');
+    else alert(`Listo: has avisado a ${res.avisados} ${res.avisados === 1 ? 'persona' : 'personas'} de tu círculo.`);
     fetchData(true);
   };
 
@@ -16338,7 +16454,9 @@ function AppPrincipal() {
     fetchData(true);
   };
 
+  const torneoCerradoPorId = (tId) => torneoCerrado((activeTournaments || []).find(t => t.id === tId));
   const handleDeleteTournament = async (tId) => {
+    if (torneoCerradoPorId(tId)) { alert(TEXTO_TORNEO_CERRADO); return; }
     const updated = activeTournaments.filter(t => t.id !== tId);
     setActiveTournaments(updated);
     localStorage.setItem('padel_ctc_tournaments', JSON.stringify(updated));
@@ -16447,12 +16565,14 @@ function AppPrincipal() {
   }, [activeTournaments, currentUser && currentUser.id]);
 
   const pedirBorrarTorneo = (t) => {
+    if (torneoCerrado(t)) { alert(TEXTO_TORNEO_CERRADO); return; } // no se pregunta «¿borrar?» si luego no se puede
     if (window.confirm(`¿Borrar el torneo «${t.name}»?\n\nSe eliminan el cuadro y todos los resultados, y no se puede deshacer.`)) {
       handleDeleteTournament(t.id);
     }
   };
 
   const handleUpdateTournamentDinner = async (tId, participantId, newDinnerStatus) => {
+    if (torneoCerradoPorId(tId)) { alert(TEXTO_TORNEO_CERRADO); return; }
     let tournamentToSync = null;
 
     const updatedTournaments = activeTournaments.map(t => {
@@ -16487,6 +16607,7 @@ function AppPrincipal() {
   // handleValidateClubRequest) — así el aviso y la primera validación quedan en manos de quien
   // conoce al invitado, y el administrador solo ejecuta el cambio de grupo final.
   const handleRequestClubJoin = async (tId, idJugador) => {
+    if (torneoCerradoPorId(tId)) { alert(TEXTO_TORNEO_CERRADO); return; }
     const updatedTournaments = activeTournaments.map(t => {
       if (t.id !== tId) return t;
       return {
@@ -16579,6 +16700,7 @@ function AppPrincipal() {
     }
   };
   const handleUpdateDraftTeam = async (tId, playerId, teamNum) => {
+    if (torneoCerradoPorId(tId)) { alert(TEXTO_TORNEO_CERRADO); return; }
     let tournamentToSync = null;
     const updatedTournaments = activeTournaments.map(t => {
       if (t.id !== tId) return t;
@@ -16608,6 +16730,7 @@ function AppPrincipal() {
   // es realmente el capitán designado para ese equipo: ni el organizador ni ningún otro jugador
   // pueden validar en nombre de un capitán.
   const handleSetCaptainValidation = async (tId, captainNum, value) => {
+    if (torneoCerradoPorId(tId)) { alert(TEXTO_TORNEO_CERRADO); return; }
     let tournamentToSync = null;
     let allowed = false;
     const updatedTournaments = activeTournaments.map(t => {
@@ -17131,11 +17254,16 @@ function AppPrincipal() {
     return { abiertasOtras: otras, propiasAbiertas: propias };
   }, [convocatorias, currentUser]);
   // Un enlace o un aviso a una propuesta abre «Proponer partido» o «Partidos abiertos» según de quién sea.
+  // Solo se redirige UNA vez por cada propuesta resaltada: antes se repetía cada vez que cambiaba la pestaña, y a quien
+  // le habían añadido a la propuesta de otra persona «Proponer partido» le llevaba siempre a «Partidos abiertos».
+  const convRedirigidaRef = useRef(null);
   useEffect(() => {
     if (!convResaltada || !currentUser) return;
-    if (activeTab !== 'pachanga' && activeTab !== 'abiertos') return;
+    if (convRedirigidaRef.current === convResaltada) return;
     const c = (convocatorias || []).find(x => x.id === convResaltada);
     if (!c) return;
+    convRedirigidaRef.current = convResaltada;
+    if (activeTab !== 'pachanga' && activeTab !== 'abiertos') return;
     const destino = pestanaConvocatoria(c, currentUser);
     if (destino !== activeTab) setActiveTab(destino);
   }, [convResaltada, convocatorias, activeTab, currentUser]);
@@ -17718,6 +17846,7 @@ function AppPrincipal() {
             onBack={() => setActiveTab('inicio')}
             onNueva={abrirNuevaConvocatoria}
             onResponder={handleResponderConvocatoria}
+            onExtender={handleExtenderConvocatoria}
             onAsignar={handleAsignarConvocatoria}
             onCancelar={handleCancelarConvocatoria}
             onConvertir={handleConvertirConvocatoria}
@@ -18959,6 +19088,7 @@ function AppPrincipal() {
 
                       // RECUPERADO: Función de Auto-Equilibrado para el borrador
                       const handleAutoBalanceDraft = () => {
+                        if (torneoCerrado(t)) { alert(TEXTO_TORNEO_CERRADO); return; }
                         const participantsList = t.participants || [];
                         const { team1: team1Arr } = repartirEquiposMotor({ jugadores: participantsList.map(p => (p.genero ? p : { ...p, genero: ((players.find(x => String(x.id) === String(p.id)) || {}).genero || '') })), cap1Id: t.captain1Id, cap2Id: t.captain2Id, porGenero: EDICION_CLUB && categoriaGeneroDe(t.generoCategoria) === 'MIXTO' });
 
@@ -19409,14 +19539,19 @@ function AppPrincipal() {
                               {myParticipant && (
                                 <div className="bg-[#fdf0e6] border border-[#f0c9a8] rounded-2xl p-3 space-y-2">
                                   <p className="font-bold text-[#7a3412]">¿Te quedas a la cena de este torneo?</p>
+                                  {torneoCerrado(t) && <p data-testid="torneo-cerrado-aviso" className="text-[11px] font-bold text-[#6b3f29] bg-[#f6ede6] border border-[#e8cdbd] rounded-xl px-3 py-2">🔒 {TEXTO_TORNEO_CERRADO}</p>}
                                   <div className="flex gap-2">
                                     <button
+                                      disabled={torneoCerrado(t)}
+                                      data-testid={`torneo-cena-si-${t.id}`}
                                       onClick={() => handleUpdateTournamentDinner(t.id, myParticipant.id, 'SI')}
                                       className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'SI' ? 'bg-[#2f5d50] text-white shadow-xs' : 'bg-white text-stone-600 border border-[#efd9cb]'}`}
                                     >
                                       🍻 Sí, me quedo
                                     </button>
                                     <button
+                                      disabled={torneoCerrado(t)}
+                                      data-testid={`torneo-cena-no-${t.id}`}
                                       onClick={() => handleUpdateTournamentDinner(t.id, myParticipant.id, 'NO')}
                                       className={`flex-1 py-2 rounded-xl font-black transition ${myParticipant.dinner === 'NO' ? 'bg-[#6b3f29] text-white shadow-xs' : 'bg-white text-stone-600 border border-[#efd9cb]'}`}
                                     >
